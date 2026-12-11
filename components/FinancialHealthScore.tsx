@@ -45,8 +45,8 @@ export function FinancialHealthScore({
     // 2. Budget Adherence (max 25)
     const activeBudgets = budgets.filter(b => b.amount > 0);
     const overBudgets = activeBudgets.filter(b => b.spent > b.amount);
-    let budgetScore = 25;
-    let budgetStatus = 'Terkendali';
+    let budgetScore = 15;
+    let budgetStatus = 'Belum diatur';
     if (activeBudgets.length > 0) {
       if (overBudgets.length === 0) { budgetScore = 25; budgetStatus = 'Semua sesuai rencana'; }
       else if (overBudgets.length === 1) { budgetScore = 15; budgetStatus = `1 pos melebihi (${overBudgets[0].category?.name || 'Pos Belanja'})`; }
@@ -54,11 +54,13 @@ export function FinancialHealthScore({
     }
 
     // 3. Debt Ratio (max 25)
-    const incomeBase = totalIncome > 0 ? totalIncome : 1;
-    const debtRatio = Math.round((monthlyDebtAmount / incomeBase) * 100);
+    const debtRatio = totalIncome > 0
+      ? Math.round((monthlyDebtAmount / totalIncome) * 100)
+      : (monthlyDebtAmount > 0 ? 100 : 0);
     let debtScore = 25;
     let debtStatus = 'Ringan';
     if (monthlyDebtAmount === 0) { debtScore = 25; debtStatus = 'Bebas cicilan'; }
+    else if (totalIncome <= 0) { debtScore = 5; debtStatus = 'Tinggi (belum ada pemasukan)'; }
     else if (debtRatio <= 20) { debtScore = 25; debtStatus = `Aman (${debtRatio}%)`; }
     else if (debtRatio <= 35) { debtScore = 15; debtStatus = `Moderat (${debtRatio}%)`; }
     else { debtScore = 5; debtStatus = `Tinggi (${debtRatio}%)`; }

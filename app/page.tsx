@@ -24,8 +24,6 @@ import { CycleHistoryRecap } from '@/components/CycleHistoryRecap';
 import { DashboardTabsClient } from '@/components/DashboardTabsClient';
 import { CycleCalendarHeatmap } from '@/components/CycleCalendarHeatmap';
 import { getAccounts } from '@/actions/accounts';
-import { postRecurringTransactions } from '@/actions/recurring';
-import { ensureSavingsCategory } from '@/actions/savings';
 import { withDbRetry } from '@/lib/db-resilience';
 import { DatabaseErrorRetry } from '@/components/DatabaseErrorRetry';
 import Link from 'next/link';
@@ -73,7 +71,7 @@ export default async function DashboardPage({
         () => db.query.users.findFirst({
           where: (u, { eq: eqFn }) => eqFn(u.id, DEV_USER_ID),
         }),
-        { retries: 2, fallback: null, tag: 'users' }
+        { retries: 2, tag: 'users' }
       ),
       withDbRetry(
         () => db.query.transactions.findMany({
@@ -81,7 +79,7 @@ export default async function DashboardPage({
           with: { category: true, account: true, toAccount: true },
           orderBy: (t, { desc }) => [desc(t.transactionDate), desc(t.createdAt)],
         }),
-        { retries: 2, fallback: [], tag: 'transactions' }
+        { retries: 2, tag: 'transactions' }
       ),
       withDbRetry(
         () => db.query.categories.findMany({
@@ -154,15 +152,10 @@ export default async function DashboardPage({
     console.error('Error loading cycle budgets:', err);
   }
 
-  // 2. Separate operational wallets vs savings wallets (prevent double counting between Dompet & Menu Tabungan)
-  const savingsWallets = userAccounts.filter(
-    a => a.type === 'savings' || /tabungan|simpanan|celengan|saving/i.test(a.name)
-  );
-  const operationalWallets = userAccounts.filter(
-    a => !savingsWallets.some(s => s.id === a.id)
-  );
+  // 2. Separate operational wallets vs dedicated savings wallets (type === 'savings')
+  const savingsWallets = userAccounts.filter(a => a.type === 'savings');
+  const operationalWallets = userAccounts.filter(a => a.type !== 'savings');
 
-  const totalWalletsBalance = userAccounts.reduce((sum, a) => sum + (a.balance || 0), 0);
   const operationalWalletsBalance = operationalWallets.reduce((sum, a) => sum + (a.balance || 0), 0);
   const savingsWalletsBalance = savingsWallets.reduce((sum, a) => sum + Math.max(0, a.balance || 0), 0);
 
@@ -180,22 +173,11 @@ export default async function DashboardPage({
     ? Math.max(savingsWalletsBalance, goalsSavingsTotal)
     : goalsSavingsTotal;
 
-  // Portion of savings that was already deducted out of wallets (toAccountId === null)
-  const externalDeductedSavings = allTransactions
-    .filter(
-      t =>
-        t.type === 'transfer' &&
-        !t.toAccountId &&
-        t.accountId &&
-        (t.category?.name === 'Tabungan' || t.name.startsWith('Setor Tabungan'))
-    )
-    .reduce((sum, t) => sum + t.amount, 0);
-
-  const inWalletSavings = Math.max(0, totalSavings - externalDeductedSavings);
-
-  // Operational available cash (never double counts savings already deducted from wallets)
+  // Operational available cash:
+  // - Savings transferred out of wallets (deductFromCash: true) already reduced operationalWalletsBalance via transfer tx
+  // - External savings (deductFromCash: false) sit outside these wallets so they must NOT reduce operationalWalletsBalance
   const realAvailableBalance = userAccounts.length > 0
-    ? (savingsWallets.length > 0 ? operationalWalletsBalance : Math.max(0, totalWalletsBalance - inWalletSavings))
+    ? operationalWalletsBalance
     : (totalLifetimeIncome - totalLifetimeExpense);
 
   // 3. Transactions inside selected payroll cycle (e.g., 25 Sep - 24 Okt) & previous cycle for comparison
@@ -273,15 +255,19 @@ export default async function DashboardPage({
   // 8. Recent transactions (top 6 inside selected cycle, or overall if active cycle has none yet)
   const recentTransactions = cycleTransactions.slice(0, 6);
 
-  // 9. Food budget for daily widget (spent in selected cycle)
-  const foodBudgetTotal = userSettings?.foodBudget || 0;
-  const foodSpent = cycleTransactions
-    .filter(t => t.type === 'expense' && t.category?.name === 'Makan')
-    .reduce((sum, t) => sum + t.amount, 0);
-
-  const hasFoodInBudgets = budgetWithSpending.some(
+  // 9. Food budget for daily widget (prefer active Makan/Makanan budget row so /budget edits stay in sync)
+  const foodBudgetRow = budgetWithSpending.find(
     b => b.category?.name?.toLowerCase() === 'makan' || b.category?.name?.toLowerCase() === 'makanan'
   );
+  const foodBudgetTotal = foodBudgetRow ? foodBudgetRow.amount : (userSettings?.foodBudget || 0);
+  const foodSpent = cycleTransactions
+    .filter(t => {
+      const cat = t.category?.name?.toLowerCase();
+      return t.type === 'expense' && (cat === 'makan' || cat === 'makanan');
+    })
+    .reduce((sum, t) => sum + t.amount, 0);
+
+  const hasFoodInBudgets = Boolean(foodBudgetRow);
   const totalBudgetRemaining =
     budgetWithSpending.reduce((sum, b) => sum + b.remaining, 0) +
     (!hasFoodInBudgets && foodBudgetTotal > 0 ? foodBudgetTotal - foodSpent : 0);
@@ -329,7 +315,7 @@ export default async function DashboardPage({
   const safeDailySpend = Math.max(0, Math.round(realAvailableBalance / remainingDaysInCycle));
 
   return (
-    <div className="space-y-3 sm:space-y-4 w-full max-w-full min-w-0 overflow-x-hidden">
+    <div className="space-y-3 sm:space-y-4 w-full max-w-full min-w-0 overflow-x-clip">
       {/* ═══════════ Compact Mobile-First Header ═══════════ */}
       <header className="flex items-center justify-between gap-2 min-w-0 pt-0.5 reveal-up reveal-up-1">
         <div className="flex items-center gap-2 min-w-0">
@@ -435,6 +421,7 @@ export default async function DashboardPage({
             {/* Evaluasi Lengkap Siklus: Uang Sisa, Sisa Pos Budget, Vs Siklus Lalu, & Filter Transaksi */}
             <CycleHistoryRecap
               cycleLabel={payrollCycle.label}
+              cycleEndDateStr={payrollCycle.endDateStr}
               isHistorical={Boolean(payrollCycle.isHistorical)}
               cycleIncome={cycleIncome}
               cycleExpense={cycleExpense}
@@ -485,11 +472,11 @@ export default async function DashboardPage({
                 totalExpense={cycleExpense}
                 monthlyDebtAmount={monthlyDebtAmount}
                 budgets={budgetWithSpending}
-                balance={realAvailableBalance}
+                balance={payrollCycle.isHistorical ? cycleNetFlow : realAvailableBalance}
                 daysRemaining={payrollCycle.daysRemaining}
               />
               <ForecastCard
-                balance={realAvailableBalance}
+                balance={payrollCycle.isHistorical ? cycleNetFlow : realAvailableBalance}
                 totalExpense={cycleExpense}
                 effectiveIncome={effectiveIncome}
                 elapsedDays={payrollCycle.elapsedDays}

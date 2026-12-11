@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import { formatCurrency } from '@/lib/currency';
 import { formatDateShort } from '@/lib/dates';
 import {
+  createDebt, updateDebt, deleteDebt,
   markInstallmentPaid, markInstallmentUnpaid,
   createInstallment, updateInstallment, deleteInstallment
 } from '@/actions/debts';
@@ -46,6 +47,13 @@ export function DebtTrackerClient({
   const [editInstallment, setEditInstallment] = useState<Installment | null>(null);
   const [deleteInstallmentId, setDeleteInstallmentId] = useState<string | null>(null);
 
+  // Debt CRUD state
+  const [showDebtModal, setShowDebtModal] = useState(false);
+  const [editingDebt, setEditingDebt] = useState<Debt | null>(null);
+  const [deleteDebtId, setDeleteDebtId] = useState<string | null>(null);
+  const [debtName, setDebtName] = useState('');
+  const [debtTotal, setDebtTotal] = useState('');
+
   // Form state
   const [formAmount, setFormAmount] = useState('');
   const [formDate, setFormDate] = useState('');
@@ -60,6 +68,49 @@ export function DebtTrackerClient({
     return { total, paid, paidCount, remaining, totalCount: debt.installments.length };
   }
 
+  async function handleSaveDebt() {
+    if (!debtName.trim()) {
+      toast({ title: 'Nama pinjaman / cicilan harus diisi', variant: 'destructive' });
+      return;
+    }
+    const parsedTotal = parseInt(debtTotal.replace(/[^0-9]/g, ''), 10) || null;
+    startTransition(async () => {
+      const result = editingDebt
+        ? await updateDebt(editingDebt.id, {
+            name: debtName.trim(),
+            totalAmount: parsedTotal,
+            status: (editingDebt.status as 'active' | 'paid') || 'active',
+          })
+        : await createDebt({
+            name: debtName.trim(),
+            totalAmount: parsedTotal,
+            status: 'active',
+          });
+      if (result.success) {
+        toast({ title: editingDebt ? 'Data utang diperbarui ✓' : 'Fasilitas utang ditambahkan ✓' });
+        setShowDebtModal(false);
+        setEditingDebt(null);
+        setDebtName('');
+        setDebtTotal('');
+      } else {
+        toast({ title: result.error || 'Gagal menyimpan utang', variant: 'destructive' });
+      }
+    });
+  }
+
+  async function handleDeleteDebt() {
+    if (!deleteDebtId) return;
+    startTransition(async () => {
+      const result = await deleteDebt(deleteDebtId);
+      if (result.success) {
+        toast({ title: 'Fasilitas utang dihapus ✓' });
+        setDeleteDebtId(null);
+      } else {
+        toast({ title: result.error || 'Gagal menghapus utang', variant: 'destructive' });
+      }
+    });
+  }
+
   async function handleMarkPaid(id: string, currentStatus: string) {
     startTransition(async () => {
       const accIdToUse = selectedAccountId !== 'none' ? selectedAccountId : null;
@@ -72,25 +123,34 @@ export function DebtTrackerClient({
           title: currentStatus === 'paid' ? 'Cicilan dibatalkan & saldo dikembalikan' : 'Cicilan ditandai lunas! ✓',
           description: currentStatus !== 'paid' && accName ? `Otomatis memotong saldo ${accName}` : undefined,
         });
+      } else {
+        toast({ title: result.error || 'Gagal memperbarui status cicilan', variant: 'destructive' });
       }
     });
   }
 
   async function handleAddInstallment(debtId: string) {
     const amount = parseInt(formAmount.replace(/[^0-9]/g, ''), 10);
-    if (!amount || !formDate) return;
-    const debt = debts.find(d => d.id === debtId)!;
+    if (!amount || amount <= 0 || !formDate) {
+      toast({ title: 'Nominal (> 0) dan tanggal jatuh tempo wajib diisi', variant: 'destructive' });
+      return;
+    }
+    const debt = debts.find(d => d.id === debtId);
+    if (!debt) return;
+    const nextNumber = Math.max(0, ...debt.installments.map(i => i.installmentNumber)) + 1;
     startTransition(async () => {
       const result = await createInstallment({
         debtId,
-        installmentNumber: debt.installments.length + 1,
+        installmentNumber: nextNumber,
         dueDate: formDate,
         amount,
         status: 'pending',
       });
       if (result.success) {
-        toast({ title: 'Cicilan ditambahkan' });
+        toast({ title: 'Cicilan ditambahkan ✓' });
         setShowAddInstallment(null); setFormAmount(''); setFormDate('');
+      } else {
+        toast({ title: result.error || 'Gagal menambah cicilan', variant: 'destructive' });
       }
     });
   }
@@ -98,14 +158,20 @@ export function DebtTrackerClient({
   async function handleUpdateInstallment() {
     if (!editInstallment) return;
     const amount = parseInt(formAmount.replace(/[^0-9]/g, ''), 10);
+    if (!amount || amount <= 0) {
+      toast({ title: 'Nominal angsuran harus lebih dari 0', variant: 'destructive' });
+      return;
+    }
     startTransition(async () => {
       const result = await updateInstallment(editInstallment.id, {
-        amount: amount || editInstallment.amount,
+        amount,
         dueDate: formDate || editInstallment.dueDate,
       });
       if (result.success) {
-        toast({ title: 'Cicilan diperbarui' });
+        toast({ title: 'Cicilan diperbarui ✓' });
         setEditInstallment(null); setFormAmount(''); setFormDate('');
+      } else {
+        toast({ title: result.error || 'Gagal memperbarui cicilan', variant: 'destructive' });
       }
     });
   }
@@ -115,8 +181,10 @@ export function DebtTrackerClient({
     startTransition(async () => {
       const result = await deleteInstallment(deleteInstallmentId);
       if (result.success) {
-        toast({ title: 'Cicilan dihapus' });
+        toast({ title: 'Cicilan dihapus ✓' });
         setDeleteInstallmentId(null);
+      } else {
+        toast({ title: result.error || 'Gagal menghapus cicilan', variant: 'destructive' });
       }
     });
   }
@@ -134,7 +202,22 @@ export function DebtTrackerClient({
           </p>
         </div>
 
-        {accounts.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setEditingDebt(null);
+              setDebtName('');
+              setDebtTotal('');
+              setShowDebtModal(true);
+            }}
+            className="inline-flex items-center justify-center gap-1.5 bg-zinc-900 dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-100 text-white dark:text-zinc-900 px-3.5 py-2.5 rounded-xl text-xs font-semibold shadow-sm transition-all active:scale-[0.98] touch-manipulation"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Tambah Utang</span>
+          </button>
+
+          {accounts.length > 0 && (
           <div className="flex items-center gap-2 bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-2xl p-2 shadow-2xs">
             <div className="w-7 h-7 rounded-lg bg-stone-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 flex items-center justify-center flex-shrink-0">
               <Wallet className="w-3.5 h-3.5" />
@@ -175,13 +258,27 @@ export function DebtTrackerClient({
             </div>
           </div>
         )}
+        </div>
       </div>
 
       {debts.length === 0 ? (
         <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200/80 dark:border-zinc-800 p-8 text-center shadow-[0_1px_3px_rgba(0,0,0,0.02)] space-y-2.5 transition-colors">
           <CreditCard className="w-8 h-8 text-zinc-400 dark:text-zinc-500 mx-auto" />
           <p className="font-semibold text-sm text-zinc-900 dark:text-white">Tidak Ada Fasilitas Utang Aktif</p>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">Semua kewajiban telah terlunasi dengan baik.</p>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">Semua kewajiban telah terlunasi atau belum ada cicilan tercatat.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setEditingDebt(null);
+              setDebtName('');
+              setDebtTotal('');
+              setShowDebtModal(true);
+            }}
+            className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-white dark:text-zinc-900 bg-zinc-900 dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-100 px-4 py-2 rounded-xl transition-all shadow-sm"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Tambah Catatan Utang / Cicilan</span>
+          </button>
         </div>
       ) : (
         debts.map(debt => {
@@ -208,13 +305,38 @@ export function DebtTrackerClient({
                     </p>
                   </div>
 
-                  <button
-                    onClick={() => { setShowAddInstallment(debt.id); setFormAmount(''); setFormDate(''); }}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-white dark:text-zinc-900 bg-zinc-900 dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-100 px-3.5 py-1.5 rounded-xl transition-all shadow-sm"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Tambah Angsuran</span>
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingDebt(debt);
+                        setDebtName(debt.name);
+                        setDebtTotal(debt.totalAmount ? String(debt.totalAmount) : '');
+                        setShowDebtModal(true);
+                      }}
+                      className="p-1.5 text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
+                      title="Edit Utang"
+                      aria-label={`Edit utang ${debt.name}`}
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteDebtId(debt.id)}
+                      className="p-1.5 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors"
+                      title="Hapus Utang"
+                      aria-label={`Hapus utang ${debt.name}`}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={() => { setShowAddInstallment(debt.id); setFormAmount(''); setFormDate(''); }}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-white dark:text-zinc-900 bg-zinc-900 dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-100 px-3.5 py-1.5 rounded-xl transition-all shadow-sm"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Tambah Angsuran</span>
+                    </button>
+                  </div>
                 </div>
 
                 {/* Progress bar */}
@@ -223,22 +345,31 @@ export function DebtTrackerClient({
                 </div>
                 <div className="flex justify-between text-xs text-zinc-500 dark:text-zinc-400 mb-3">
                   <span className="font-semibold text-emerald-600 dark:text-emerald-400">{progress}% Terbayar</span>
-                  <span>Jatuh tempo setiap tgl 25</span>
+                  <span>
+                    {(() => {
+                      const nextPending = debt.installments.find(i => i.status === 'pending');
+                      return nextPending
+                        ? `Jatuh tempo berikutnya: ${formatDateShort(nextPending.dueDate)}`
+                        : isAllPaid
+                        ? 'Semua angsuran lunas'
+                        : 'Belum ada jadwal angsuran';
+                    })()}
+                  </span>
                 </div>
 
                 {/* Stats */}
-                <div className="grid grid-cols-3 gap-2.5 pt-2 border-t border-stone-200/60 dark:border-zinc-800">
-                  <div className="bg-white dark:bg-zinc-800/80 border border-stone-200/60 dark:border-zinc-700 rounded-xl p-3 text-center">
-                    <p className="text-[11px] text-zinc-500 dark:text-zinc-400 font-medium">Total Pinjaman</p>
-                    <p className="font-semibold text-sm sm:text-base text-zinc-900 dark:text-white tabular-nums mt-0.5">{formatCurrency(stats.total)}</p>
+                <div className="grid grid-cols-3 gap-2 sm:gap-2.5 pt-2 border-t border-stone-200/60 dark:border-zinc-800">
+                  <div className="bg-white dark:bg-zinc-800/80 border border-stone-200/60 dark:border-zinc-700 rounded-xl p-2.5 sm:p-3 text-center min-w-0">
+                    <p className="text-[10.5px] sm:text-[11px] text-zinc-500 dark:text-zinc-400 font-medium truncate">Total Pinjaman</p>
+                    <p className="font-semibold text-xs sm:text-base text-zinc-900 dark:text-white tabular-nums mt-0.5 truncate">{formatCurrency(stats.total || debt.totalAmount || 0)}</p>
                   </div>
-                  <div className="bg-white dark:bg-zinc-800/80 border border-stone-200/60 dark:border-zinc-700 rounded-xl p-3 text-center">
-                    <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">Sudah Bayar</p>
-                    <p className="font-semibold text-sm sm:text-base text-emerald-600 dark:text-emerald-400 tabular-nums mt-0.5">{formatCurrency(stats.paid)}</p>
+                  <div className="bg-white dark:bg-zinc-800/80 border border-stone-200/60 dark:border-zinc-700 rounded-xl p-2.5 sm:p-3 text-center min-w-0">
+                    <p className="text-[10.5px] sm:text-[11px] text-emerald-600 dark:text-emerald-400 font-medium truncate">Sudah Bayar</p>
+                    <p className="font-semibold text-xs sm:text-base text-emerald-600 dark:text-emerald-400 tabular-nums mt-0.5 truncate">{formatCurrency(stats.paid)}</p>
                   </div>
-                  <div className="bg-white dark:bg-zinc-800/80 border border-stone-200/60 dark:border-zinc-700 rounded-xl p-3 text-center">
-                    <p className="text-[11px] text-rose-600 dark:text-rose-400 font-medium">Sisa Utang</p>
-                    <p className="font-semibold text-sm sm:text-base text-rose-600 dark:text-rose-400 tabular-nums mt-0.5">{formatCurrency(stats.remaining)}</p>
+                  <div className="bg-white dark:bg-zinc-800/80 border border-stone-200/60 dark:border-zinc-700 rounded-xl p-2.5 sm:p-3 text-center min-w-0">
+                    <p className="text-[10.5px] sm:text-[11px] text-rose-600 dark:text-rose-400 font-medium truncate">Sisa Utang</p>
+                    <p className="font-semibold text-xs sm:text-base text-rose-600 dark:text-rose-400 tabular-nums mt-0.5 truncate">{formatCurrency(stats.remaining)}</p>
                   </div>
                 </div>
               </div>
@@ -247,8 +378,8 @@ export function DebtTrackerClient({
               <div className="divide-y divide-stone-100 dark:divide-zinc-800 px-4 pb-2">
                 {debt.installments
                   .slice(
-                    ((pageByDebt[debt.id] || 1) - 1) * instPageSize,
-                    (pageByDebt[debt.id] || 1) * instPageSize
+                    (Math.min(pageByDebt[debt.id] || 1, Math.max(1, Math.ceil(debt.installments.length / instPageSize))) - 1) * instPageSize,
+                    Math.min(pageByDebt[debt.id] || 1, Math.max(1, Math.ceil(debt.installments.length / instPageSize))) * instPageSize
                   )
                   .map(installment => (
                   <div key={installment.id} className="flex items-center gap-3 py-3">
@@ -268,7 +399,7 @@ export function DebtTrackerClient({
                     <div className="flex-1 min-w-0">
                       <p className={cn(
                         'text-xs font-semibold',
-                        installment.status === 'paid' ? 'text-zinc-400 line-through' : 'text-zinc-900'
+                        installment.status === 'paid' ? 'text-zinc-400 dark:text-zinc-500 line-through' : 'text-zinc-900 dark:text-white'
                       )}>
                         Angsuran #{installment.installmentNumber}
                       </p>
@@ -409,6 +540,86 @@ export function DebtTrackerClient({
               className="px-4 py-1.5 bg-zinc-900 dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-100 text-white dark:text-zinc-900 rounded-xl text-xs font-semibold shadow-sm transition-all touch-manipulation"
             >
               {isPending ? 'Menyimpan...' : 'Simpan'}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add / Edit Debt Dialog */}
+      <Dialog open={showDebtModal} onOpenChange={(open) => { if (!open) { setShowDebtModal(false); setEditingDebt(null); } }}>
+        <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-6">
+          <DialogHeader>
+            <DialogTitle className="font-bold text-base text-zinc-900 dark:text-white">
+              {editingDebt ? 'Ubah Data Utang / Cicilan' : 'Tambah Utang / Cicilan Baru'}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3.5 text-xs pt-2">
+            <div className="space-y-1">
+              <label className="font-semibold text-zinc-700 dark:text-zinc-300">Nama Utang / Cicilan</label>
+              <input
+                placeholder="Contoh: Cicilan Laptop, PayLater, Pinjaman Teman"
+                value={debtName}
+                onChange={e => setDebtName(e.target.value)}
+                className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-stone-200/80 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white touch-manipulation"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="font-semibold text-zinc-700 dark:text-zinc-300">Total Pinjaman (Rp, opsional)</label>
+              <input
+                placeholder="0"
+                value={debtTotal ? Number(debtTotal.replace(/[^0-9]/g, '')).toLocaleString('id-ID') : ''}
+                onChange={e => setDebtTotal(e.target.value.replace(/[^0-9]/g, ''))}
+                inputMode="numeric"
+                className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-stone-200/80 dark:border-zinc-700 rounded-xl font-sans font-bold text-base sm:text-sm text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white tabular-nums touch-manipulation"
+              />
+            </div>
+          </div>
+          <DialogFooter className="pt-3 flex gap-2 sm:justify-end">
+            <button
+              type="button"
+              onClick={() => { setShowDebtModal(false); setEditingDebt(null); }}
+              className="px-3.5 py-1.5 border border-stone-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-stone-50 dark:hover:bg-zinc-800 text-xs touch-manipulation"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              onClick={handleSaveDebt}
+              disabled={isPending}
+              className="px-4 py-1.5 bg-zinc-900 dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-100 text-white dark:text-zinc-900 rounded-xl text-xs font-semibold shadow-sm transition-all touch-manipulation"
+            >
+              {isPending ? 'Menyimpan...' : 'Simpan'}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Debt Confirmation */}
+      <Dialog open={!!deleteDebtId} onOpenChange={(open) => { if (!open) setDeleteDebtId(null); }}>
+        <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-6">
+          <DialogHeader>
+            <DialogTitle className="font-bold text-base text-zinc-900 dark:text-white">
+              Hapus Fasilitas Utang
+            </DialogTitle>
+          </DialogHeader>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            Seluruh jadwal angsuran dan transaksi pembayaran cicilan terkait akan ikut dihapus dan saldo dompet akan disesuaikan.
+          </p>
+          <DialogFooter className="pt-3 flex gap-2 sm:justify-end">
+            <button
+              type="button"
+              onClick={() => setDeleteDebtId(null)}
+              className="px-3.5 py-1.5 border border-stone-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-stone-50 dark:hover:bg-zinc-800 text-xs"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              onClick={handleDeleteDebt}
+              disabled={isPending}
+              className="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold shadow-sm"
+            >
+              {isPending ? 'Menghapus...' : 'Hapus'}
             </button>
           </DialogFooter>
         </DialogContent>

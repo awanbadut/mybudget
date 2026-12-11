@@ -1,10 +1,10 @@
 'use client';
 
-import { useState, useMemo, useTransition } from 'react';
+import { useState, useMemo, useTransition, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { formatCurrency } from '@/lib/currency';
-import { formatDateShort, toDateString } from '@/lib/dates';
+import { formatDateShort, getJakartaTodayString } from '@/lib/dates';
 import { AccountWithBalance } from '@/actions/accounts';
 import { createTransaction } from '@/actions/transactions';
 import { CycleOption } from '@/components/CycleSelector';
@@ -88,6 +88,19 @@ export function WalletHistoryModal({
   const [showReconcile, setShowReconcile] = useState<boolean>(false);
   const [actualBalanceInput, setActualBalanceInput] = useState<string>('');
 
+  // Reset all modal-local state whenever the modal opens, switches wallet, or dashboard cycle changes
+  useEffect(() => {
+    if (open) {
+      setShowReconcile(false);
+      setActualBalanceInput('');
+      setCurrentPage(1);
+      setSearchQuery('');
+      setDirectionFilter('all');
+      setCategoryFilter('all');
+      setSelectedCycle(initialCycleOffset === 'all' ? 'all' : String(initialCycleOffset));
+    }
+  }, [open, account?.id, initialCycleOffset]);
+
   // Compute chronological running balance across all transactions for this account
   const ledgerWithRunningBalance = useMemo(() => {
     if (!account) return [];
@@ -120,8 +133,9 @@ export function WalletHistoryModal({
       const toAccName =
         tx.toAccount?.name || allAccounts.find(a => a.id === tx.toAccountId)?.name || 'Dompet';
 
+      const isAdjustment = tx.name.startsWith('Penyesuaian Saldo') || (tx.note || '').toLowerCase().includes('penyesuaian saldo');
+
       if (tx.type === 'transfer') {
-        const isAdjustment = tx.name.startsWith('Penyesuaian Saldo') || (tx.note || '').includes('Penyesuaian saldo');
         const isSavings = !isAdjustment && (!tx.toAccountId || tx.category?.name === 'Tabungan' || tx.name.startsWith('Setor Tabungan'));
         if (tx.accountId === account.id) {
           delta = -tx.amount;
@@ -135,11 +149,11 @@ export function WalletHistoryModal({
       } else if (tx.type === 'income') {
         delta = tx.amount;
         mutationType = 'in';
-        subtitle = tx.category?.name || 'Pemasukan';
+        subtitle = isAdjustment ? 'Penyesuaian Saldo (Opname)' : (tx.category?.name || 'Pemasukan');
       } else {
         delta = -tx.amount;
         mutationType = 'out';
-        subtitle = tx.category?.name || 'Pengeluaran';
+        subtitle = isAdjustment ? 'Penyesuaian Saldo (Opname)' : (tx.category?.name || 'Pengeluaran');
       }
 
       const balanceAfter = balanceBefore + delta;
@@ -232,7 +246,7 @@ export function WalletHistoryModal({
       <DialogContent className="max-w-2xl bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-0 overflow-hidden max-h-[90vh] flex flex-col">
         {/* Top Header */}
         <DialogHeader className="p-4 sm:p-5 border-b border-stone-100 dark:border-zinc-800 bg-stone-50/60 dark:bg-zinc-900/60">
-          <div className="flex items-start justify-between gap-3 pr-6">
+          <div className="flex flex-wrap items-start justify-between gap-2.5 pr-6">
             <div className="flex items-center gap-3 min-w-0">
               <div
                 className="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold shadow-sm flex-shrink-0"
@@ -325,14 +339,16 @@ export function WalletHistoryModal({
                 </div>
 
                 {(() => {
-                  const targetBal = parseInt(actualBalanceInput.replace(/[^0-9]/g, '') || '0', 10);
-                  const diff = targetBal - account.balance;
+                  const rawDigits = actualBalanceInput.replace(/[^0-9]/g, '');
+                  const hasInput = rawDigits.length > 0;
+                  const targetBal = hasInput ? parseInt(rawDigits, 10) : account.balance;
+                  const diff = hasInput ? targetBal - account.balance : 0;
                   return (
                     <button
                       type="button"
-                      disabled={isPending || diff === 0}
+                      disabled={isPending || !hasInput || diff === 0}
                       onClick={() => {
-                        if (diff === 0) return;
+                        if (!hasInput || diff === 0) return;
                         startTransition(async () => {
                           const isIncome = diff > 0;
                           const res = await createTransaction({
@@ -342,7 +358,7 @@ export function WalletHistoryModal({
                             accountId: account.id,
                             toAccountId: null,
                             amount: Math.abs(diff),
-                            transactionDate: toDateString(new Date()),
+                            transactionDate: getJakartaTodayString(),
                             note: `Penyesuaian saldo fisik (${isIncome ? 'Temu Uang / Selisih Lebih' : 'Uang Hilang / Selisih Fisik'}) dari ${formatCurrency(account.balance)} menjadi ${formatCurrency(targetBal)}`,
                           });
 
@@ -464,7 +480,10 @@ export function WalletHistoryModal({
             </div>
           ) : (
             filteredLedger
-              .slice((currentPage - 1) * pageSize, currentPage * pageSize)
+              .slice(
+                (Math.min(currentPage, Math.max(1, Math.ceil(filteredLedger.length / pageSize))) - 1) * pageSize,
+                Math.min(currentPage, Math.max(1, Math.ceil(filteredLedger.length / pageSize))) * pageSize
+              )
               .map(item => {
               const isOut = item.delta < 0;
               const isTransfer = item.type === 'transfer';

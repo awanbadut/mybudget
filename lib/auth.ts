@@ -2,15 +2,16 @@ import { SignJWT, jwtVerify } from 'jose';
 import bcrypt from 'bcryptjs';
 import { cookies } from 'next/headers';
 
-const jwtSecret = process.env.JWT_SECRET;
-if (!jwtSecret && process.env.NODE_ENV === 'production') {
-  // Warn only — do not throw at module level (breaks Vercel build)
-  // Set JWT_SECRET in Vercel Environment Variables to fix this
-  console.warn('[auth] WARNING: JWT_SECRET is not set in production. Using insecure fallback.');
+function getSecretKey(): Uint8Array {
+  const jwtSecret = process.env.JWT_SECRET;
+  if (!jwtSecret) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('[auth] FATAL: JWT_SECRET environment variable is required in production.');
+    }
+    return new TextEncoder().encode('mybudget-dev-secret-jwt-key-local-only');
+  }
+  return new TextEncoder().encode(jwtSecret);
 }
-const SECRET_KEY = new TextEncoder().encode(
-  jwtSecret || 'mybudget-dev-secret-jwt-key-change-in-production'
-);
 
 export interface SessionPayload {
   userId: string;
@@ -23,7 +24,7 @@ export interface SessionPayload {
 
 export async function requireAdmin(): Promise<SessionPayload> {
   const session = await getSession();
-  if (!session || session.role !== 'admin') {
+  if (!session || session.role !== 'admin' || session.impersonatorAdminId) {
     throw new Error('Akses ditolak: Anda harus login sebagai Administrator.');
   }
   return session;
@@ -42,12 +43,12 @@ export async function signToken(payload: SessionPayload): Promise<string> {
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime('30d')
-    .sign(SECRET_KEY);
+    .sign(getSecretKey());
 }
 
 export async function verifyToken(token: string): Promise<SessionPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, SECRET_KEY);
+    const { payload } = await jwtVerify(token, getSecretKey());
     return payload as unknown as SessionPayload;
   } catch {
     return null;
@@ -68,7 +69,10 @@ export async function getSession(): Promise<SessionPayload | null> {
 export async function getUserId(): Promise<string> {
   const session = await getSession();
   if (session) return session.userId;
-  // Fallback to dev user in development
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Sesi berakhir atau tidak terautentikasi. Silakan login kembali.');
+  }
+  // Fallback to dev user ONLY in non-production development
   const raw = process.env.DEV_USER_ID;
   if (!raw) return '00000000-0000-0000-0000-000000000001';
   return raw.trim().replace(/^[\"']|[\"']$/g, '');

@@ -67,7 +67,8 @@ export async function withDbRetry<T>(
         // Exponential backoff with small random jitter
         const backoff = delayMs * Math.pow(2, attempt - 1) + Math.random() * 100;
         await wait(backoff);
-      } else if (attempt > retries) {
+      } else {
+        // Non-transient error or retries exhausted — abort immediately
         break;
       }
     }

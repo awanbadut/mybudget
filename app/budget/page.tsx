@@ -5,7 +5,6 @@ import { BudgetClient } from '@/components/BudgetClient';
 import { getCurrentMonth, getCycleByOffset, getRecentCycles } from '@/lib/dates';
 import { getOrInitializeBudgets } from '@/lib/budget-utils';
 import { getUserId } from '@/lib/auth';
-import { ensureSavingsCategory } from '@/actions/savings';
 
 export default async function BudgetPage({
   searchParams,

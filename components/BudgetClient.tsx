@@ -66,9 +66,9 @@ export function BudgetClient({
   const totalRemaining = totalBudget - totalSpent;
   const overallPct = totalBudget > 0 ? Math.round((totalSpent / totalBudget) * 100) : 0;
 
-  const safeCount = budgets.filter(b => b.percentage < 70).length;
-  const warningCount = budgets.filter(b => b.percentage >= 70 && b.percentage <= 100).length;
-  const overCount = budgets.filter(b => b.percentage > 100 || b.remaining < 0).length;
+  const overCount = budgets.filter(b => b.remaining < 0 || b.percentage > 100).length;
+  const warningCount = budgets.filter(b => !(b.remaining < 0 || b.percentage > 100) && b.percentage >= 70).length;
+  const safeCount = budgets.filter(b => !(b.remaining < 0 || b.percentage > 100) && b.percentage < 70).length;
 
   // Categories not yet in budget
   const budgetedCategoryIds = new Set(budgets.map(b => b.categoryId));
@@ -87,11 +87,14 @@ export function BudgetClient({
 
   async function handleSave() {
     const amount = parseInt(formAmount.replace(/[^0-9]/g, ''), 10);
-    if (!formCategory || amount < 0) return;
+    if (!formCategory || Number.isNaN(amount) || amount < 0) {
+      toast({ title: 'Pilih kategori dan isi nominal anggaran yang valid', variant: 'destructive' });
+      return;
+    }
     startTransition(async () => {
       const result = await upsertBudget({ categoryId: formCategory, month, year, amount });
       if (result.success) {
-        toast({ title: editBudget ? 'Budget diperbarui' : 'Budget ditambahkan' });
+        toast({ title: editBudget ? 'Budget diperbarui ✓' : 'Budget ditambahkan ✓' });
         setShowForm(false); resetForm();
       } else {
         toast({ title: result.error || 'Terjadi kesalahan', variant: 'destructive' });
@@ -104,8 +107,10 @@ export function BudgetClient({
     startTransition(async () => {
       const result = await deleteBudget(deleteId);
       if (result.success) {
-        toast({ title: 'Budget dihapus' });
+        toast({ title: 'Budget dihapus ✓' });
         setDeleteId(null);
+      } else {
+        toast({ title: result.error || 'Gagal menghapus budget', variant: 'destructive' });
       }
     });
   }

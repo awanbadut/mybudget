@@ -69,12 +69,16 @@ export async function deleteCategory(id: string) {
       return { success: false, error: 'Kategori tidak dapat dihapus karena masih digunakan oleh transaksi.' };
     }
 
-    // Check if category is used by recurring transactions
-    const existingRecurring = await db.query.recurringTransactions.findFirst({
-      where: (rt, { and: a, eq: e }) => a(e(rt.categoryId, id), e(rt.userId, userId)),
-    });
-    if (existingRecurring) {
-      return { success: false, error: 'Kategori tidak dapat dihapus karena masih digunakan oleh transaksi berulang.' };
+    // Check if category is used by recurring transactions (table may not exist on older DBs)
+    try {
+      const existingRecurring = await db.query.recurringTransactions.findFirst({
+        where: (rt, { and: a, eq: e }) => a(e(rt.categoryId, id), e(rt.userId, userId)),
+      });
+      if (existingRecurring) {
+        return { success: false, error: 'Kategori tidak dapat dihapus karena masih digunakan oleh transaksi berulang.' };
+      }
+    } catch {
+      // Ignore if recurring_transactions table does not exist yet
     }
 
     // Clean up any budgets rows referencing this category to avoid foreign key violation

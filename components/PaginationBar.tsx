@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -26,6 +27,13 @@ export function PaginationBar({
 }: PaginationBarProps) {
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
   const safePage = Math.min(Math.max(1, currentPage), totalPages);
+
+  // Auto-snap back if deleting items shrinks totalPages below currentPage (prevents empty-page trap)
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      onPageChange(totalPages);
+    }
+  }, [currentPage, totalPages, onPageChange]);
 
   // If total items fit within the smallest page size option and we are on page 1, no need to clutter UI
   const minOption = Math.min(...pageSizeOptions, pageSize);

@@ -7,9 +7,6 @@ import { getRecurringTransactions } from '@/actions/recurring';
 import { getCurrentMonth, getRecentCycles } from '@/lib/dates';
 
 import { getAccounts } from '@/actions/accounts';
-import { ensureSavingsCategory } from '@/actions/savings';
-
-const PAGE_SIZE = 1000; // load riwayat transaksi lengkap lintas siklus
 
 export default async function TransactionsPage({
   searchParams,
@@ -31,14 +28,12 @@ export default async function TransactionsPage({
         toAccount: true,
       },
       orderBy: (t, { desc }) => [desc(t.transactionDate), desc(t.createdAt)],
-      limit: PAGE_SIZE,
     }),
     getRecurringTransactions(),
     getAccounts(),
     db.query.settings.findFirst({
       where: (s, { eq: eqFn }) => eqFn(s.userId, userId),
     }),
-    ensureSavingsCategory(userId),
   ]);
 
   const salary = userSettings?.salary || 0;

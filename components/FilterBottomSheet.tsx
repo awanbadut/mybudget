@@ -427,7 +427,7 @@ export function FilterBottomSheet({
               <div className="space-y-2.5">
                 <label className="text-xs font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 flex items-center gap-1.5">
                   <Calendar className="w-3.5 h-3.5" />
-                  <span>Rentang Siklus (25 ke 24)</span>
+                  <span>Rentang Siklus</span>
                 </label>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -447,7 +447,7 @@ export function FilterBottomSheet({
                     {filterCycle === 'all' && <Check className="w-3.5 h-3.5 flex-shrink-0" />}
                   </button>
 
-                  {cycles.slice(0, 6).map(c => {
+                  {cycles.map(c => {
                     const isSelected = filterCycle === String(c.offset);
                     return (
                       <button

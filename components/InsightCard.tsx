@@ -53,10 +53,17 @@ export function InsightCard({
 
   const estimatedSavings = effectiveIncome > 0 ? effectiveIncome - totalExpense : totalIncome - totalExpense;
   if (effectiveIncome > 0 || totalIncome > 0) {
-    insights.push({
-      type: 'info',
-      text: `Estimasi surplus siklus ini: ${formatCurrency(Math.max(0, estimatedSavings))} — bisa dialokasikan ke tabungan.`,
-    });
+    if (estimatedSavings >= 0) {
+      insights.push({
+        type: 'info',
+        text: `Estimasi surplus siklus ini: ${formatCurrency(estimatedSavings)} — bisa dialokasikan ke tabungan.`,
+      });
+    } else {
+      insights.push({
+        type: 'warning',
+        text: `Pengeluaran siklus ini melebihi pemasukan sebesar ${formatCurrency(Math.abs(estimatedSavings))} — kurangi pos non-esensial.`,
+      });
+    }
   }
 
   if (pendingInstallmentsCount > 0) {

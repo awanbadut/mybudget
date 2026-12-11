@@ -4,7 +4,6 @@ import { db } from '@/db';
 import { SavingsClient } from '@/components/SavingsClient';
 import { getUserId } from '@/lib/auth';
 import { getAccounts } from '@/actions/accounts';
-import { ensureSavingsCategory } from '@/actions/savings';
 
 export default async function SavingsPage() {
   const userId = await getUserId();
@@ -14,7 +13,6 @@ export default async function SavingsPage() {
       with: { transactions: { orderBy: (t, { desc }) => desc(t.transactionDate) } },
     }),
     getAccounts(),
-    ensureSavingsCategory(userId),
   ]);
 
   return <SavingsClient goals={goals} accounts={accountsRes.data || []} />;

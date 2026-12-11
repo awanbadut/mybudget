@@ -28,12 +28,15 @@ export function ForecastCard({
   const { showBalance, formatMasked } = useBalanceVisibility();
   const calculation = useMemo(() => {
     const safeElapsed = Math.max(1, elapsedDays);
-    const safeRemaining = Math.max(1, daysRemaining);
+    const isHistorical = daysRemaining <= 0;
+    const inclusiveRemaining = Math.max(1, daysRemaining);
+    // elapsedDays already includes today, so future days left after today = daysRemaining - 1
+    const futureDays = isHistorical ? 0 : Math.max(0, daysRemaining - 1);
 
     const dailyBurnRate = Math.round(totalExpense / safeElapsed);
-    const projectedFinalExpense = totalExpense + (dailyBurnRate * safeRemaining);
-    const projectedEndingBalance = balance - (dailyBurnRate * safeRemaining);
-    const safeDailyCeiling = Math.max(0, Math.round(balance / safeRemaining));
+    const projectedFinalExpense = totalExpense + (dailyBurnRate * futureDays);
+    const projectedEndingBalance = balance - (dailyBurnRate * futureDays);
+    const safeDailyCeiling = isHistorical ? 0 : Math.max(0, Math.round(balance / inclusiveRemaining));
 
     let status: 'surplus' | 'warning' | 'deficit' = 'surplus';
     let statusLabel = 'Aman';

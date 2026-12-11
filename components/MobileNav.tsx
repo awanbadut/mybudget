@@ -57,7 +57,7 @@ const APP_MENU_ITEMS = [
   {
     href: '/reports',
     label: 'Laporan',
-    desc: 'Riwayat siklus 25-24 & ekspor Excel',
+    desc: 'Riwayat siklus & ekspor laporan',
     icon: BarChart3,
     color: 'bg-rose-600 text-white',
   },
@@ -153,6 +153,9 @@ export function MobileNav({ userRole, isImpersonating }: MobileNavProps = {}) {
           <button
             type="button"
             onClick={() => setMenuOpen(true)}
+            aria-expanded={menuOpen}
+            aria-haspopup="dialog"
+            aria-label="Buka semua menu aplikasi"
             className={cn(
               'flex-1 flex flex-col items-center justify-center py-1.5 gap-0.5 transition-all active:scale-95 touch-manipulation rounded-xl relative',
               isOtherActive || menuOpen

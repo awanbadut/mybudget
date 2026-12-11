@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { formatCurrency } from '@/lib/currency';
-import { formatDateShort, toDateString } from '@/lib/dates';
+import { formatDateShort, getJakartaTodayString } from '@/lib/dates';
 import { createSavingsGoal, updateSavingsGoal, deleteSavingsGoal, addSavings, deleteSavingsTransaction, syncSavingsWithWallet } from '@/actions/savings';
 import { AccountWithBalance } from '@/actions/accounts';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -40,9 +40,9 @@ export function SavingsClient({
 }) {
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
-  const savingsWallet = accounts.find(a => a.type === 'savings' || /tabungan|simpanan|celengan|saving/i.test(a.name));
-  const operationalAccounts = accounts.filter(a => a.id !== savingsWallet?.id);
-  const defaultAccount = operationalAccounts.find(a => a.isDefault) || operationalAccounts[0] || accounts[0];
+  const savingsWallet = accounts.find(a => a.type === 'savings');
+  const operationalAccounts = accounts.filter(a => a.type !== 'savings');
+  const defaultAccount = operationalAccounts.find(a => a.isDefault) || operationalAccounts[0];
   const totalGoalsSaved = goals.reduce((s, g) => s + (g.currentAmount || 0), 0);
 
   const [showAddGoal, setShowAddGoal] = useState(false);
@@ -61,7 +61,7 @@ export function SavingsClient({
 
   // Savings form
   const [savingsAmount, setSavingsAmount] = useState('');
-  const [savingsDate, setSavingsDate] = useState(toDateString(new Date()));
+  const [savingsDate, setSavingsDate] = useState(getJakartaTodayString());
   const [savingsNote, setSavingsNote] = useState('');
   const [deductFromCash, setDeductFromCash] = useState(true);
   const [selectedAccountId, setSelectedAccountId] = useState(defaultAccount?.id || '');
@@ -79,14 +79,19 @@ export function SavingsClient({
 
   async function handleCreateGoal() {
     const amount = parseInt(goalTarget.replace(/[^0-9]/g, ''), 10);
-    if (!goalName || !amount) return;
+    if (!goalName.trim() || !amount || amount <= 0) {
+      toast({ title: 'Nama target dan nominal harus diisi', variant: 'destructive' });
+      return;
+    }
     startTransition(async () => {
       const result = await createSavingsGoal({
-        name: goalName, targetAmount: amount, deadline: goalDeadline || null,
+        name: goalName.trim(), targetAmount: amount, deadline: goalDeadline || null,
       });
       if (result.success) {
-        toast({ title: 'Target tabungan dibuat' });
+        toast({ title: 'Target tabungan dibuat ✓' });
         setShowAddGoal(false); resetGoalForm();
+      } else {
+        toast({ title: result.error || 'Gagal membuat target tabungan', variant: 'destructive' });
       }
     });
   }
@@ -94,14 +99,20 @@ export function SavingsClient({
   async function handleUpdateGoal() {
     if (!editGoal) return;
     const amount = parseInt(goalTarget.replace(/[^0-9]/g, ''), 10);
+    if (!goalName.trim()) {
+      toast({ title: 'Nama target harus diisi', variant: 'destructive' });
+      return;
+    }
     startTransition(async () => {
       const result = await updateSavingsGoal(editGoal.id, {
-        name: goalName, targetAmount: amount || editGoal.targetAmount,
+        name: goalName.trim(), targetAmount: amount || editGoal.targetAmount,
         currentAmount: editGoal.currentAmount, deadline: goalDeadline || null,
       });
       if (result.success) {
-        toast({ title: 'Target diperbarui' });
+        toast({ title: 'Target diperbarui ✓' });
         setEditGoal(null); resetGoalForm();
+      } else {
+        toast({ title: result.error || 'Gagal memperbarui target', variant: 'destructive' });
       }
     });
   }
@@ -111,8 +122,10 @@ export function SavingsClient({
     startTransition(async () => {
       const result = await deleteSavingsGoal(deleteGoalId);
       if (result.success) {
-        toast({ title: 'Target dihapus' });
+        toast({ title: 'Target tabungan dihapus ✓' });
         setDeleteGoalId(null);
+      } else {
+        toast({ title: result.error || 'Gagal menghapus target', variant: 'destructive' });
       }
     });
   }
@@ -120,18 +133,25 @@ export function SavingsClient({
   async function handleAddSavings() {
     if (!addSavingsGoalId) return;
     const amount = parseInt(savingsAmount.replace(/[^0-9]/g, ''), 10);
-    if (!amount || amount <= 0) return;
+    if (!amount || amount <= 0) {
+      toast({ title: 'Nominal setoran harus lebih dari 0', variant: 'destructive' });
+      return;
+    }
+    const validAccountId = operationalAccounts.some(a => a.id === selectedAccountId)
+      ? selectedAccountId
+      : (defaultAccount?.id || '');
+
     startTransition(async () => {
       const result = await addSavings({
         savingsGoalId: addSavingsGoalId,
         amount,
-        transactionDate: savingsDate,
+        transactionDate: savingsDate || getJakartaTodayString(),
         note: savingsNote || null,
-        deductFromCash,
-        accountId: deductFromCash ? (selectedAccountId || null) : null,
+        deductFromCash: deductFromCash && Boolean(validAccountId),
+        accountId: deductFromCash ? (validAccountId || null) : null,
       });
       if (result.success) {
-        const accName = accounts.find(a => a.id === selectedAccountId)?.name;
+        const accName = operationalAccounts.find(a => a.id === validAccountId)?.name;
         toast({
           title: 'Tabungan ditambahkan! ✓',
           description: deductFromCash && accName
@@ -141,6 +161,8 @@ export function SavingsClient({
         setAddSavingsGoalId(null);
         setSavingsAmount('');
         setSavingsNote('');
+      } else {
+        toast({ title: result.error || 'Gagal menambahkan tabungan', variant: 'destructive' });
       }
     });
   }
@@ -157,6 +179,8 @@ export function SavingsClient({
       setDeleteEntry(null);
       if (result.success) {
         toast({ title: 'Setoran tabungan dihapus & saldo kas dikembalikan ✓' });
+      } else {
+        toast({ title: result.error || 'Gagal menghapus setoran', variant: 'destructive' });
       }
     });
   }
@@ -290,10 +314,16 @@ export function SavingsClient({
             let smartHint: string | null = null;
             if (!isCompleted && remaining > 0) {
               if (goal.deadline) {
-                const diffMs = new Date(goal.deadline).getTime() - Date.now();
-                const monthsLeft = Math.max(1, Math.ceil(diffMs / (1000 * 60 * 60 * 24 * 30)));
-                const monthlyNeeded = Math.ceil(remaining / monthsLeft);
-                smartHint = `Rekomendasi: ${formatCurrency(monthlyNeeded)} / bln (${monthsLeft} bln tersisa)`;
+                const [dy, dm, dd] = goal.deadline.split('-').map(Number);
+                const deadlineLocal = new Date(dy, (dm || 1) - 1, dd || 1).getTime();
+                const diffMs = deadlineLocal - Date.now();
+                if (diffMs <= 0) {
+                  smartHint = `Tenggat terlewati · sisa ${formatCurrency(remaining)}`;
+                } else {
+                  const monthsLeft = Math.max(1, Math.ceil(diffMs / (1000 * 60 * 60 * 24 * 30)));
+                  const monthlyNeeded = Math.ceil(remaining / monthsLeft);
+                  smartHint = `Rekomendasi: ${formatCurrency(monthlyNeeded)} / bln (${monthsLeft} bln tersisa)`;
+                }
               } else if (goal.transactions.length > 0) {
                 const avgDeposit = Math.round(
                   goal.transactions.reduce((s, t) => s + t.amount, 0) / goal.transactions.length
@@ -391,7 +421,13 @@ export function SavingsClient({
                 <div className="pt-3 border-t border-stone-100 dark:border-zinc-800 space-y-2.5">
                   <div className="flex gap-2 text-xs">
                     <button
-                      onClick={() => { setAddSavingsGoalId(goal.id); setSavingsAmount(''); setSavingsNote(''); }}
+                      onClick={() => {
+                        setAddSavingsGoalId(goal.id);
+                        setSavingsAmount('');
+                        setSavingsNote('');
+                        setSavingsDate(getJakartaTodayString());
+                        setSelectedAccountId(defaultAccount?.id || '');
+                      }}
                       className="flex-1 py-2 bg-stone-100 dark:bg-zinc-800 hover:bg-stone-200 dark:hover:bg-zinc-700 text-zinc-900 dark:text-white rounded-xl font-semibold transition-colors flex items-center justify-center gap-1.5"
                     >
                       <Plus className="w-3.5 h-3.5" />
@@ -416,7 +452,10 @@ export function SavingsClient({
                     <div className="rounded-xl border border-stone-200/80 dark:border-zinc-800 bg-stone-50/50 dark:bg-zinc-800/50 overflow-hidden text-xs">
                       <div className="divide-y divide-stone-100 dark:divide-zinc-800 p-2">
                       {goal.transactions
-                        .slice((txPage - 1) * txPageSize, txPage * txPageSize)
+                        .slice(
+                          (Math.min(txPage, Math.max(1, Math.ceil(goal.transactions.length / txPageSize))) - 1) * txPageSize,
+                          Math.min(txPage, Math.max(1, Math.ceil(goal.transactions.length / txPageSize))) * txPageSize
+                        )
                         .map(tx => {
                         const acc = tx.accountId ? accounts.find(a => a.id === tx.accountId) : null;
                         return (
@@ -559,11 +598,11 @@ export function SavingsClient({
                 </label>
               </div>
 
-              {deductFromCash && accounts.length > 0 && (
+              {deductFromCash && operationalAccounts.length > 0 && (
                 <div className="space-y-2">
-                  <label className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Pilih Dompet Sumber Dana:</label>
+                  <label className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Pilih Dompet Kas Sumber Dana:</label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                    {accounts.map(acc => {
+                    {operationalAccounts.map(acc => {
                       const isSelected = selectedAccountId === acc.id;
                       return (
                         <button

@@ -44,9 +44,23 @@ export function OnboardingModal({
   const [toiletriesBudget, setToiletriesBudget] = useState('50000');
   const [transportBudget, setTransportBudget] = useState('100000');
 
-  // Step 3: Savings Goal
-  const [goalName, setGoalName] = useState('Dana Darurat');
-  const [goalTarget, setGoalTarget] = useState('12000000');
+  // Step 3: Savings Goal (pre-fill only for brand-new users so re-opening never duplicates goals)
+  const [goalName, setGoalName] = useState(hasTransactions ? '' : 'Dana Darurat');
+  const [goalTarget, setGoalTarget] = useState(hasTransactions ? '' : '12000000');
+
+  // Reset step & sync props whenever modal opens
+  useEffect(() => {
+    if (isOpen) {
+      setStep(1);
+      setName(initialName || '');
+      setSalary(initialSalary > 0 ? String(initialSalary) : isStudentMode ? '0' : '4000000');
+      setSalaryDate(String(initialSalaryDate || 25));
+      if (hasTransactions) {
+        setGoalName('');
+        setGoalTarget('');
+      }
+    }
+  }, [isOpen, initialName, initialSalary, initialSalaryDate, isStudentMode, hasTransactions]);
 
   // Auto trigger for clean new users (exclude intentional student mode)
   useEffect(() => {
@@ -70,7 +84,8 @@ export function OnboardingModal({
   function handleFinish() {
     startTransition(async () => {
       const parsedSalary = parseInt(salary.replace(/[^0-9]/g, ''), 10) || 0;
-      const parsedDate = parseInt(salaryDate, 10) || 25;
+      const rawDate = parseInt(salaryDate, 10) || 25;
+      const parsedDate = Math.min(31, Math.max(1, rawDate));
       const parsedRent = parseInt(rentBudget.replace(/[^0-9]/g, ''), 10) || 0;
       const parsedFood = parseInt(foodBudget.replace(/[^0-9]/g, ''), 10) || 0;
       const parsedEnt = parseInt(entertainmentBudget.replace(/[^0-9]/g, ''), 10) || 0;
@@ -78,7 +93,7 @@ export function OnboardingModal({
       const parsedTrans = parseInt(transportBudget.replace(/[^0-9]/g, ''), 10) || 0;
 
       // 1. Save Settings
-      await updateSettings({
+      const settingsRes = await updateSettings({
         name: name.trim() || 'Pengguna',
         salary: parsedSalary,
         salaryDate: parsedDate,
@@ -91,13 +106,28 @@ export function OnboardingModal({
         salaryProrateMethod: 'calendar_days',
       });
 
+      if (!settingsRes.success) {
+        toast({
+          title: settingsRes.error || 'Gagal menyimpan pengaturan',
+          variant: 'destructive',
+        });
+        return;
+      }
+
       // 2. Create Initial Savings Goal if given
       const parsedGoal = parseInt(goalTarget.replace(/[^0-9]/g, ''), 10);
       if (goalName.trim() && parsedGoal > 0) {
-        await createSavingsGoal({
+        const goalRes = await createSavingsGoal({
           name: goalName.trim(),
           targetAmount: parsedGoal,
         });
+        if (!goalRes.success) {
+          toast({
+            title: goalRes.error || 'Pengaturan tersimpan, tetapi target tabungan gagal dibuat',
+            variant: 'destructive',
+          });
+          return;
+        }
       }
 
       localStorage.setItem('mybudget_onboarded', 'true');
@@ -106,6 +136,7 @@ export function OnboardingModal({
         description: 'Dashboard keuanganmu kini sudah siap dipakai dengan parameter lengkap.',
       });
       setIsOpen(false);
+      setStep(1);
       router.refresh();
     });
   }

@@ -8,7 +8,9 @@ export function formatCurrency(amount: number): string {
 }
 
 export function parseCurrency(value: string): number {
-  // Remove all non-numeric characters
-  const cleaned = value.replace(/[^0-9]/g, '');
-  return parseInt(cleaned, 10) || 0;
+  const trimmed = value.trim();
+  const isNegative = trimmed.startsWith('-');
+  const cleaned = trimmed.replace(/[^0-9]/g, '');
+  const num = parseInt(cleaned, 10) || 0;
+  return isNegative && num > 0 ? -num : num;
 }

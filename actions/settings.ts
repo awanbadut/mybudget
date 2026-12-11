@@ -4,6 +4,8 @@ import { db } from '@/db';
 import { settings, users } from '@/db/schema';
 import { SettingsSchema } from '@/lib/validation';
 import { safeRevalidate, getUserId } from '@/lib/server-utils';
+import { getSession, signToken } from '@/lib/auth';
+import { cookies } from 'next/headers';
 import { eq } from 'drizzle-orm';
 
 
@@ -12,22 +14,46 @@ export async function updateSettings(data: unknown) {
     const validated = SettingsSchema.parse(data);
     const userId = await getUserId();
     const { name, ...settingsData } = validated;
-    
+
     await db.update(users)
       .set({ name, updatedAt: new Date() })
       .where(eq(users.id, userId));
-    
+
     await db.update(settings)
       .set({ ...settingsData, updatedAt: new Date() })
       .where(eq(settings.userId, userId));
-    
+
+    // Refresh auth token cookie if user's display name changed
+    try {
+      const session = await getSession();
+      if (session && session.userId === userId && session.name !== name) {
+        const refreshedToken = await signToken({
+          ...session,
+          name,
+        });
+        const cookieStore = await cookies();
+        cookieStore.set('auth_token', refreshedToken, {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === 'production',
+          sameSite: 'lax',
+          maxAge: session.impersonatorAdminId ? 60 * 60 * 24 : 60 * 60 * 24 * 30,
+          path: '/',
+        });
+      }
+    } catch {
+      // Non-fatal cookie refresh error
+    }
+
     safeRevalidate('/');
     safeRevalidate('/settings');
     safeRevalidate('/budget');
     safeRevalidate('/reports');
     return { success: true };
-  } catch (error) {
+  } catch (error: any) {
     console.error('updateSettings error:', error);
+    if (error?.name === 'ZodError') {
+      return { success: false, error: error.errors?.[0]?.message || 'Data pengaturan tidak valid.' };
+    }
     return { success: false, error: 'Terjadi kesalahan. Silakan coba lagi.' };
   }
 }
@@ -35,39 +61,41 @@ export async function updateSettings(data: unknown) {
 export async function getExportData() {
   try {
     const userId = await getUserId();
-    
-    const [userSettings, userCategories, userTransactions, userBudgets, userDebts, userSavingsGoals] = await Promise.all([
+
+    const [userSettings, userCategories, userAccounts, userTransactions, userBudgets, userDebts, userSavingsGoals] = await Promise.all([
       db.query.settings.findFirst({ where: (s, { eq: eqFn }) => eqFn(s.userId, userId) }),
       db.query.categories.findMany({ where: (c, { eq: eqFn }) => eqFn(c.userId, userId) }),
+      db.query.accounts.findMany({ where: (a, { eq: eqFn }) => eqFn(a.userId, userId) }),
       db.query.transactions.findMany({ where: (t, { eq: eqFn }) => eqFn(t.userId, userId) }),
       db.query.budgets.findMany({ where: (b, { eq: eqFn }) => eqFn(b.userId, userId) }),
-      db.query.debts.findMany({ 
+      db.query.debts.findMany({
         where: (d, { eq: eqFn }) => eqFn(d.userId, userId),
-        with: { installments: true }
+        with: { installments: true },
       }),
-      db.query.savingsGoals.findMany({ 
+      db.query.savingsGoals.findMany({
         where: (g, { eq: eqFn }) => eqFn(g.userId, userId),
-        with: { transactions: true }
+        with: { transactions: true },
       }),
     ]);
-    
+
     const allInstallments = userDebts.flatMap(d => d.installments);
     const allSavingsTransactions = userSavingsGoals.flatMap(g => g.transactions);
-    
+
     return {
       success: true,
       data: {
-        version: '1.0',
+        version: '2.0',
         exportedAt: new Date().toISOString(),
         settings: userSettings,
         categories: userCategories,
+        accounts: userAccounts,
         transactions: userTransactions,
         budgets: userBudgets,
         debts: userDebts.map(({ installments, ...d }) => d),
         debtInstallments: allInstallments,
         savingsGoals: userSavingsGoals.map(({ transactions, ...g }) => g),
         savingsTransactions: allSavingsTransactions,
-      }
+      },
     };
   } catch (error) {
     console.error('getExportData error:', error);

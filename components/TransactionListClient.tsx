@@ -3,7 +3,7 @@
 import { useState, useMemo, useTransition, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatCurrency } from '@/lib/currency';
-import { formatDateShort, toDateString } from '@/lib/dates';
+import { formatDateShort, getJakartaTodayString } from '@/lib/dates';
 import { createTransaction, updateTransaction, deleteTransaction } from '@/actions/transactions';
 import { transferBetweenAccounts, AccountWithBalance } from '@/actions/accounts';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -90,11 +90,29 @@ export function TransactionListClient({
   const defaultAccount = accounts.find(a => a.isDefault) || accounts[0];
   const cashAccount = accounts.find(a => a.type === 'cash') || accounts[0];
   const bankAccounts = accounts.filter(a => a.type === 'bank');
-  const defaultBank = bankAccounts[0] || accounts.find(a => a.id !== cashAccount?.id) || accounts[0];
+  const defaultBank =
+    bankAccounts.find(a => a.id !== cashAccount?.id) ||
+    accounts.find(a => a.id !== cashAccount?.id) ||
+    accounts[0];
 
   const [showForm, setShowForm] = useState(openForm || false);
   const [showTransferModal, setShowTransferModal] = useState(false);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
+
+  // Sync URL action trigger (e.g. tapping MobileNav '+' while already on /transactions)
+  useEffect(() => {
+    if (openForm) {
+      setEditingTx(null);
+      setFormType(initialType || 'expense');
+      if (initialName) setFormName(initialName);
+      if (initialAmount) {
+        setFormAmount(initialAmount);
+        setCalcExpr(initialAmount);
+      }
+      setFormDate(getJakartaTodayString());
+      setShowForm(true);
+    }
+  }, [openForm, initialType, initialName, initialAmount]);
 
   // Optimistic UI state for instant responsiveness
   const [localTransactions, setLocalTransactions] = useState<Transaction[]>(transactions || []);
@@ -138,7 +156,7 @@ export function TransactionListClient({
   const [formAccount, setFormAccount] = useState(defaultAccount?.id || '');
   const [formToAccount, setFormToAccount] = useState('');
   const [formAmount, setFormAmount] = useState(initialAmount || '');
-  const [formDate, setFormDate] = useState(toDateString(new Date()));
+  const [formDate, setFormDate] = useState(getJakartaTodayString());
   const [formNote, setFormNote] = useState('');
   const [formError, setFormError] = useState('');
   const [showCalc, setShowCalc] = useState(false);
@@ -225,7 +243,7 @@ export function TransactionListClient({
     setFormAccount(defaultAccount?.id || '');
     setFormToAccount('');
     setFormAmount('');
-    setFormDate(toDateString(new Date()));
+    setFormDate(getJakartaTodayString());
     setFormNote('');
     setFormError('');
     setEditingTx(null);
@@ -240,7 +258,7 @@ export function TransactionListClient({
     setFormError('');
     if (sub === 'withdraw') {
       const from = defaultBank?.id || accounts[0]?.id || '';
-      const to = cashAccount?.id || accounts.find(a => a.id !== from)?.id || '';
+      const to = (cashAccount && cashAccount.id !== from ? cashAccount.id : accounts.find(a => a.id !== from)?.id) || '';
       setFormAccount(from);
       setFormToAccount(to);
       if (!editingTx) {
@@ -249,7 +267,7 @@ export function TransactionListClient({
       }
     } else if (sub === 'deposit') {
       const from = cashAccount?.id || accounts[0]?.id || '';
-      const to = defaultBank?.id || accounts.find(a => a.id !== from)?.id || '';
+      const to = (defaultBank && defaultBank.id !== from ? defaultBank.id : accounts.find(a => a.id !== from)?.id) || '';
       setFormAccount(from);
       setFormToAccount(to);
       if (!editingTx) {
@@ -273,8 +291,14 @@ export function TransactionListClient({
     setFormType(newType);
     setFormError('');
     if (newType === 'transfer') {
+      setFormCategory('');
       applyTransferPreset('withdraw');
     } else {
+      // Clear category if it doesn't belong to the newly selected type (prevents expense category on income)
+      const currentCat = categories.find(c => c.id === formCategory);
+      if (currentCat && currentCat.type !== newType) {
+        setFormCategory('');
+      }
       if (!formAccount) setFormAccount(defaultAccount?.id || '');
       setFormToAccount('');
     }
@@ -332,6 +356,8 @@ export function TransactionListClient({
           ...originalTx,
           type: 'transfer',
           name: defaultName,
+          categoryId: null,
+          category: null,
           accountId: formAccount,
           account: fromAcc ? { id: fromAcc.id, name: fromAcc.name, type: fromAcc.type, color: fromAcc.color, icon: fromAcc.icon } : null,
           toAccountId: formToAccount,
@@ -355,6 +381,7 @@ export function TransactionListClient({
           const result = await updateTransaction(originalTx.id, {
             type: 'transfer',
             name: defaultName,
+            categoryId: null,
             accountId: formAccount,
             toAccountId: formToAccount,
             amount,
@@ -671,7 +698,7 @@ export function TransactionListClient({
               : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
           )}
         >
-          Buku Kas Harian ({localTransactions.length})
+          Buku Kas Harian ({localTransactions.filter(t => !hiddenIds.has(t.id)).length})
         </button>
         <button
           type="button"
@@ -784,7 +811,10 @@ export function TransactionListClient({
         <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200/80 dark:border-zinc-800 shadow-[0_1px_3px_rgba(0,0,0,0.02)] overflow-hidden w-full min-w-0 transition-colors">
           <div className="divide-y divide-stone-100 dark:divide-zinc-800">
           {filtered
-            .slice((currentPage - 1) * pageSize, currentPage * pageSize)
+            .slice(
+              (Math.min(currentPage, Math.max(1, Math.ceil(filtered.length / pageSize))) - 1) * pageSize,
+              Math.min(currentPage, Math.max(1, Math.ceil(filtered.length / pageSize))) * pageSize
+            )
             .map(tx => {
             const isIncome = tx.type === 'income';
             const isTransfer = tx.type === 'transfer';
@@ -902,18 +932,20 @@ export function TransactionListClient({
                   <div className="flex items-center gap-0.5 sm:gap-1 flex-shrink-0">
                     <button
                       type="button"
+                      disabled={tx.id.startsWith('temp-')}
                       onClick={() => openEdit(tx)}
-                      className="p-2.5 sm:p-2 text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-zinc-800 rounded-xl transition-colors touch-manipulation"
-                      title="Edit"
+                      className="p-2.5 sm:p-2 text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-zinc-800 rounded-xl transition-colors touch-manipulation disabled:opacity-30 disabled:pointer-events-none"
+                      title={tx.id.startsWith('temp-') ? 'Menyimpan...' : 'Edit'}
                       aria-label={`Ubah transaksi ${tx.name}`}
                     >
                       <Pencil className="w-4 h-4" />
                     </button>
                     <button
                       type="button"
+                      disabled={tx.id.startsWith('temp-')}
                       onClick={() => scheduleDelete(tx.id, tx.name)}
-                      className="p-2.5 sm:p-2 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl transition-colors touch-manipulation"
-                      title="Hapus"
+                      className="p-2.5 sm:p-2 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl transition-colors touch-manipulation disabled:opacity-30 disabled:pointer-events-none"
+                      title={tx.id.startsWith('temp-') ? 'Menyimpan...' : 'Hapus'}
                       aria-label={`Hapus transaksi ${tx.name}`}
                     >
                       <Trash2 className="w-4 h-4" />
@@ -940,7 +972,18 @@ export function TransactionListClient({
       )}
 
       {/* Add/Edit Form Dialog */}
-      <Dialog open={showForm} onOpenChange={(open) => { if (!open) { setShowForm(false); resetForm(); } }}>
+      <Dialog
+        open={showForm}
+        onOpenChange={(open) => {
+          if (!open) {
+            setShowForm(false);
+            resetForm();
+            if (openForm) {
+              router.replace('/transactions', { scroll: false });
+            }
+          }
+        }}
+      >
         <DialogContent className="max-w-lg bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-3xl shadow-2xl p-5 sm:p-6 w-full max-h-[92vh] overflow-y-auto overflow-x-hidden">
           <DialogHeader>
             <DialogTitle className="font-bold text-base sm:text-lg text-zinc-900 dark:text-white">

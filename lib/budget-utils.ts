@@ -59,7 +59,7 @@ export async function getOrInitializeBudgets(userId: string, month: number, year
           { names: ['Makan', 'Makanan'], amount: userSettings.foodBudget || 0 },
           { names: ['Tempat Tinggal', 'Kos', 'Kontrakan', 'Sewa'], amount: userSettings.rentBudget || 0 },
           { names: ['Hiburan'], amount: userSettings.entertainmentBudget || 0 },
-          { names: ['Belanja Bulanan', 'Kebutuhan Harian'], amount: userSettings.toiletries_budget || 0 },
+          { names: ['Toiletries', 'Belanja Bulanan', 'Kebutuhan Harian'], amount: userSettings.toiletries_budget || 0 },
           { names: ['Transportasi', 'Transport'], amount: userSettings.transportBudget || 0 },
         ];
 

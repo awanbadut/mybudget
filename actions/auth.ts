@@ -7,7 +7,6 @@ import { users, settings, categories, budgets, savingsGoals, accounts } from '@/
 import { eq } from 'drizzle-orm';
 import { hashPassword, comparePassword, signToken, getSession } from '@/lib/auth';
 import { safeRevalidate } from '@/lib/server-utils';
-import { ensureAccountsTable } from '@/actions/accounts';
 import { getMaintenanceStatus } from '@/actions/admin';
 
 export async function loginAction(formData: FormData) {
@@ -113,6 +112,14 @@ export async function registerAction(formData: FormData) {
     return { error: 'Konfirmasi password tidak cocok.' };
   }
 
+  if (name.length > 255 || username.length > 100) {
+    return { error: 'Nama atau username terlalu panjang.' };
+  }
+
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { error: 'Format email tidak valid.' };
+  }
+
   if (!/^[a-zA-Z0-9_]+$/.test(username)) {
     return { error: 'Username hanya boleh mengandung huruf, angka, dan underscore.' };
   }
@@ -138,9 +145,11 @@ export async function registerAction(formData: FormData) {
       role: 'user',
     }).returning({ id: users.id });
 
-    // Create default settings for new user
-    const salary = parseInt(formData.get('salary') as string || '0', 10) || 0;
-    const salaryDate = parseInt(formData.get('salaryDate') as string || '25', 10) || 25;
+    // Create default settings for new user (strictly clamped & validated)
+    const rawSalary = parseInt(formData.get('salary') as string || '0', 10);
+    const salary = Number.isFinite(rawSalary) && rawSalary > 0 ? rawSalary : 0;
+    const rawSalaryDate = parseInt(formData.get('salaryDate') as string || '25', 10);
+    const salaryDate = Number.isFinite(rawSalaryDate) ? Math.min(31, Math.max(1, rawSalaryDate)) : 25;
     await db.insert(settings).values({
       userId: newUser.id,
       salary,
@@ -181,9 +190,8 @@ export async function registerAction(formData: FormData) {
       ...defaultIncomeCategories.map(cat => ({ userId: newUser.id, type: 'income' as const, ...cat })),
     ]);
 
-    // Ensure accounts table and initialize default accounts for new user
+    // Initialize default accounts for new user
     try {
-      await ensureAccountsTable();
       await db.insert(accounts).values([
         { userId: newUser.id, name: 'Kas Tunai', type: 'cash', initialBalance: 0, color: '#16a34a', icon: 'Coins', isDefault: true },
         { userId: newUser.id, name: 'BCA', type: 'bank', initialBalance: 0, color: '#2563eb', icon: 'Building2', isDefault: false },

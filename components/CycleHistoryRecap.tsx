@@ -4,7 +4,7 @@ import { useState, useMemo, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { formatCurrency } from '@/lib/currency';
-import { formatDateShort, toDateString } from '@/lib/dates';
+import { formatDateShort, getJakartaTodayString } from '@/lib/dates';
 import { useBalanceVisibility } from '@/context/BalanceVisibilityContext';
 import { FilterBottomSheet } from '@/components/FilterBottomSheet';
 import { PaginationBar } from '@/components/PaginationBar';
@@ -66,6 +66,7 @@ export interface RecapAccountItem {
 
 interface CycleHistoryRecapProps {
   cycleLabel: string;
+  cycleEndDateStr?: string;
   isHistorical: boolean;
   cycleIncome: number;
   cycleExpense: number;
@@ -84,6 +85,7 @@ interface CycleHistoryRecapProps {
 
 export function CycleHistoryRecap({
   cycleLabel,
+  cycleEndDateStr,
   isHistorical,
   cycleIncome,
   cycleExpense,
@@ -106,11 +108,17 @@ export function CycleHistoryRecap({
   const mask = '••••••';
   const display = (val: number) => (showBalance ? formatCurrency(val) : mask);
 
+  // Operational wallets only (never pick savings wallet as sweep source)
+  const operationalAccounts = useMemo(
+    () => accounts.filter(a => a.type !== 'savings'),
+    [accounts]
+  );
+
   // Surplus sweep modal state
   const [showSweepModal, setShowSweepModal] = useState(false);
   const [sweepGoalId, setSweepGoalId] = useState(savingsGoals[0]?.id || '');
   const [sweepAmount, setSweepAmount] = useState('');
-  const [sweepAccountId, setSweepAccountId] = useState(accounts[0]?.id || '');
+  const [sweepAccountId, setSweepAccountId] = useState(operationalAccounts[0]?.id || '');
 
   // Filter states for transactions in this cycle
   const [filterType, setFilterType] = useState<'all' | 'expense' | 'income' | 'transfer'>('all');
@@ -246,14 +254,16 @@ export function CycleHistoryRecap({
     filterAccount !== 'all' ||
     searchQuery.trim() !== '';
 
+  const safeTxPage = Math.min(txPage, Math.max(1, Math.ceil(filteredTransactions.length / txPageSize)));
   const visibleTransactions = filteredTransactions.slice(
-    (txPage - 1) * txPageSize,
-    txPage * txPageSize
+    (safeTxPage - 1) * txPageSize,
+    safeTxPage * txPageSize
   );
 
+  const safeBudgetPage = Math.min(budgetPage, Math.max(1, Math.ceil(combinedBudgets.length / budgetPageSize)));
   const visibleBudgets = combinedBudgets.slice(
-    (budgetPage - 1) * budgetPageSize,
-    budgetPage * budgetPageSize
+    (safeBudgetPage - 1) * budgetPageSize,
+    safeBudgetPage * budgetPageSize
   );
 
   function handleExportCycleCSV() {
@@ -374,8 +384,8 @@ export function CycleHistoryRecap({
               type="button"
               onClick={() => {
                 setSweepAmount(String(unsavedSurplus > 0 ? unsavedSurplus : cycleRemainingCash));
-                if (!sweepGoalId && savingsGoals[0]) setSweepGoalId(savingsGoals[0].id);
-                if (!sweepAccountId && accounts[0]) setSweepAccountId(accounts[0].id);
+                if (!savingsGoals.some(g => g.id === sweepGoalId) && savingsGoals[0]) setSweepGoalId(savingsGoals[0].id);
+                if (!operationalAccounts.some(a => a.id === sweepAccountId) && operationalAccounts[0]) setSweepAccountId(operationalAccounts[0].id);
                 setShowSweepModal(true);
               }}
               className="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-2xs active:scale-95 transition-all touch-manipulation"
@@ -748,6 +758,7 @@ export function CycleHistoryRecap({
                   setFilterCategory('all');
                   setFilterAccount('all');
                   setSearchQuery('');
+                  setTxPage(1);
                 }}
                 className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
               >
@@ -760,7 +771,8 @@ export function CycleHistoryRecap({
             {visibleTransactions.map(tx => {
               const isIncome = tx.type === 'income';
               const isTransfer = tx.type === 'transfer';
-              const isSavingsTransfer = (isTransfer || tx.type === 'expense') && (
+              const isAdjustment = tx.name.startsWith('Penyesuaian Saldo') || (tx.note || '').toLowerCase().includes('penyesuaian saldo');
+              const isSavingsTransfer = !isAdjustment && (isTransfer || tx.type === 'expense') && (
                 tx.category?.name === 'Tabungan' ||
                 tx.name.startsWith('Setor Tabungan') ||
                 (tx.note && (tx.note.includes('[Tabungan]') || tx.note.includes('Sweeping Sisa Uang Siklus'))) ||
@@ -871,7 +883,7 @@ export function CycleHistoryRecap({
               <span>Tabungkan Sisa Uang Siklus ({cycleLabel})</span>
             </DialogTitle>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Amankan surplus <strong>{formatCurrency(cycleRemainingCash)}</strong> langsung ke Target Tabungan Anda
+              Amankan surplus tersisa <strong>{formatCurrency(unsavedSurplus > 0 ? unsavedSurplus : cycleRemainingCash)}</strong> langsung ke Target Tabungan Anda
             </p>
           </DialogHeader>
 
@@ -930,11 +942,14 @@ export function CycleHistoryRecap({
                   className="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 font-bold text-sm text-zinc-900 dark:text-white tabular-nums"
                 />
                 <div className="flex gap-1.5 pt-0.5">
-                  {[
-                    { label: '25% Sisa', val: Math.round(cycleRemainingCash * 0.25) },
-                    { label: '50% Sisa', val: Math.round(cycleRemainingCash * 0.5) },
-                    { label: '100% Semua Sisa', val: cycleRemainingCash },
-                  ].map(preset => (
+                  {(() => {
+                    const sweepBase = unsavedSurplus > 0 ? unsavedSurplus : cycleRemainingCash;
+                    return [
+                      { label: '25% Sisa', val: Math.round(sweepBase * 0.25) },
+                      { label: '50% Sisa', val: Math.round(sweepBase * 0.5) },
+                      { label: '100% Semua Sisa', val: sweepBase },
+                    ];
+                  })().map(preset => (
                     <button
                       key={preset.label}
                       type="button"
@@ -947,13 +962,13 @@ export function CycleHistoryRecap({
                 </div>
               </div>
 
-              {accounts.length > 0 && (
+              {operationalAccounts.length > 0 && (
                 <div className="space-y-1.5">
                   <label className="font-semibold text-zinc-700 dark:text-zinc-300 block">
                     Potong dari Saldo Dompet / Bank
                   </label>
                   <div className="grid grid-cols-2 gap-1.5">
-                    {accounts.map(acc => (
+                    {operationalAccounts.map(acc => (
                       <button
                         key={acc.id}
                         type="button"
@@ -990,7 +1005,7 @@ export function CycleHistoryRecap({
                       const res = await addSavings({
                         savingsGoalId: sweepGoalId,
                         amount: amt,
-                        transactionDate: toDateString(new Date()),
+                        transactionDate: isHistorical && cycleEndDateStr ? cycleEndDateStr : getJakartaTodayString(),
                         note: `Sweeping Sisa Uang Siklus (${cycleLabel})`,
                         deductFromCash: Boolean(sweepAccountId),
                         accountId: sweepAccountId || null,

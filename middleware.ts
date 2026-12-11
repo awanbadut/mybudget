@@ -1,9 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { jwtVerify } from 'jose';
 
-const SECRET_KEY = new TextEncoder().encode(
-  process.env.JWT_SECRET || 'mybudget-dev-secret-jwt-key-change-in-production'
-);
+function getSecretKey(): Uint8Array | null {
+  const jwtSecret = process.env.JWT_SECRET;
+  if (!jwtSecret) {
+    if (process.env.NODE_ENV === 'production') return null;
+    return new TextEncoder().encode('mybudget-dev-secret-jwt-key-local-only');
+  }
+  return new TextEncoder().encode(jwtSecret);
+}
 
 const PUBLIC_ROUTES = ['/login', '/register'];
 const ADMIN_ROUTES = ['/admin'];
@@ -33,24 +38,32 @@ export async function middleware(request: NextRequest) {
   let session = null;
 
   if (token) {
-    try {
-      const { payload } = await jwtVerify(token, SECRET_KEY);
-      session = payload;
-    } catch {
-      // Invalid token
+    const secretKey = getSecretKey();
+    if (secretKey) {
+      try {
+        const { payload } = await jwtVerify(token, secretKey);
+        session = payload;
+      } catch {
+        // Invalid token
+      }
     }
   }
 
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-pathname', pathname);
 
-  // Rate limit login attempts
-  if (pathname === '/login' && request.method === 'POST') {
-    const ip = request.headers.get('x-forwarded-for')?.split(',')[0] || 
-                request.headers.get('x-real-ip') || 'unknown';
+  // Rate limit auth POST attempts on /login and /register (with stale-entry cleanup)
+  if (PUBLIC_ROUTES.includes(pathname) && request.method === 'POST') {
+    const ip = request.headers.get('x-real-ip') ||
+                request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
     const now = Date.now();
+    if (loginAttempts.size > 500) {
+      for (const [k, v] of loginAttempts.entries()) {
+        if (now >= v.resetAt) loginAttempts.delete(k);
+      }
+    }
     const record = loginAttempts.get(ip);
-    
+
     if (record && now < record.resetAt) {
       if (record.count >= MAX_ATTEMPTS) {
         return new NextResponse('Too many attempts. Try again in 5 minutes.', { status: 429 });
@@ -90,11 +103,9 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL('/admin', request.url));
   }
 
-  // Non-admins cannot access /admin (unless impersonating as admin)
+  // Non-admins (including impersonating session) cannot access /admin directly
   if (!isPureAdmin && ADMIN_ROUTES.some((r) => pathname.startsWith(r))) {
-    if (!(session as any).impersonatorAdminId) {
-      return NextResponse.redirect(new URL('/', request.url));
-    }
+    return NextResponse.redirect(new URL('/', request.url));
   }
 
   return NextResponse.next({

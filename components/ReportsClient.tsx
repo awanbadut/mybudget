@@ -3,7 +3,7 @@
 import { useState, useMemo } from 'react';
 import { formatCurrency } from '@/lib/currency';
 import { calculateSavingRate } from '@/lib/calculations';
-import { toDateString } from '@/lib/dates';
+import { getJakartaNow, getJakartaTodayString, toDateString } from '@/lib/dates';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from 'recharts';
 import { cn } from '@/lib/utils';
 import {
@@ -115,25 +115,26 @@ export function ReportsClient({
   );
 
   const prevCycle = useMemo(
-    () => cycles.find(c => c.offset === selectedCycleOffset - 1) || cycles[1] || activeCycle,
-    [cycles, selectedCycleOffset, activeCycle]
+    () => cycles.find(c => c.offset === selectedCycleOffset - 1) || null,
+    [cycles, selectedCycleOffset]
   );
 
+  const todayStr = useMemo(() => getJakartaTodayString(), []);
   const cutoffDate = useMemo(() => {
-    const d = new Date();
+    const d = getJakartaNow();
     d.setDate(d.getDate() - filterDays);
     return toDateString(d);
   }, [filterDays]);
 
-  // Base date-filtered transactions (either by selected cycle or rolling days)
+  // Base date-filtered transactions (either by selected cycle or rolling days bounded by today)
   const dateFiltered = useMemo(() => {
     if (viewMode === 'cycle' && activeCycle) {
       return transactions.filter(
         t => t.transactionDate >= activeCycle.startDateStr && t.transactionDate <= activeCycle.endDateStr
       );
     }
-    return transactions.filter(t => t.transactionDate >= cutoffDate);
-  }, [transactions, viewMode, activeCycle, cutoffDate]);
+    return transactions.filter(t => t.transactionDate >= cutoffDate && t.transactionDate <= todayStr);
+  }, [transactions, viewMode, activeCycle, cutoffDate, todayStr]);
 
   // Apply Category & Bank/Tunai filters on top of dateFiltered
   const filtered = useMemo(() => {
@@ -182,15 +183,29 @@ export function ReportsClient({
 
   const cycleFoodSpent = useMemo(() => {
     return dateFiltered
-      .filter(t => t.type === 'expense' && t.category?.name === 'Makan')
+      .filter(t => {
+        const cat = t.category?.name?.toLowerCase();
+        return t.type === 'expense' && (cat === 'makan' || cat === 'makanan');
+      })
       .reduce((sum, t) => sum + t.amount, 0);
   }, [dateFiltered]);
 
-  // Historical Cycle Summary Table (last 6 cycles: 25 to 24)
+  // Historical Cycle Summary Table (last 6 cycles)
   const cycleHistoryComparison = useMemo(() => {
+    const matchingBudgets =
+      filterCategory === 'all'
+        ? budgets
+        : budgets.filter((b: any) => b.categoryId === filterCategory || b.category?.name === filterCategory);
+    const hasFoodBudget = matchingBudgets.some(
+      (b: any) => b.category?.name?.toLowerCase() === 'makan' || b.category?.name?.toLowerCase() === 'makanan'
+    );
+    const includeSettingsFood =
+      !hasFoodBudget &&
+      foodBudgetTotal > 0 &&
+      (filterCategory === 'all' || filterCategory.toLowerCase() === 'makan' || filterCategory.toLowerCase() === 'makanan');
     const baseTotalBudget =
-      budgets.reduce((s: number, b: any) => s + (b.amount || 0), 0) +
-      (budgets.some((b: any) => b.category?.name?.toLowerCase() === 'makan') ? 0 : foodBudgetTotal);
+      matchingBudgets.reduce((s: number, b: any) => s + (b.amount || 0), 0) +
+      (includeSettingsFood ? foodBudgetTotal : 0);
 
     return cycles.slice(0, 6).map(cyc => {
       const cycTxs = transactions.filter(
@@ -205,17 +220,19 @@ export function ReportsClient({
       const net = inc - exp;
 
       // Pos budget spent in this cycle
-      const posSpent = budgets.reduce((sum: number, b: any) => {
+      const posSpent = matchingBudgets.reduce((sum: number, b: any) => {
         const s = cycTxs
           .filter(t => t.categoryId === b.categoryId && t.type === 'expense')
           .reduce((acc, t) => acc + t.amount, 0);
         return sum + s;
       }, 0);
       const foodS = cycTxs
-        .filter(t => t.type === 'expense' && t.category?.name === 'Makan')
+        .filter(t => {
+          const cat = t.category?.name?.toLowerCase();
+          return t.type === 'expense' && (cat === 'makan' || cat === 'makanan');
+        })
         .reduce((acc, t) => acc + t.amount, 0);
-      const totalPosSpent =
-        posSpent + (budgets.some((b: any) => b.category?.name?.toLowerCase() === 'makan') ? 0 : foodS);
+      const totalPosSpent = posSpent + (includeSettingsFood ? foodS : 0);
       const posRemaining = baseTotalBudget - totalPosSpent;
 
       return {
@@ -233,14 +250,9 @@ export function ReportsClient({
 
   // Separate savings wallets vs operational wallets to prevent double-counting in Net Worth
   const { lifetimeCashBalance, totalSavingsAmount } = useMemo(() => {
-    const savingsWallets = accounts.filter(
-      a => a.type === 'savings' || /tabungan|simpanan|celengan|saving/i.test(a.name)
-    );
-    const operationalWallets = accounts.filter(
-      a => !savingsWallets.some(s => s.id === a.id)
-    );
+    const savingsWallets = accounts.filter(a => a.type === 'savings');
+    const operationalWallets = accounts.filter(a => a.type !== 'savings');
 
-    const allWalletsBal = accounts.reduce((sum, a) => sum + (a.balance || 0), 0);
     const operationalBal = operationalWallets.reduce((sum, a) => sum + (a.balance || 0), 0);
     const savingsWalletBal = savingsWallets.reduce((sum, a) => sum + Math.max(0, a.balance || 0), 0);
     const goalsTotal = savingsGoals.reduce((sum, g) => sum + (g.currentAmount || 0), 0);
@@ -249,14 +261,8 @@ export function ReportsClient({
       ? Math.max(savingsWalletBal, goalsTotal)
       : goalsTotal;
 
-    const externalDeductedSavings = transactions
-      .filter(t => t.type === 'transfer' && !t.toAccountId && t.accountId && (t.category?.name === 'Tabungan' || t.name.startsWith('Setor Tabungan')))
-      .reduce((sum, t) => sum + t.amount, 0);
-
-    const inWalletSavings = Math.max(0, syncedSavings - externalDeductedSavings);
-
     const cashBal = accounts.length > 0
-      ? (savingsWallets.length > 0 ? operationalBal : Math.max(0, allWalletsBal - inWalletSavings))
+      ? operationalBal
       : transactions.reduce((sum, t) => {
           if (t.type === 'income') return sum + t.amount;
           if (t.type === 'expense') return sum - t.amount;
@@ -730,10 +736,11 @@ export function ReportsClient({
           {activeCycle && (
             <CycleHistoryRecap
               cycleLabel={activeCycle.label}
+              cycleEndDateStr={activeCycle.endDateStr}
               isHistorical={Boolean(activeCycle.isHistorical)}
-              cycleIncome={totalIncome}
-              cycleExpense={totalExpense}
-              effectiveIncome={totalIncome}
+              cycleIncome={dateFiltered.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0)}
+              cycleExpense={dateFiltered.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0)}
+              effectiveIncome={dateFiltered.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0)}
               prevCycleLabel={prevCycle?.label || 'Siklus Lalu'}
               prevCycleIncome={prevCycleStats.income}
               prevCycleExpense={prevCycleStats.expense}

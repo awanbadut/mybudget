@@ -49,6 +49,7 @@ async function ensureTable() {
 
 export async function getRecurringTransactions() {
   try {
+    await ensureTable();
     const userId = await getUserId();
     const items = await db.query.recurringTransactions.findMany({
       where: (r, { eq: eqFn }) => eqFn(r.userId, userId),
@@ -67,6 +68,14 @@ export async function createRecurringTransaction(data: unknown) {
     await ensureTable();
     const validated = RecurringSchema.parse(data);
     const userId = await getUserId();
+
+    const cat = await db.query.categories.findFirst({
+      where: (c, { and: a, eq: e }) => a(e(c.id, validated.categoryId), e(c.userId, userId)),
+      columns: { id: true },
+    });
+    if (!cat) {
+      return { success: false, error: 'Kategori tidak valid atau bukan milik akun ini.' };
+    }
 
     const [created] = await db.insert(recurringTransactions).values({
       userId,
@@ -90,6 +99,14 @@ export async function updateRecurringTransaction(id: string, data: unknown) {
     await ensureTable();
     const validated = RecurringSchema.parse(data);
     const userId = await getUserId();
+
+    const cat = await db.query.categories.findFirst({
+      where: (c, { and: a, eq: e }) => a(e(c.id, validated.categoryId), e(c.userId, userId)),
+      columns: { id: true },
+    });
+    if (!cat) {
+      return { success: false, error: 'Kategori tidak valid atau bukan milik akun ini.' };
+    }
 
     await db.update(recurringTransactions)
       .set({ ...validated, updatedAt: new Date() })
@@ -140,42 +157,49 @@ export async function toggleRecurringActive(id: string, currentState: boolean) {
   }
 }
 
-let lastCheckedCycleUser = new Set<string>();
-
 export async function postRecurringTransactions(month: number, year: number) {
   try {
-    const userId = await getUserId();
-    const cycleKey = `${userId}-${month}-${year}`;
-    if (lastCheckedCycleUser.has(cycleKey)) {
-      return { success: true, count: 0 };
+    const safeMonth = Math.trunc(Number(month));
+    const safeYear = Math.trunc(Number(year));
+    if (!Number.isInteger(safeMonth) || safeMonth < 1 || safeMonth > 12 || !Number.isInteger(safeYear) || safeYear < 2020 || safeYear > 2100) {
+      return { success: false, error: 'Bulan atau tahun tidak valid.' };
     }
 
-    const activeList = await db.query.recurringTransactions.findMany({
-      where: (r, { and: a, eq: e }) => a(e(r.userId, userId), e(r.isActive, true)),
-    });
+    await ensureTable();
+    const userId = await getUserId();
 
-    // Filter items that have not been posted for (month, year)
+    const [activeList, defaultAccount] = await Promise.all([
+      db.query.recurringTransactions.findMany({
+        where: (r, { and: a, eq: e }) => a(e(r.userId, userId), e(r.isActive, true)),
+      }),
+      db.query.accounts.findFirst({
+        where: (a, { eq: e }) => e(a.userId, userId),
+        orderBy: (a, { desc, asc }) => [desc(a.isDefault), asc(a.name)],
+      }),
+    ]);
+
+    // Filter items that have not been posted for (safeMonth, safeYear)
     const dueItems = activeList.filter(
-      r => r.lastPostedMonth !== month || r.lastPostedYear !== year
+      r => r.lastPostedMonth !== safeMonth || r.lastPostedYear !== safeYear
     );
-
-    lastCheckedCycleUser.add(cycleKey);
 
     if (dueItems.length === 0) {
       return { success: true, count: 0, message: 'Semua transaksi berulang sudah diposting untuk bulan ini.' };
     }
 
-    const maxDays = getDaysInMonth(new Date(year, month - 1, 1));
+    const maxDays = getDaysInMonth(new Date(safeYear, safeMonth - 1, 1));
     let postedCount = 0;
 
     for (const item of dueItems) {
       const actualDay = Math.min(item.dueDay, maxDays);
-      const txDate = `${year}-${String(month).padStart(2, '0')}-${String(actualDay).padStart(2, '0')}`;
+      const txDate = `${safeYear}-${String(safeMonth).padStart(2, '0')}-${String(actualDay).padStart(2, '0')}`;
 
-      // Insert into transactions table
+      // Insert into transactions table linked to user's default account so wallet balance stays in sync
       await db.insert(transactions).values({
         userId,
         categoryId: item.categoryId,
+        accountId: defaultAccount?.id || null,
+        toAccountId: null,
         type: item.type,
         name: item.name,
         amount: item.amount,
@@ -186,11 +210,11 @@ export async function postRecurringTransactions(month: number, year: number) {
       // Mark as posted for this month/year
       await db.update(recurringTransactions)
         .set({
-          lastPostedMonth: month,
-          lastPostedYear: year,
+          lastPostedMonth: safeMonth,
+          lastPostedYear: safeYear,
           updatedAt: new Date(),
         })
-        .where(eq(recurringTransactions.id, item.id));
+        .where(and(eq(recurringTransactions.id, item.id), eq(recurringTransactions.userId, userId)));
 
       postedCount++;
     }

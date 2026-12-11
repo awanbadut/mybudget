@@ -67,8 +67,6 @@ export const viewport: Viewport = {
   ],
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
   viewportFit: 'cover',
 };
 
@@ -103,10 +101,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const shouldShowMaintenance = maintenance.isActive && !isAdmin && !isAuthOrAdminRoute;
 
   return (
-    <html lang="id" className="w-full max-w-full overflow-x-hidden" suppressHydrationWarning>
+    <html lang="id" className="w-full max-w-full overflow-x-clip" suppressHydrationWarning>
       <head>
         <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="mobile-web-app-capable" content="yes" />
@@ -131,7 +129,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           min-h-[100dvh] antialiased
           selection:bg-zinc-900 selection:text-white
           dark:selection:bg-zinc-100 dark:selection:text-zinc-900
-          w-full max-w-full overflow-x-hidden
+          w-full max-w-full overflow-x-clip
           transition-colors duration-200
         `}
       >
@@ -163,7 +161,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <Suspense fallback={null}>
                 <NavigationProgress />
               </Suspense>
-              <div className="flex min-h-[100dvh] w-full max-w-full overflow-x-hidden">
+              <div className="flex min-h-[100dvh] w-full max-w-full overflow-x-clip">
                 {/* Desktop Sidebar */}
                 {session && (
                   <Sidebar

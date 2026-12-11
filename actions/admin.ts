@@ -71,6 +71,9 @@ export async function adminResetUserPassword(userId: string, newPassword: string
 export async function adminUpdateUserRole(userId: string, newRole: 'user' | 'admin') {
   try {
     const adminSession = await requireAdmin();
+    if (newRole !== 'user' && newRole !== 'admin') {
+      return { success: false, error: 'Role tidak valid.' };
+    }
     if (adminSession.userId === userId) {
       return { success: false, error: 'Anda tidak dapat mengubah role akun Anda sendiri.' };
     }
@@ -165,6 +168,10 @@ export async function adminImpersonateUser(targetUserId: string) {
       return { success: false, error: 'Pengguna target tidak ditemukan.' };
     }
 
+    if (targetUser.role === 'admin') {
+      return { success: false, error: 'Tidak dapat impersonate akun Administrator lain.' };
+    }
+
     // Sign temporary token impersonating the target user with admin metadata
     const token = await signToken({
       userId: targetUser.id,
@@ -205,7 +212,9 @@ export async function adminStopImpersonating() {
     where: (u, { eq }) => eq(u.id, adminId),
   });
 
-  if (!adminUser) {
+  if (!adminUser || adminUser.role !== 'admin') {
+    const cookieStore = await cookies();
+    cookieStore.delete('auth_token');
     redirect('/login');
   }
 
@@ -254,6 +263,7 @@ export interface BroadcastItem {
 
 export async function adminGetAllBroadcasts(): Promise<BroadcastItem[]> {
   try {
+    await requireAdmin();
     await ensureAnnouncementTable();
     const result: any = await db.execute(sql`
       SELECT id, message, is_active, updated_at 

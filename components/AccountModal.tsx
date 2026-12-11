@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useTransition, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { createAccount, updateAccount, deleteAccount, AccountWithBalance } from '@/actions/accounts';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
@@ -26,6 +27,7 @@ const COLOR_OPTIONS = [
 ];
 
 export function AccountModal({ open, onOpenChange, account, onSuccess }: AccountModalProps) {
+  const router = useRouter();
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
@@ -46,13 +48,15 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
       setAccountNumber(account?.accountNumber || '');
       setInitialBalance(account ? String(account.initialBalance) : '0');
       setColor(account?.color || '#2563eb');
-      setIcon(account?.icon || (account?.type === 'ewallet' ? 'Smartphone' : account?.type === 'cash' ? 'Coins' : 'Building2'));
+      setIcon(account?.icon || (account?.type === 'savings' ? 'PiggyBank' : account?.type === 'ewallet' ? 'Smartphone' : account?.type === 'cash' ? 'Coins' : 'Building2'));
       setIsDefault(account?.isDefault || false);
       setError('');
     }
   }, [open, account]);
 
-  const numBalance = parseInt(initialBalance.replace(/[^0-9]/g, ''), 10) || 0;
+  const isNegInitial = initialBalance.trim().startsWith('-');
+  const rawAbsBalance = parseInt(initialBalance.replace(/[^0-9]/g, ''), 10) || 0;
+  const numBalance = isNegInitial && rawAbsBalance > 0 ? -rawAbsBalance : rawAbsBalance;
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -79,6 +83,7 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
           toast({ title: 'Dompet Diperbarui! ✓' });
           onOpenChange(false);
           if (onSuccess) onSuccess();
+          else router.refresh();
         } else {
           setError(res.error || 'Gagal memperbarui dompet.');
         }
@@ -97,6 +102,7 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
           toast({ title: 'Dompet Baru Ditambahkan! ✓' });
           onOpenChange(false);
           if (onSuccess) onSuccess();
+          else router.refresh();
         } else {
           setError(res.error || 'Gagal membuat dompet baru.');
         }
@@ -226,8 +232,19 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
                   type="text"
                   inputMode="numeric"
                   placeholder="0"
-                  value={initialBalance ? Number(initialBalance.replace(/[^0-9]/g, '')).toLocaleString('id-ID') : ''}
-                  onChange={(e) => setInitialBalance(e.target.value.replace(/[^0-9]/g, ''))}
+                  value={
+                    initialBalance === '-'
+                      ? '-'
+                      : rawAbsBalance > 0 || initialBalance === '0'
+                      ? `${isNegInitial && rawAbsBalance > 0 ? '-' : ''}${rawAbsBalance.toLocaleString('id-ID')}`
+                      : ''
+                  }
+                  onChange={(e) => {
+                    const v = e.target.value.trim();
+                    const neg = v.startsWith('-');
+                    const digits = v.replace(/[^0-9]/g, '');
+                    setInitialBalance(neg ? `-${digits}` : digits);
+                  }}
                   className="w-full bg-transparent font-bold text-zinc-900 dark:text-white focus:outline-none tabular-nums touch-manipulation"
                 />
               </div>
@@ -254,6 +271,8 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
                   key={c.hex}
                   type="button"
                   onClick={() => setColor(c.hex)}
+                  aria-label={`Pilih warna ${c.name}`}
+                  title={c.name}
                   className={`w-6 h-6 rounded-full transition-transform ${color === c.hex ? 'ring-2 ring-offset-2 ring-zinc-900 dark:ring-white scale-110' : 'opacity-80 hover:opacity-100'}`}
                   style={{ backgroundColor: c.hex }}
                 />
@@ -266,11 +285,14 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
               type="checkbox"
               id="isDefaultAccount"
               checked={isDefault}
+              disabled={Boolean(account?.isDefault)}
               onChange={(e) => setIsDefault(e.target.checked)}
-              className="w-4 h-4 rounded text-zinc-900 focus:ring-zinc-900 dark:focus:ring-white border-stone-300 dark:border-zinc-700"
+              className="w-4 h-4 rounded text-zinc-900 focus:ring-zinc-900 dark:focus:ring-white border-stone-300 dark:border-zinc-700 disabled:opacity-60"
             />
             <label htmlFor="isDefaultAccount" className="font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer">
-              Jadikan Dompet Utama (Default)
+              {account?.isDefault
+                ? 'Dompet Utama saat ini (pilih dompet lain sebagai default untuk memindahkan)'
+                : 'Jadikan Dompet Utama (Default)'}
             </label>
           </div>
 

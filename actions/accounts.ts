@@ -6,8 +6,9 @@ import { AccountSchema, TransferSchema } from '@/lib/validation';
 import { safeRevalidate, getUserId } from '@/lib/server-utils';
 import { eq, and, sql, or } from 'drizzle-orm';
 
+// Internal-only table check (not exported as a public Server Action)
 let tablesEnsured = false;
-export async function ensureAccountsTable() {
+async function ensureAccountsTableInternal() {
   if (tablesEnsured) return;
   try {
     await db.execute(sql`
@@ -93,6 +94,8 @@ export interface AccountWithBalance {
   updatedAt: Date;
 }
 
+const seedingUsers = new Map<string, Promise<void>>();
+
 export async function getAccounts(): Promise<{ success: boolean; data: AccountWithBalance[] }> {
   try {
     const userId = await getUserId();
@@ -102,20 +105,28 @@ export async function getAccounts(): Promise<{ success: boolean; data: AccountWi
       orderBy: (a, { desc, asc }) => [desc(a.isDefault), asc(a.name)],
     });
 
-    // Auto-seed default accounts if user has none
+    // Auto-seed default accounts if user has none (serialized per user to prevent duplicate race)
     if (userAccounts.length === 0) {
-      const defaults = [
-        { name: 'Kas Tunai', type: 'cash', initialBalance: 0, color: '#16a34a', icon: 'Coins', isDefault: true },
-        { name: 'BCA', type: 'bank', initialBalance: 0, color: '#2563eb', icon: 'Building2', isDefault: false },
-        { name: 'GoPay', type: 'ewallet', initialBalance: 0, color: '#0284c7', icon: 'Smartphone', isDefault: false },
-      ];
+      let seedPromise = seedingUsers.get(userId);
+      if (!seedPromise) {
+        seedPromise = (async () => {
+          const recheck = await db.query.accounts.findMany({
+            where: (a, { eq: eqFn }) => eqFn(a.userId, userId),
+          });
+          if (recheck.length > 0) return;
 
-      for (const def of defaults) {
-        await db.insert(accounts).values({
-          userId,
-          ...def,
+          const defaults = [
+            { name: 'Kas Tunai', type: 'cash', initialBalance: 0, color: '#16a34a', icon: 'Coins', isDefault: true },
+            { name: 'BCA', type: 'bank', initialBalance: 0, color: '#2563eb', icon: 'Building2', isDefault: false },
+            { name: 'GoPay', type: 'ewallet', initialBalance: 0, color: '#0284c7', icon: 'Smartphone', isDefault: false },
+          ];
+          await db.insert(accounts).values(defaults.map(def => ({ userId, ...def })));
+        })().finally(() => {
+          seedingUsers.delete(userId);
         });
+        seedingUsers.set(userId, seedPromise);
       }
+      await seedPromise;
 
       userAccounts = await db.query.accounts.findMany({
         where: (a, { eq: eqFn }) => eqFn(a.userId, userId),
@@ -211,7 +222,25 @@ export async function updateAccount(id: string, data: unknown) {
     const validated = AccountSchema.parse(data);
     const userId = await getUserId();
 
-    if (validated.isDefault) {
+    const existing = await db.query.accounts.findFirst({
+      where: (a, { and: andFn, eq: eqFn }) => andFn(eqFn(a.id, id), eqFn(a.userId, userId)),
+    });
+    if (!existing) {
+      return { success: false, error: 'Dompet tidak ditemukan.' };
+    }
+
+    // Prevent leaving user with 0 default accounts
+    let nextIsDefault = validated.isDefault;
+    if (existing.isDefault && !validated.isDefault) {
+      const otherDefault = await db.query.accounts.findFirst({
+        where: (a, { and: andFn, eq: eqFn, ne }) => andFn(eqFn(a.userId, userId), ne(a.id, id), eqFn(a.isDefault, true)),
+      });
+      if (!otherDefault) {
+        nextIsDefault = true;
+      }
+    }
+
+    if (nextIsDefault) {
       await db.update(accounts)
         .set({ isDefault: false, updatedAt: new Date() })
         .where(eq(accounts.userId, userId));
@@ -220,6 +249,7 @@ export async function updateAccount(id: string, data: unknown) {
     await db.update(accounts)
       .set({
         ...validated,
+        isDefault: nextIsDefault,
         updatedAt: new Date(),
       })
       .where(and(eq(accounts.id, id), eq(accounts.userId, userId)));
@@ -254,6 +284,19 @@ export async function deleteAccount(id: string) {
 
     if (acc.isDefault) {
       return { success: false, error: 'Dompet default utama tidak dapat dihapus. Jadikan dompet lain default terlebih dahulu.' };
+    }
+
+    // Prevent deleting wallets with existing transactions/transfers (prevents orphaned transfers becoming fake savings)
+    const linkedTx = await db.query.transactions.findFirst({
+      where: (t, { and: andFn, eq: eqFn, or: orFn }) =>
+        andFn(eqFn(t.userId, userId), orFn(eqFn(t.accountId, id), eqFn(t.toAccountId, id))),
+      columns: { id: true },
+    });
+    if (linkedTx) {
+      return {
+        success: false,
+        error: 'Dompet ini masih memiliki riwayat transaksi atau transfer. Pindahkan atau hapus transaksinya terlebih dahulu sebelum menghapus dompet.',
+      };
     }
 
     await db.delete(accounts)

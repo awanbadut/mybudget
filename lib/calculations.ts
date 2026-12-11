@@ -8,8 +8,8 @@ export function calculateBalance(income: number, expense: number): number {
 }
 
 export function calculateProgress(current: number, target: number): number {
-  if (target === 0) return 0;
-  return Math.min(100, Math.round((current / target) * 100));
+  if (target <= 0 || current <= 0) return 0;
+  return Math.max(0, Math.min(100, Math.round((current / target) * 100)));
 }
 
 export function getBudgetColor(percentage: number): string {

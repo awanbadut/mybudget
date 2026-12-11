@@ -4,8 +4,19 @@ import { useState, useTransition } from 'react';
 import { createCategory, updateCategory, deleteCategory } from '@/actions/categories';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Pencil, Trash2, Tag } from 'lucide-react';
+import {
+  Plus, Pencil, Trash2, Tag,
+  Home, UtensilsCrossed, CreditCard, Music, ShoppingBag, Car,
+  ShoppingCart, FileText, Heart, MoreHorizontal, Banknote, Gift,
+  Laptop, TrendingUp, Target, Briefcase, Coffee, Zap,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
+
+const ICON_COMPONENTS: Record<string, React.ElementType> = {
+  Home, UtensilsCrossed, CreditCard, Music, ShoppingBag, Car,
+  ShoppingCart, FileText, Heart, MoreHorizontal, Banknote, Gift,
+  Laptop, TrendingUp, Target, Briefcase, Coffee, Zap,
+};
 
 interface Category {
   id: string;
@@ -133,30 +144,43 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
         {filtered.length === 0 ? (
           <p className="text-xs text-zinc-400 dark:text-zinc-500 text-center py-4">Belum ada kategori {activeTab === 'expense' ? 'pengeluaran' : 'pemasukan'}.</p>
         ) : (
-          filtered.map(cat => (
+          filtered.map(cat => {
+            const safeColor = cat.color || '#94a3b8';
+            const CatIcon = (cat.icon && ICON_COMPONENTS[cat.icon]) || Tag;
+            return (
             <div key={cat.id} className="flex items-center justify-between px-3 py-2.5 rounded-xl border border-stone-100 dark:border-zinc-800 hover:bg-stone-50 dark:hover:bg-zinc-800/50 transition-colors">
               <div className="flex items-center gap-2.5">
-                <div className="w-6 h-6 rounded-lg flex-shrink-0" style={{ backgroundColor: cat.color + '22', border: `1.5px solid ${cat.color}44` }}>
-                  <div className="w-full h-full rounded-lg" style={{ backgroundColor: cat.color || '#94a3b8' }} />
+                <div
+                  className="w-7 h-7 rounded-lg flex-shrink-0 flex items-center justify-center text-white"
+                  style={{ backgroundColor: safeColor }}
+                >
+                  <CatIcon className="w-3.5 h-3.5" />
                 </div>
                 <span className="text-xs font-medium text-zinc-800 dark:text-zinc-200">{cat.name}</span>
               </div>
               <div className="flex items-center gap-1">
                 <button
+                  type="button"
                   onClick={() => openEdit(cat)}
+                  aria-label={`Edit kategori ${cat.name}`}
+                  title="Edit kategori"
                   className="p-1.5 text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
                 >
                   <Pencil className="w-3.5 h-3.5" />
                 </button>
                 <button
+                  type="button"
                   onClick={() => setDeleteCatId(cat.id)}
+                  aria-label={`Hapus kategori ${cat.name}`}
+                  title="Hapus kategori"
                   className="p-1.5 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
-          ))
+            );
+          })
         )}
       </div>
 
@@ -206,10 +230,38 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
                     key={c}
                     type="button"
                     onClick={() => setFormColor(c)}
+                    aria-label={`Pilih warna ${c}`}
+                    title={c}
                     className={cn('w-7 h-7 rounded-lg border-2 transition-transform hover:scale-110', formColor === c ? 'border-zinc-900 dark:border-white scale-110' : 'border-transparent')}
                     style={{ backgroundColor: c }}
                   />
                 ))}
+              </div>
+            </div>
+            <div className="space-y-1">
+              <label className="font-semibold text-zinc-700 dark:text-zinc-300">Ikon</label>
+              <div className="grid grid-cols-6 gap-1.5">
+                {ICON_OPTIONS.map(iconName => {
+                  const IconComp = ICON_COMPONENTS[iconName] || Tag;
+                  const active = formIcon === iconName;
+                  return (
+                    <button
+                      key={iconName}
+                      type="button"
+                      onClick={() => setFormIcon(iconName)}
+                      aria-label={`Pilih ikon ${iconName}`}
+                      title={iconName}
+                      className={cn(
+                        'h-8 rounded-lg flex items-center justify-center border transition-all',
+                        active
+                          ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white'
+                          : 'bg-stone-50 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border-stone-200 dark:border-zinc-700 hover:border-zinc-400'
+                      )}
+                    >
+                      <IconComp className="w-4 h-4" />
+                    </button>
+                  );
+                })}
               </div>
             </div>
             {formError && <p className="text-xs font-semibold text-rose-600 dark:text-rose-400">{formError}</p>}

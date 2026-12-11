@@ -9,6 +9,13 @@ export default async function SettingsPage() {
   const [user, userSettings, userCategories] = await Promise.all([
     db.query.users.findFirst({
       where: (u, { eq: eqFn }) => eqFn(u.id, userId),
+      columns: {
+        id: true,
+        name: true,
+        username: true,
+        email: true,
+        role: true,
+      },
     }),
     db.query.settings.findFirst({
       where: (s, { eq: eqFn }) => eqFn(s.userId, userId),

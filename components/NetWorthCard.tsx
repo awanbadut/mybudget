@@ -30,14 +30,14 @@ export function NetWorthCard({
     savingsRatio,
     debtRatio,
   } = useMemo(() => {
-    const liquid = Math.max(0, currentBalance);
+    const liquid = currentBalance;
     const sav = Math.max(0, totalSavings);
-    const assets = sav + liquid;
-    const liabilities = Math.max(0, totalPendingDebt);
-    const net = assets - liabilities;
+    const assets = sav + Math.max(0, liquid);
+    const liabilities = Math.max(0, totalPendingDebt) + (liquid < 0 ? Math.abs(liquid) : 0);
+    const net = sav + liquid - Math.max(0, totalPendingDebt);
     const totalVolume = assets + liabilities;
 
-    const cRatio = totalVolume > 0 ? Math.round((liquid / totalVolume) * 100) : 50;
+    const cRatio = totalVolume > 0 ? Math.round((Math.max(0, liquid) / totalVolume) * 100) : 50;
     const sRatio = totalVolume > 0 ? Math.round((sav / totalVolume) * 100) : 50;
     const dRatio = totalVolume > 0 ? Math.max(0, 100 - cRatio - sRatio) : 0;
 
@@ -45,7 +45,7 @@ export function NetWorthCard({
       liquidCash: liquid,
       savingsAsset: sav,
       totalAssets: assets,
-      totalLiabilities: liabilities,
+      totalLiabilities: Math.max(0, totalPendingDebt),
       netWorth: net,
       isPositive: net >= 0,
       cashRatio: cRatio,

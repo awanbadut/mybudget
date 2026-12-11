@@ -122,7 +122,7 @@ export function RecurringManager({ recurringList, categories, currentMonth, curr
         amount: parsedAmount,
         dueDay: parsedDay,
         note: note.trim() || null,
-        isActive: true,
+        isActive: editingItem ? editingItem.isActive : true,
       };
 
       const result = editingItem
@@ -162,6 +162,8 @@ export function RecurringManager({ recurringList, categories, currentMonth, curr
         toast({
           title: item.isActive ? 'Transaksi dinonaktifkan' : 'Transaksi diaktifkan kembali',
         });
+      } else {
+        toast({ title: res.error || 'Gagal mengubah status', variant: 'destructive' });
       }
     });
   }

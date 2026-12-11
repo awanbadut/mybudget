@@ -1,9 +1,9 @@
 'use client';
 
-import { useState, useTransition, useEffect } from 'react';
+import { useState, useTransition, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatCurrency } from '@/lib/currency';
-import { toDateString } from '@/lib/dates';
+import { getJakartaTodayString } from '@/lib/dates';
 import { transferBetweenAccounts, AccountWithBalance } from '@/actions/accounts';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
@@ -46,63 +46,73 @@ export function TransferModal({
   const [fromAccountId, setFromAccountId] = useState<string>('');
   const [toAccountId, setToAccountId] = useState<string>('');
   const [amount, setAmount] = useState<string>('');
-  const [date, setDate] = useState<string>(toDateString(new Date()));
+  const [date, setDate] = useState<string>(getJakartaTodayString());
   const [note, setNote] = useState<string>('');
   const [error, setError] = useState<string>('');
+  const wasOpenRef = useRef(false);
 
   const cashAccount = accounts.find(a => a.type === 'cash') || accounts[0];
   const bankAccounts = accounts.filter(a => a.type === 'bank');
-  const defaultBank = bankAccounts[0] || accounts.find(a => a.id !== cashAccount?.id) || accounts[0];
+  const defaultBank =
+    bankAccounts.find(a => a.id !== cashAccount?.id) ||
+    accounts.find(a => a.id !== cashAccount?.id) ||
+    accounts[0];
 
-  // Sync state whenever modal is opened or mode/account props change
+  // Sync state ONLY when modal opens (never wipe typed inputs when accounts ref refreshes mid-typing)
   useEffect(() => {
-    if (open) {
-      setError('');
-      setAmount('');
-      setNote('');
-      setDate(toDateString(new Date()));
-      const activeMode = initialMode || 'withdraw';
-      setMode(activeMode);
+    const justOpened = open && !wasOpenRef.current;
+    wasOpenRef.current = open;
+    if (!justOpened) return;
 
-      if (activeMode === 'withdraw') {
-        // Tarik Tunai: Dari Bank ke Kas Tunai
-        const from = initialFromAccountId
-          ? accounts.find(a => a.id === initialFromAccountId)
-          : defaultBank;
-        setFromAccountId(from?.id || accounts[0]?.id || '');
-        setToAccountId(cashAccount?.id || '');
-      } else if (activeMode === 'deposit') {
-        // Setor Tunai: Dari Kas Tunai ke Bank
-        setFromAccountId(cashAccount?.id || '');
-        const to = initialFromAccountId && initialFromAccountId !== cashAccount?.id
-          ? accounts.find(a => a.id === initialFromAccountId)
-          : defaultBank;
-        setToAccountId(to?.id || accounts[0]?.id || '');
-      } else {
-        // Transfer Bebas
-        const from = initialFromAccountId
-          ? accounts.find(a => a.id === initialFromAccountId)
-          : accounts[0];
-        setFromAccountId(from?.id || accounts[0]?.id || '');
-        const to = accounts.find(a => a.id !== (from?.id || accounts[0]?.id));
-        setToAccountId(to?.id || accounts[1]?.id || accounts[0]?.id || '');
-      }
+    setError('');
+    setAmount('');
+    setNote('');
+    setDate(getJakartaTodayString());
+    const activeMode = initialMode || 'withdraw';
+    setMode(activeMode);
+
+    if (accounts.length < 2) {
+      setFromAccountId(accounts[0]?.id || '');
+      setToAccountId('');
+      return;
     }
-  }, [open, initialMode, initialFromAccountId, accounts, cashAccount?.id, defaultBank]);
+
+    if (activeMode === 'withdraw') {
+      const from = (initialFromAccountId ? accounts.find(a => a.id === initialFromAccountId) : defaultBank) || accounts[0];
+      const to = (cashAccount && cashAccount.id !== from.id ? cashAccount : accounts.find(a => a.id !== from.id)) || accounts[1];
+      setFromAccountId(from?.id || '');
+      setToAccountId(to?.id || '');
+    } else if (activeMode === 'deposit') {
+      const from = cashAccount || accounts[0];
+      const to = (initialFromAccountId && initialFromAccountId !== from.id
+        ? accounts.find(a => a.id === initialFromAccountId)
+        : (defaultBank && defaultBank.id !== from.id ? defaultBank : accounts.find(a => a.id !== from.id))) || accounts[1];
+      setFromAccountId(from?.id || '');
+      setToAccountId(to?.id || '');
+    } else {
+      const from = (initialFromAccountId ? accounts.find(a => a.id === initialFromAccountId) : accounts[0]) || accounts[0];
+      const to = accounts.find(a => a.id !== from.id) || accounts[1];
+      setFromAccountId(from?.id || '');
+      setToAccountId(to?.id || '');
+    }
+  }, [open, initialMode, initialFromAccountId, accounts, cashAccount, defaultBank]);
 
   // Handle switching tabs
   function handleModeChange(newMode: TransferModalMode) {
     setMode(newMode);
     setError('');
+    if (accounts.length < 2) return;
 
     if (newMode === 'withdraw') {
-      const from = accounts.find(a => a.id === fromAccountId && a.type === 'bank') || defaultBank;
-      setFromAccountId(from?.id || accounts[0]?.id || '');
-      setToAccountId(cashAccount?.id || '');
+      const from = accounts.find(a => a.id === fromAccountId && a.type === 'bank' && a.id !== cashAccount?.id) || defaultBank || accounts[0];
+      const to = (cashAccount && cashAccount.id !== from.id ? cashAccount : accounts.find(a => a.id !== from.id)) || accounts[1];
+      setFromAccountId(from?.id || '');
+      setToAccountId(to?.id || '');
     } else if (newMode === 'deposit') {
-      setFromAccountId(cashAccount?.id || '');
-      const to = accounts.find(a => a.id === toAccountId && a.id !== cashAccount?.id) || defaultBank;
-      setToAccountId(to?.id || accounts[0]?.id || '');
+      const from = cashAccount || accounts[0];
+      const to = accounts.find(a => a.id === toAccountId && a.id !== from.id) || (defaultBank && defaultBank.id !== from.id ? defaultBank : accounts.find(a => a.id !== from.id)) || accounts[1];
+      setFromAccountId(from?.id || '');
+      setToAccountId(to?.id || '');
     } else {
       if (fromAccountId === toAccountId) {
         const other = accounts.find(a => a.id !== fromAccountId);
@@ -243,6 +253,11 @@ export function TransferModal({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 pt-1 text-xs">
+          {accounts.length < 2 && (
+            <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 font-medium">
+              Minimal diperlukan 2 dompet berbeda untuk melakukan tarik tunai atau transfer antar dompet.
+            </div>
+          )}
           {error && (
             <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 font-medium">
               {error}
@@ -326,7 +341,14 @@ export function TransferModal({
                 <label className="font-semibold text-zinc-700 dark:text-zinc-300">Dari Dompet (Asal)</label>
                 <select
                   value={fromAccountId}
-                  onChange={(e) => setFromAccountId(e.target.value)}
+                  onChange={(e) => {
+                    const nextFrom = e.target.value;
+                    setFromAccountId(nextFrom);
+                    if (nextFrom === toAccountId) {
+                      const other = accounts.find(a => a.id !== nextFrom);
+                      if (other) setToAccountId(other.id);
+                    }
+                  }}
                   className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white font-medium focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white touch-manipulation"
                 >
                   {accounts.map((acc) => (
@@ -409,7 +431,7 @@ export function TransferModal({
             </div>
 
             {/* Live Balance Impact Preview */}
-            {numAmount > 0 && fromAccount && toAccount && (
+            {numAmount > 0 && fromAccount && toAccount && fromAccount.id !== toAccount.id && (
               <div className="mt-2.5 p-3 rounded-xl bg-stone-50 dark:bg-zinc-800/80 border border-stone-200/80 dark:border-zinc-700 space-y-1.5">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Preview Perubahan Saldo</div>
                 <div className="flex items-center justify-between text-xs">
@@ -462,7 +484,7 @@ export function TransferModal({
             </button>
             <button
               type="submit"
-              disabled={isPending || numAmount <= 0}
+              disabled={isPending || numAmount <= 0 || accounts.length < 2 || !fromAccountId || !toAccountId || fromAccountId === toAccountId}
               className={cn(
                 'px-4 py-2.5 rounded-xl font-semibold shadow-sm transition-all touch-manipulation flex items-center justify-center gap-2',
                 mode === 'withdraw'

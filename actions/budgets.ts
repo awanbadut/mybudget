@@ -10,6 +10,13 @@ export async function createBudget(data: unknown) {
   try {
     const validated = BudgetSchema.parse(data);
     const userId = await getUserId();
+    const cat = await db.query.categories.findFirst({
+      where: (c, { and: a, eq: e }) => a(e(c.id, validated.categoryId), e(c.userId, userId)),
+      columns: { id: true },
+    });
+    if (!cat) {
+      return { success: false, error: 'Kategori tidak valid atau bukan milik akun ini.' };
+    }
     await db.insert(budgets).values({ userId, ...validated });
     safeRevalidate('/budget');
     safeRevalidate('/');
@@ -54,6 +61,14 @@ export async function upsertBudget(data: unknown) {
   try {
     const validated = BudgetSchema.parse(data);
     const userId = await getUserId();
+
+    const cat = await db.query.categories.findFirst({
+      where: (c, { and: a, eq: e }) => a(e(c.id, validated.categoryId), e(c.userId, userId)),
+      columns: { id: true },
+    });
+    if (!cat) {
+      return { success: false, error: 'Kategori tidak valid atau bukan milik akun ini.' };
+    }
 
     // Check if budget exists
     const existing = await db.query.budgets.findFirst({

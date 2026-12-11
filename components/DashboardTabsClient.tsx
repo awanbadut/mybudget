@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Wallet, PieChart, BarChart3, ArrowRight } from 'lucide-react';
 import { cn, triggerHaptic } from '@/lib/utils';
 import { TabErrorBoundary } from '@/components/TabErrorBoundary';
@@ -26,6 +26,10 @@ export function DashboardTabsClient({
     isHistorical ? 'cycle' : 'summary'
   );
 
+  useEffect(() => {
+    setActiveTab(isHistorical ? 'cycle' : 'summary');
+  }, [isHistorical, cycleLabel]);
+
   function handleTabChange(tab: 'summary' | 'cycle' | 'analytics') {
     triggerHaptic('selection');
     setActiveTab(tab);
@@ -35,11 +39,15 @@ export function DashboardTabsClient({
     <div className="space-y-4 w-full min-w-0">
       {/* Sticky App-Style 3-Tab Switcher (High Contrast & Tactile Floating UX) */}
       <div
+        role="tablist"
+        aria-label="Navigasi Ringkasan Dashboard"
         style={{ top: 'var(--broadcast-height, 0px)' }}
-        className="sticky md:top-2 z-30 bg-stone-100/90 dark:bg-zinc-900/90 backdrop-blur-xl p-1.5 rounded-2xl border border-stone-200/90 dark:border-zinc-800 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.08)] dark:shadow-[0_4px_24px_-4px_rgba(0,0,0,0.4)] grid grid-cols-3 gap-1.5 transition-all"
+        className="sticky z-30 bg-stone-100/90 dark:bg-zinc-900/90 backdrop-blur-xl p-1.5 rounded-2xl border border-stone-200/90 dark:border-zinc-800 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.08)] dark:shadow-[0_4px_24px_-4px_rgba(0,0,0,0.4)] grid grid-cols-3 gap-1.5 transition-all"
       >
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'summary'}
           onClick={() => handleTabChange('summary')}
           className={cn(
             'relative py-2.5 px-2 rounded-xl text-xs sm:text-[13px] font-bold flex items-center justify-center gap-1.5 sm:gap-2 transition-all duration-200 active:scale-[0.97] touch-manipulation select-none',
@@ -54,6 +62,8 @@ export function DashboardTabsClient({
 
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'cycle'}
           onClick={() => handleTabChange('cycle')}
           className={cn(
             'relative py-2.5 px-2 rounded-xl text-xs sm:text-[13px] font-bold flex items-center justify-center gap-1.5 sm:gap-2 transition-all duration-200 active:scale-[0.97] touch-manipulation select-none',
@@ -78,6 +88,8 @@ export function DashboardTabsClient({
 
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'analytics'}
           onClick={() => handleTabChange('analytics')}
           className={cn(
             'relative py-2.5 px-2 rounded-xl text-xs sm:text-[13px] font-bold flex items-center justify-center gap-1.5 sm:gap-2 transition-all duration-200 active:scale-[0.97] touch-manipulation select-none',
