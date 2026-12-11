@@ -11,8 +11,9 @@ import {
 import { AccountWithBalance } from '@/actions/accounts';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import { CheckSquare, Square, Plus, CreditCard, Pencil, Trash2, Wallet } from 'lucide-react';
+import { CheckSquare, Square, Plus, CreditCard, Pencil, Trash2, Wallet, HandCoins } from 'lucide-react';
 import { PaginationBar } from '@/components/PaginationBar';
+import { ReceivablesSection, ReceivableItem } from '@/components/ReceivablesSection';
 import { cn } from '@/lib/utils';
 
 interface Installment {
@@ -35,12 +36,19 @@ interface Debt {
 export function DebtTrackerClient({
   debts,
   accounts = [],
+  receivables = [],
+  initialTab = 'debts',
 }: {
   debts: Debt[];
   accounts?: AccountWithBalance[];
+  receivables?: ReceivableItem[];
+  initialTab?: 'debts' | 'receivables';
 }) {
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
+  const [activeTab, setActiveTab] = useState<'debts' | 'receivables'>(initialTab);
+  const activeReceivablesCount = receivables.filter((r) => r.status !== 'paid').length;
+  const activeDebtsCount = debts.filter((d) => d.installments.some((i) => i.status === 'pending')).length;
   const defaultAcc = accounts.find(a => a.isDefault) || accounts[0];
   const [selectedAccountId, setSelectedAccountId] = useState<string>(defaultAcc?.id || 'none');
   const [showAddInstallment, setShowAddInstallment] = useState<string | null>(null);
@@ -195,73 +203,126 @@ export function DebtTrackerClient({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="font-extrabold text-xl sm:text-2xl text-zinc-900 dark:text-white tracking-tight leading-tight">
-            Cicilan &amp; Utang
+            Utang &amp; Piutang
           </h1>
           <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
-            Jadwal pembayaran dan pelunasan kewajiban terhubung dengan saldo dompet
+            Kelola cicilan kewajiban serta uang talangan / piutang teman terhubung saldo dompet
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setEditingDebt(null);
-              setDebtName('');
-              setDebtTotal('');
-              setShowDebtModal(true);
-            }}
-            className="inline-flex items-center justify-center gap-1.5 bg-zinc-900 dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-100 text-white dark:text-zinc-900 px-3.5 py-2.5 rounded-xl text-xs font-semibold shadow-sm transition-all active:scale-[0.98] touch-manipulation"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Tambah Utang</span>
-          </button>
+        {activeTab === 'debts' && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setEditingDebt(null);
+                setDebtName('');
+                setDebtTotal('');
+                setShowDebtModal(true);
+              }}
+              className="inline-flex items-center justify-center gap-1.5 bg-zinc-900 dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-100 text-white dark:text-zinc-900 px-3.5 py-2.5 rounded-xl text-xs font-semibold shadow-sm transition-all active:scale-[0.98] touch-manipulation"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Tambah Utang</span>
+            </button>
 
-          {accounts.length > 0 && (
-          <div className="flex items-center gap-2 bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-2 shadow-sm">
-            <div className="w-7 h-7 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 flex items-center justify-center flex-shrink-0">
-              <Wallet className="w-3.5 h-3.5" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <span className="text-[10px] font-bold text-zinc-400 dark:text-zinc-500 block leading-none">
-                Sumber Bayar Cicilan:
-              </span>
-              <div className="flex items-center gap-1 flex-wrap mt-1">
-                {accounts.map(acc => (
-                  <button
-                    key={acc.id}
-                    type="button"
-                    onClick={() => setSelectedAccountId(acc.id)}
-                    className={cn(
-                      'px-2 py-0.5 rounded-lg text-[11px] font-bold transition-all touch-manipulation',
-                      selectedAccountId === acc.id
-                        ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900'
-                        : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300'
-                    )}
-                  >
-                    {acc.name}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => setSelectedAccountId('none')}
-                  className={cn(
-                    'px-2 py-0.5 rounded-lg text-[11px] font-bold transition-all touch-manipulation',
-                    selectedAccountId === 'none'
-                      ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900'
-                      : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300'
-                  )}
-                >
-                  Tanpa Potong Kas
-                </button>
+            {accounts.length > 0 && (
+              <div className="flex items-center gap-2 bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-2 shadow-sm">
+                <div className="w-7 h-7 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 flex items-center justify-center flex-shrink-0">
+                  <Wallet className="w-3.5 h-3.5" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <span className="text-[10px] font-bold text-zinc-400 dark:text-zinc-500 block leading-none">
+                    Sumber Bayar Cicilan:
+                  </span>
+                  <div className="flex items-center gap-1 flex-wrap mt-1">
+                    {accounts.map(acc => (
+                      <button
+                        key={acc.id}
+                        type="button"
+                        onClick={() => setSelectedAccountId(acc.id)}
+                        className={cn(
+                          'px-2 py-0.5 rounded-lg text-[11px] font-bold transition-all touch-manipulation',
+                          selectedAccountId === acc.id
+                            ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900'
+                            : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300'
+                        )}
+                      >
+                        {acc.name}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => setSelectedAccountId('none')}
+                      className={cn(
+                        'px-2 py-0.5 rounded-lg text-[11px] font-bold transition-all touch-manipulation',
+                        selectedAccountId === 'none'
+                          ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900'
+                          : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300'
+                      )}
+                    >
+                      Tanpa Potong Kas
+                    </button>
+                  </div>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         )}
-        </div>
       </div>
 
-      {debts.length === 0 ? (
+      {/* 2-Tab Switcher: Utang & Cicilan vs Piutang & Talangan */}
+      <div className="grid grid-cols-2 gap-1.5 p-1 bg-zinc-100/90 dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800">
+        <button
+          type="button"
+          onClick={() => setActiveTab('debts')}
+          className={cn(
+            'py-2.5 px-3 rounded-xl text-xs sm:text-[13px] font-bold flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] touch-manipulation',
+            activeTab === 'debts'
+              ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 shadow-sm'
+              : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
+          )}
+        >
+          <CreditCard className="w-4 h-4 flex-shrink-0" />
+          <span className="truncate">Utang &amp; Cicilan</span>
+          {activeDebtsCount > 0 && (
+            <span className={cn(
+              'text-[10px] px-1.5 py-0.5 rounded-full tabular-nums',
+              activeTab === 'debts' ? 'bg-white/20 dark:bg-zinc-900/15' : 'bg-zinc-200 dark:bg-zinc-800'
+            )}>
+              {activeDebtsCount}
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('receivables')}
+          className={cn(
+            'py-2.5 px-3 rounded-xl text-xs sm:text-[13px] font-bold flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] touch-manipulation',
+            activeTab === 'receivables'
+              ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 shadow-sm'
+              : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
+          )}
+        >
+          <HandCoins className="w-4 h-4 flex-shrink-0" />
+          <span className="truncate">Piutang &amp; Talangan</span>
+          {activeReceivablesCount > 0 && (
+            <span className={cn(
+              'text-[10px] px-1.5 py-0.5 rounded-full tabular-nums',
+              activeTab === 'receivables'
+                ? 'bg-amber-400 text-zinc-950'
+                : 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
+            )}>
+              {activeReceivablesCount}
+            </span>
+          )}
+        </button>
+      </div>
+
+      {activeTab === 'receivables' ? (
+        <ReceivablesSection receivables={receivables} accounts={accounts} />
+      ) : debts.length === 0 ? (
         <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 p-8 text-center shadow-[0_1px_3px_rgba(0,0,0,0.02)] space-y-2.5 transition-colors">
           <CreditCard className="w-8 h-8 text-zinc-400 dark:text-zinc-500 mx-auto" />
           <p className="font-semibold text-sm text-zinc-900 dark:text-white">Tidak Ada Fasilitas Utang Aktif</p>

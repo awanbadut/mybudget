@@ -4,8 +4,8 @@ import { db } from '@/db';
 import { TransactionListClient } from '@/components/TransactionListClient';
 import { getUserId } from '@/lib/auth';
 import { getRecurringTransactions } from '@/actions/recurring';
-import { getCurrentMonth, getRecentCycles } from '@/lib/dates';
-
+import { getCurrentMonth, getCycleByOffset, getRecentCycles } from '@/lib/dates';
+import { getOrInitializeBudgets } from '@/lib/budget-utils';
 import { getAccounts } from '@/actions/accounts';
 
 export default async function TransactionsPage({
@@ -16,6 +16,7 @@ export default async function TransactionsPage({
   const params = await searchParams;
   const userId = await getUserId();
   const { month: currentMonth, year: currentYear } = getCurrentMonth();
+
   const [allCategories, allTransactions, recurringRes, accountsRes, userSettings] = await Promise.all([
     db.query.categories.findMany({
       where: (c, { eq: eqFn }) => eqFn(c.userId, userId),
@@ -39,6 +40,7 @@ export default async function TransactionsPage({
   const salary = userSettings?.salary || 0;
   const salaryDate = userSettings?.salaryDate || 25;
   const isStudentMode = salary === 0;
+  const activeCycle = getCycleByOffset(salaryDate, isStudentMode, 0);
   const cycles = getRecentCycles(salaryDate, isStudentMode, 12).map(c => ({
     offset: c.offset || 0,
     label: c.label,
@@ -47,6 +49,29 @@ export default async function TransactionsPage({
     isHistorical: c.isHistorical,
   }));
 
+  // Active cycle budgets for real-time Live Budget Guard inside Transaction modal
+  const targetBudgetMonth = activeCycle.budgetMonth || currentMonth;
+  const targetBudgetYear = activeCycle.budgetYear || currentYear;
+  const activeBudgets = await getOrInitializeBudgets(userId, targetBudgetMonth, targetBudgetYear);
+
+  const cycleBudgets = activeBudgets.map((b) => {
+    const spent = allTransactions
+      .filter(
+        (t) =>
+          t.type === 'expense' &&
+          t.categoryId === b.categoryId &&
+          t.transactionDate >= activeCycle.startDateStr &&
+          t.transactionDate <= activeCycle.endDateStr
+      )
+      .reduce((sum, t) => sum + t.amount, 0);
+    return {
+      categoryId: b.categoryId,
+      categoryName: b.category?.name || 'Kategori',
+      budgetAmount: b.amount,
+      spent,
+    };
+  });
+
   return (
     <TransactionListClient
       transactions={allTransactions}
@@ -54,6 +79,7 @@ export default async function TransactionsPage({
       accounts={accountsRes.data || []}
       recurringList={recurringRes.data || []}
       cycles={cycles}
+      cycleBudgets={cycleBudgets}
       currentMonth={currentMonth}
       currentYear={currentYear}
       initialType={(params.type as 'income' | 'expense' | 'transfer') || undefined}

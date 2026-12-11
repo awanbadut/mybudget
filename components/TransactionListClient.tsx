@@ -9,12 +9,14 @@ import { transferBetweenAccounts, AccountWithBalance } from '@/actions/accounts'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { ToastAction } from '@/components/ui/toast';
-import { Search, Plus, Pencil, Trash2, Home, UtensilsCrossed, CreditCard, Music, ShoppingBag, Car, ShoppingCart, FileText, Heart, MoreHorizontal, TrendingUp, Banknote, Gift, Laptop, ArrowDownLeft, ArrowUpRight, Repeat, ArrowLeftRight, ArrowDownToLine, Lightbulb, Calculator, Sparkles, Building2, Coins, Smartphone, Wallet, X, Check, PiggyBank, Scale, ChevronDown } from 'lucide-react';
+import { Search, Plus, Pencil, Trash2, Home, UtensilsCrossed, CreditCard, Music, ShoppingBag, Car, ShoppingCart, FileText, Heart, MoreHorizontal, TrendingUp, Banknote, Gift, Laptop, ArrowDownLeft, ArrowUpRight, Repeat, ArrowLeftRight, ArrowDownToLine, Lightbulb, Calculator, Sparkles, Building2, Coins, Smartphone, Wallet, X, Check, PiggyBank, Scale, ChevronDown, Download, Wand2, ShieldAlert } from 'lucide-react';
 import { RecurringManager, RecurringItem } from '@/components/RecurringManager';
 import { TransferModal } from '@/components/TransferModal';
 import { CycleOption } from '@/components/CycleSelector';
 import { FilterBottomSheet } from '@/components/FilterBottomSheet';
 import { PaginationBar } from '@/components/PaginationBar';
+import { parseSmartInput } from '@/lib/smart-parser';
+import { downloadTransactionsCSV } from '@/lib/csv-export';
 import { cn, triggerHaptic } from '@/lib/utils';
 
 const ICON_MAP: Record<string, React.ElementType> = {
@@ -56,12 +58,20 @@ interface Transaction {
   toAccount?: AccountRef | null;
 }
 
+interface CycleBudgetItem {
+  categoryId: string;
+  categoryName: string;
+  budgetAmount: number;
+  spent: number;
+}
+
 interface Props {
   transactions: Transaction[];
   categories: Category[];
   accounts?: AccountWithBalance[];
   recurringList?: RecurringItem[];
   cycles?: CycleOption[];
+  cycleBudgets?: CycleBudgetItem[];
   currentMonth?: number;
   currentYear?: number;
   initialType?: 'income' | 'expense' | 'transfer';
@@ -76,6 +86,7 @@ export function TransactionListClient({
   accounts = [],
   recurringList = [],
   cycles = [],
+  cycleBudgets = [],
   currentMonth = new Date().getMonth() + 1,
   currentYear = new Date().getFullYear(),
   initialType,
@@ -98,6 +109,34 @@ export function TransactionListClient({
   const [showForm, setShowForm] = useState(openForm || false);
   const [showTransferModal, setShowTransferModal] = useState(false);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
+  const [smartText, setSmartText] = useState('');
+
+  const parsedSmart = useMemo(
+    () => parseSmartInput(smartText, categories, accounts),
+    [smartText, categories, accounts]
+  );
+
+  function applySmartParsed() {
+    if (!parsedSmart.hasData) return;
+    triggerHaptic('selection');
+    setFormType(parsedSmart.type);
+    if (parsedSmart.name) setFormName(parsedSmart.name);
+    if (parsedSmart.amount !== null) {
+      setFormAmount(String(parsedSmart.amount));
+      setCalcExpr(String(parsedSmart.amount));
+    }
+    if (parsedSmart.type === 'transfer') {
+      setTransferSubMode('free');
+      if (parsedSmart.accountId) setFormAccount(parsedSmart.accountId);
+      if (parsedSmart.toAccountId) setFormToAccount(parsedSmart.toAccountId);
+    } else {
+      if (parsedSmart.categoryId) setFormCategory(parsedSmart.categoryId);
+      if (parsedSmart.accountId) setFormAccount(parsedSmart.accountId);
+    }
+    setFormError('');
+    setSmartText('');
+    toast({ title: 'Form terisi otomatis ✓' });
+  }
 
   // Sync URL action trigger (e.g. tapping MobileNav '+' while already on /transactions)
   useEffect(() => {
@@ -251,6 +290,7 @@ export function TransactionListClient({
     setTransferSubMode('withdraw');
     setShowCalc(false);
     setCalcExpr('');
+    setSmartText('');
   }
 
   function applyTransferPreset(sub: 'withdraw' | 'deposit' | 'free') {
@@ -666,7 +706,20 @@ export function TransactionListClient({
         </div>
 
         {subTab === 'ledger' && (
-          <div className="flex items-center gap-2 w-full sm:w-auto">
+          <div className="flex items-center gap-2 w-full sm:w-auto flex-wrap">
+            <button
+              type="button"
+              onClick={() => {
+                const ok = downloadTransactionsCSV(filtered, accounts, 'Transaksi-MyBudget');
+                if (ok) toast({ title: `Ekspor ${filtered.length} transaksi ke CSV berhasil ✓` });
+                else toast({ title: 'Tidak ada transaksi untuk diekspor', variant: 'destructive' });
+              }}
+              className="inline-flex items-center justify-center gap-1.5 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 px-3 py-2.5 rounded-xl text-xs font-semibold shadow-sm transition-all active:scale-[0.98] touch-manipulation"
+              title="Ekspor daftar transaksi sesuai filter aktif ke CSV / Excel"
+            >
+              <Download className="w-4 h-4 flex-shrink-0" />
+              <span className="hidden sm:inline">CSV</span>
+            </button>
             <button
               type="button"
               onClick={() => setShowTransferModal(true)}
@@ -994,6 +1047,82 @@ export function TransactionListClient({
           </DialogHeader>
 
           <form onSubmit={handleSubmit} className="space-y-3.5 sm:space-y-4 text-xs pt-1 sm:pt-2 overflow-x-hidden">
+            {/* Smart Natural-Language Quick Parser Bar (only on new transaction) */}
+            {!editingTx && (
+              <div className="p-3 rounded-2xl bg-zinc-50 dark:bg-zinc-800/70 border border-zinc-200/80 dark:border-zinc-700/80 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-zinc-700 dark:text-zinc-200">
+                    <Wand2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                    <span>Ketik Cepat (Smart Input)</span>
+                  </span>
+                  <span className="text-[10px] text-zinc-400 dark:text-zinc-500">
+                    Bisa hitung: 25+15rb
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    value={smartText}
+                    onChange={(e) => setSmartText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && parsedSmart.hasData) {
+                        e.preventDefault();
+                        applySmartParsed();
+                      }
+                    }}
+                    placeholder='Cth: "kopi 22rb bca" atau "makan 25+15rb tunai"'
+                    className="flex-1 min-w-0 px-3 py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl text-xs text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+                  />
+                  <button
+                    type="button"
+                    disabled={!parsedSmart.hasData}
+                    onClick={applySmartParsed}
+                    className="px-3 py-2 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 text-[11px] font-bold disabled:opacity-35 active:scale-95 transition-all flex-shrink-0 touch-manipulation"
+                  >
+                    Isi Form
+                  </button>
+                </div>
+
+                {parsedSmart.hasData && (
+                  <div className="flex items-center gap-1.5 flex-wrap pt-0.5 animate-in fade-in-50">
+                    <span
+                      className={cn(
+                        'px-2 py-0.5 rounded-md text-[10px] font-bold',
+                        parsedSmart.type === 'income'
+                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                          : parsedSmart.type === 'transfer'
+                          ? 'bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
+                          : 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
+                      )}
+                    >
+                      {parsedSmart.type === 'income' ? 'Masuk' : parsedSmart.type === 'transfer' ? 'Transfer' : 'Keluar'}
+                    </span>
+                    {parsedSmart.name && (
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200">
+                        {parsedSmart.name}
+                      </span>
+                    )}
+                    {parsedSmart.amount !== null && (
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-extrabold tabular-nums bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300">
+                        {formatCurrency(parsedSmart.amount)}
+                      </span>
+                    )}
+                    {parsedSmart.categoryName && (
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-zinc-200/80 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-200">
+                        {parsedSmart.categoryName}
+                      </span>
+                    )}
+                    {parsedSmart.accountName && (
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300">
+                        {parsedSmart.accountName}
+                        {parsedSmart.toAccountName ? ` → ${parsedSmart.toAccountName}` : ''}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Type toggle */}
             <div className="flex gap-1.5 p-1 bg-zinc-100 dark:bg-zinc-800 rounded-xl">
               {(['expense', 'income', 'transfer'] as const).map(type => (
@@ -1566,6 +1695,83 @@ export function TransactionListClient({
                   className="w-full pl-9 pr-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 rounded-xl font-sans font-bold text-base sm:text-lg text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white tabular-nums"
                 />
               </div>
+
+              {/* Live Budget Guard — Real-time remaining budget preview before saving */}
+              {formType === 'expense' && formCategory && formCategory !== '__none__' && (() => {
+                const matchedBudget = cycleBudgets.find((b) => b.categoryId === formCategory && b.budgetAmount > 0);
+                const enteredAmt = parseInt(formAmount.replace(/[^0-9]/g, ''), 10) || 0;
+                if (!matchedBudget || enteredAmt <= 0) return null;
+
+                const prevEditingDeduction =
+                  editingTx && editingTx.type === 'expense' && editingTx.categoryId === formCategory
+                    ? editingTx.amount
+                    : 0;
+                const projectedSpent = Math.max(0, matchedBudget.spent - prevEditingDeduction) + enteredAmt;
+                const projectedRemaining = matchedBudget.budgetAmount - projectedSpent;
+                const projectedPct = Math.round((projectedSpent / matchedBudget.budgetAmount) * 100);
+                const isOver = projectedRemaining < 0;
+                const isWarn = !isOver && projectedPct >= 80;
+
+                return (
+                  <div
+                    className={cn(
+                      'p-2.5 rounded-xl border space-y-1.5 animate-in fade-in-50',
+                      isOver
+                        ? 'bg-rose-50/80 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800/70'
+                        : isWarn
+                        ? 'bg-amber-50/80 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/70'
+                        : 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200/80 dark:border-emerald-800/50'
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <span
+                        className={cn(
+                          'inline-flex items-center gap-1 font-bold truncate',
+                          isOver
+                            ? 'text-rose-700 dark:text-rose-300'
+                            : isWarn
+                            ? 'text-amber-700 dark:text-amber-300'
+                            : 'text-emerald-700 dark:text-emerald-300'
+                        )}
+                      >
+                        <ShieldAlert className="w-3.5 h-3.5 flex-shrink-0" />
+                        <span className="truncate">
+                          {isOver
+                            ? `Budget ${matchedBudget.categoryName} melebihi batas!`
+                            : `Sisa budget ${matchedBudget.categoryName} setelah ini`}
+                        </span>
+                      </span>
+                      <span
+                        className={cn(
+                          'font-extrabold tabular-nums flex-shrink-0',
+                          isOver
+                            ? 'text-rose-600 dark:text-rose-400'
+                            : isWarn
+                            ? 'text-amber-600 dark:text-amber-400'
+                            : 'text-emerald-600 dark:text-emerald-400'
+                        )}
+                      >
+                        {isOver
+                          ? `-${formatCurrency(Math.abs(projectedRemaining))}`
+                          : formatCurrency(projectedRemaining)}
+                      </span>
+                    </div>
+                    <div className="w-full h-1.5 bg-white/80 dark:bg-zinc-800 rounded-full overflow-hidden">
+                      <div
+                        className={cn(
+                          'h-full rounded-full transition-all duration-300',
+                          isOver ? 'bg-rose-500' : isWarn ? 'bg-amber-500' : 'bg-emerald-500'
+                        )}
+                        style={{ width: `${Math.min(100, projectedPct)}%` }}
+                      />
+                    </div>
+                    <div className="flex justify-between text-[10px] text-zinc-500 dark:text-zinc-400 tabular-nums">
+                      <span>Proyeksi terpakai: {formatCurrency(projectedSpent)} / {formatCurrency(matchedBudget.budgetAmount)}</span>
+                      <span className="font-bold">{projectedPct}%</span>
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* Quick Nominal Chips - Responsive Grid with NO Horizontal Scroll */}
               <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 pt-1">

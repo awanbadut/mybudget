@@ -19,12 +19,15 @@ import {
   Calendar,
   History,
   Filter,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { NetWorthCard } from '@/components/NetWorthCard';
 import { CycleSelector, CycleOption } from '@/components/CycleSelector';
 import { CycleHistoryRecap } from '@/components/CycleHistoryRecap';
 import { FilterBottomSheet } from '@/components/FilterBottomSheet';
 import { PaginationBar } from '@/components/PaginationBar';
+import { downloadTransactionsCSV, formatCycleSummaryText } from '@/lib/csv-export';
 import { useToast } from '@/hooks/use-toast';
 
 const FILTERS = [
@@ -383,39 +386,43 @@ export function ReportsClient({
       .sort((a, b) => b.current - a.current);
   }, [transactions, viewMode, activeCycle, prevCycle, filterAccount]);
 
-  // Export to CSV (Excel compatible)
+  // Export to CSV (Excel compatible, formula-safe, WIB filename)
   function handleExportCSV() {
-    if (filtered.length === 0) {
+    const ok = downloadTransactionsCSV(filtered, accounts, 'Laporan-Keuangan-MyBudget');
+    if (!ok) {
       toast({ title: 'Tidak ada data untuk diekspor', variant: 'destructive' });
       return;
     }
+    toast({ title: `Laporan ${filtered.length} transaksi (CSV/Excel) diunduh ✓` });
+  }
 
-    const headers = ['Tanggal', 'Tipe', 'Kategori', 'Bank/Dompet', 'Nama Transaksi', 'Nominal (IDR)', 'Catatan'];
-    const rows = filtered.map(t => {
-      const accName = t.account?.name || accounts.find(a => a.id === t.accountId)?.name || 'Utama';
-      return [
-        t.transactionDate,
-        t.type === 'income' ? 'Pemasukan' : t.type === 'transfer' ? 'Transfer/Tarik Tunai' : 'Pengeluaran',
-        `"${(t.category?.name || 'Umum').replace(/"/g, '""')}"`,
-        `"${accName.replace(/"/g, '""')}"`,
-        `"${(t.name || '-').replace(/"/g, '""')}"`,
-        t.amount,
-        `"${(t.note || '').replace(/"/g, '""')}"`,
-      ];
+  async function handleCopySummary() {
+    const periodLabel =
+      viewMode === 'cycle'
+        ? activeCycle?.label || 'Siklus Aktif'
+        : `${FILTERS.find((f) => f.days === filterDays)?.label || `${filterDays} Hari`} Terakhir`;
+    const topCategories = expenseByCategory.slice(0, 5).map((c) => ({
+      name: c.name,
+      amount: c.amount,
+      pct: totalExpense > 0 ? Math.round((c.amount / totalExpense) * 100) : 0,
+    }));
+    const summaryText = formatCycleSummaryText({
+      periodLabel,
+      totalIncome,
+      totalExpense,
+      savingRate,
+      txCount: filtered.length,
+      topCategories,
     });
-
-    const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `Laporan-Keuangan-MyBudget-${toDateString(new Date())}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-
-    toast({ title: 'Laporan CSV/Excel Berhasil Diunduh ✓' });
+    try {
+      await navigator.clipboard.writeText(summaryText);
+      toast({
+        title: 'Ringkasan siklus disalin ✓',
+        description: 'Siap ditempel ke WhatsApp atau catatan pribadimu.',
+      });
+    } catch {
+      toast({ title: 'Gagal menyalin ke clipboard', variant: 'destructive' });
+    }
   }
 
   function handlePrint() {
@@ -443,8 +450,18 @@ export function ReportsClient({
           </p>
         </div>
 
-        {/* Action buttons (CSV & Print) */}
-        <div className="flex items-center gap-2">
+        {/* Action buttons (Copy Summary, CSV & Print) */}
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={handleCopySummary}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 rounded-xl text-xs font-semibold shadow-sm transition-all active:scale-95 touch-manipulation"
+            title="Salin ringkasan siklus siap tempel ke WhatsApp / Notes"
+          >
+            <Copy className="w-3.5 h-3.5" />
+            <span>Salin Ringkasan</span>
+          </button>
+
           <button
             type="button"
             onClick={handleExportCSV}

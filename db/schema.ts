@@ -172,6 +172,37 @@ export const recurringTransactions = pgTable('recurring_transactions', {
   userActiveIdx: index('recurring_transactions_user_active_idx').on(table.userId, table.isActive),
 }));
 
+export const receivables = pgTable('receivables', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  borrowerName: varchar('borrower_name', { length: 255 }).notNull(),
+  description: text('description'),
+  totalAmount: bigint('total_amount', { mode: 'number' }).notNull(),
+  paidAmount: bigint('paid_amount', { mode: 'number' }).notNull().default(0),
+  status: varchar('status', { length: 20 }).notNull().default('active'), // 'active' | 'paid'
+  dueDate: date('due_date'),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'set null' }),
+  lendTransactionId: uuid('lend_transaction_id').references(() => transactions.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+}, (table) => ({
+  userIdIdx: index('receivables_user_id_idx').on(table.userId),
+  userStatusIdx: index('receivables_user_status_idx').on(table.userId, table.status),
+}));
+
+export const receivablePayments = pgTable('receivable_payments', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  receivableId: uuid('receivable_id').notNull().references(() => receivables.id, { onDelete: 'cascade' }),
+  amount: bigint('amount', { mode: 'number' }).notNull(),
+  paymentDate: date('payment_date').notNull(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'set null' }),
+  transactionId: uuid('transaction_id').references(() => transactions.id, { onDelete: 'set null' }),
+  note: text('note'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => ({
+  receivableIdIdx: index('receivable_payments_receivable_id_idx').on(table.receivableId),
+}));
+
 // Relations
 export const accountsRelations = relations(accounts, ({ one, many }) => ({
   user: one(users, { fields: [accounts.userId], references: [users.id] }),
@@ -187,6 +218,7 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   savingsGoals: many(savingsGoals),
   recurringTransactions: many(recurringTransactions),
   accounts: many(accounts),
+  receivables: many(receivables),
 }));
 
 export const recurringTransactionsRelations = relations(recurringTransactions, ({ one }) => ({
@@ -234,4 +266,17 @@ export const savingsTransactionsRelations = relations(savingsTransactions, ({ on
   savingsGoal: one(savingsGoals, { fields: [savingsTransactions.savingsGoalId], references: [savingsGoals.id] }),
   account: one(accounts, { fields: [savingsTransactions.accountId], references: [accounts.id] }),
   transaction: one(transactions, { fields: [savingsTransactions.transactionId], references: [transactions.id] }),
+}));
+
+export const receivablesRelations = relations(receivables, ({ one, many }) => ({
+  user: one(users, { fields: [receivables.userId], references: [users.id] }),
+  account: one(accounts, { fields: [receivables.accountId], references: [accounts.id] }),
+  lendTransaction: one(transactions, { fields: [receivables.lendTransactionId], references: [transactions.id] }),
+  payments: many(receivablePayments),
+}));
+
+export const receivablePaymentsRelations = relations(receivablePayments, ({ one }) => ({
+  receivable: one(receivables, { fields: [receivablePayments.receivableId], references: [receivables.id] }),
+  account: one(accounts, { fields: [receivablePayments.accountId], references: [accounts.id] }),
+  transaction: one(transactions, { fields: [receivablePayments.transactionId], references: [transactions.id] }),
 }));

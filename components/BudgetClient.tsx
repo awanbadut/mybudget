@@ -3,10 +3,10 @@
 import { useState, useTransition } from 'react';
 import { formatCurrency } from '@/lib/currency';
 import { formatMonth } from '@/lib/dates';
-import { upsertBudget, deleteBudget } from '@/actions/budgets';
+import { upsertBudget, deleteBudget, applyBudgetRollover } from '@/actions/budgets';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Pencil, Trash2, PieChart, CheckCircle2, AlertTriangle, AlertCircle, X } from 'lucide-react';
+import { Plus, Pencil, Trash2, PieChart, CheckCircle2, AlertTriangle, AlertCircle, X, RotateCcw } from 'lucide-react';
 import { CycleSelector, CycleOption } from '@/components/CycleSelector';
 import { PaginationBar } from '@/components/PaginationBar';
 import { cn } from '@/lib/utils';
@@ -28,6 +28,14 @@ interface Budget {
   category: Category | null;
 }
 
+interface PrevSurplusItem {
+  categoryId: string;
+  categoryName: string;
+  prevBudget: number;
+  prevSpent: number;
+  surplus: number;
+}
+
 interface BudgetClientProps {
   budgets: Budget[];
   categories: Category[];
@@ -38,6 +46,8 @@ interface BudgetClientProps {
   currentCycleOffset?: number;
   salaryDate?: number;
   isStudentMode?: boolean;
+  prevCycleLabel?: string;
+  prevCycleSurplus?: PrevSurplusItem[];
 }
 
 export function BudgetClient({
@@ -50,10 +60,16 @@ export function BudgetClient({
   currentCycleOffset = 0,
   salaryDate = 25,
   isStudentMode = false,
+  prevCycleLabel,
+  prevCycleSurplus = [],
 }: BudgetClientProps) {
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
   const [showForm, setShowForm] = useState(false);
+  const [showRollover, setShowRollover] = useState(false);
+  const [selectedRolloverIds, setSelectedRolloverIds] = useState<string[]>(() =>
+    prevCycleSurplus.map((p) => p.categoryId)
+  );
   const [editBudget, setEditBudget] = useState<Budget | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [formCategory, setFormCategory] = useState('');
@@ -115,6 +131,46 @@ export function BudgetClient({
     });
   }
 
+  function openRolloverModal() {
+    setSelectedRolloverIds(prevCycleSurplus.map((p) => p.categoryId));
+    setShowRollover(true);
+  }
+
+  function toggleRolloverCategory(categoryId: string) {
+    setSelectedRolloverIds((prev) =>
+      prev.includes(categoryId) ? prev.filter((id) => id !== categoryId) : [...prev, categoryId]
+    );
+  }
+
+  function handleApplyRollover() {
+    const chosen = prevCycleSurplus.filter((p) => selectedRolloverIds.includes(p.categoryId));
+    if (chosen.length === 0) {
+      toast({ title: 'Pilih minimal 1 kategori untuk rollover', variant: 'destructive' });
+      return;
+    }
+
+    startTransition(async () => {
+      const res = await applyBudgetRollover({
+        targetMonth: month,
+        targetYear: year,
+        items: chosen.map((c) => ({ categoryId: c.categoryId, surplusAmount: c.surplus })),
+      });
+      if (res.success) {
+        toast({
+          title: `Rollover ${res.appliedCount} pos anggaran berhasil ✓`,
+          description: `Total +${formatCurrency(res.totalAdded || 0)} ditambahkan ke anggaran siklus ini.`,
+        });
+        setShowRollover(false);
+      } else {
+        toast({ title: res.error || 'Gagal menerapkan rollover', variant: 'destructive' });
+      }
+    });
+  }
+
+  const selectedRolloverTotal = prevCycleSurplus
+    .filter((p) => selectedRolloverIds.includes(p.categoryId))
+    .reduce((sum, p) => sum + p.surplus, 0);
+
   return (
     <div className="space-y-6 font-sans">
       {/* Header */}
@@ -128,13 +184,26 @@ export function BudgetClient({
           </p>
         </div>
 
-        <button
-          onClick={() => { resetForm(); setShowForm(true); }}
-          className="inline-flex items-center justify-center gap-2 bg-zinc-900 dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-100 text-white dark:text-zinc-900 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition-all active:scale-[0.98]"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Tambah Anggaran</span>
-        </button>
+        <div className="flex items-center gap-2 flex-wrap">
+          {prevCycleSurplus.length > 0 && currentCycleOffset === 0 && (
+            <button
+              type="button"
+              onClick={openRolloverModal}
+              className="inline-flex items-center justify-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all active:scale-[0.98] touch-manipulation"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Rollover Sisa</span>
+            </button>
+          )}
+
+          <button
+            onClick={() => { resetForm(); setShowForm(true); }}
+            className="inline-flex items-center justify-center gap-2 bg-zinc-900 dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-100 text-white dark:text-zinc-900 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition-all active:scale-[0.98]"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Tambah Anggaran</span>
+          </button>
+        </div>
       </div>
 
       {/* Cycle Selector */}
@@ -399,6 +468,83 @@ export function BudgetClient({
               className="flex-1 py-2.5 bg-zinc-900 dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-100 text-white dark:text-zinc-900 rounded-xl text-xs font-bold shadow-sm transition-all disabled:opacity-50 touch-manipulation"
             >
               {isPending ? 'Menyimpan...' : 'Simpan Anggaran'}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Rollover Surplus from Previous Cycle Modal */}
+      <Dialog open={showRollover} onOpenChange={setShowRollover}>
+        <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 p-6">
+          <DialogHeader>
+            <DialogTitle className="font-bold text-base text-zinc-900 dark:text-white flex items-center gap-2">
+              <RotateCcw className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <span>Rollover Sisa Anggaran</span>
+            </DialogTitle>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              Bawa sisa pos anggaran positif dari siklus <strong>{prevCycleLabel}</strong> untuk menambah jatah siklus aktif ini.
+            </p>
+          </DialogHeader>
+
+          <div className="space-y-2 max-h-64 overflow-y-auto py-1">
+            {prevCycleSurplus.map((item) => {
+              const checked = selectedRolloverIds.includes(item.categoryId);
+              return (
+                <label
+                  key={item.categoryId}
+                  className={cn(
+                    'flex items-center justify-between gap-3 p-3 rounded-xl border cursor-pointer transition-all select-none',
+                    checked
+                      ? 'bg-emerald-50/60 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/60'
+                      : 'bg-zinc-50 dark:bg-zinc-800/50 border-zinc-200/70 dark:border-zinc-800 opacity-65'
+                  )}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleRolloverCategory(item.categoryId)}
+                      className="rounded border-zinc-300 text-emerald-600 focus:ring-emerald-600"
+                    />
+                    <div className="min-w-0">
+                      <p className="font-bold text-xs text-zinc-900 dark:text-white truncate">
+                        {item.categoryName}
+                      </p>
+                      <p className="text-[10.5px] text-zinc-500 dark:text-zinc-400 tabular-nums">
+                        Terpakai {formatCurrency(item.prevSpent)} / {formatCurrency(item.prevBudget)}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="font-extrabold text-xs text-emerald-600 dark:text-emerald-400 tabular-nums flex-shrink-0">
+                    +{formatCurrency(item.surplus)}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/70 border border-zinc-200/70 dark:border-zinc-700 text-xs">
+            <span className="font-medium text-zinc-500 dark:text-zinc-400">Total ditambahkan ke siklus ini</span>
+            <strong className="font-extrabold text-sm text-emerald-600 dark:text-emerald-400 tabular-nums">
+              +{formatCurrency(selectedRolloverTotal)}
+            </strong>
+          </div>
+
+          <DialogFooter className="pt-2 flex gap-2">
+            <button
+              type="button"
+              onClick={() => setShowRollover(false)}
+              className="flex-1 py-2.5 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-bold hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              onClick={handleApplyRollover}
+              disabled={isPending || selectedRolloverIds.length === 0}
+              className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm transition-all disabled:opacity-50"
+            >
+              {isPending ? 'Menerapkan...' : 'Terapkan Rollover'}
             </button>
           </DialogFooter>
         </DialogContent>

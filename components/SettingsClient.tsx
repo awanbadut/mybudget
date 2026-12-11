@@ -12,8 +12,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { useToast } from '@/hooks/use-toast';
 import { CategoryManager } from '@/components/CategoryManager';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { openFeatureReleaseTour } from '@/components/FeatureReleaseTour';
 import { getJakartaTodayString } from '@/lib/dates';
-import { Settings, Download, Upload, User, Wallet, Calendar, LogOut, KeyRound, Tag, Palette } from 'lucide-react';
+import { Settings, Download, Upload, User, Wallet, Calendar, LogOut, KeyRound, Tag, Palette, Sparkles } from 'lucide-react';
 
 interface UserData {
   id: string;
@@ -204,7 +205,19 @@ export function SettingsClient({
             Atur profil, siklus penggajian, dan preferensi aplikasi
           </p>
         </div>
-        <ThemeToggle showLabel className="px-3 py-2 text-xs" />
+        <div className="flex items-center gap-2 flex-shrink-0">
+          <button
+            type="button"
+            onClick={openFeatureReleaseTour}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 text-xs font-semibold transition-all active:scale-95 touch-manipulation"
+            title="Putar ulang panduan fitur baru step-by-step"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Panduan Fitur Baru</span>
+            <span className="sm:hidden">Panduan</span>
+          </button>
+          <ThemeToggle showLabel className="px-3 py-2 text-xs" />
+        </div>
       </div>
 
       {/* Info Akun */}

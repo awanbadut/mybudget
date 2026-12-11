@@ -20,6 +20,7 @@ import { MaintenanceBanner } from '@/components/MaintenanceBanner';
 import { OnlineStatusIndicator } from '@/components/OnlineStatusIndicator';
 import { SidebarProvider } from '@/components/SidebarProvider';
 import { AppMainContent } from '@/components/AppMainContent';
+import { FeatureReleaseTour } from '@/components/FeatureReleaseTour';
 import { Suspense } from 'react';
 import { headers } from 'next/headers';
 
@@ -179,6 +180,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               {/* Mobile Bottom Navigation */}
               {session && (
                 <MobileNav
+                  userRole={session.role}
+                  isImpersonating={Boolean(session.impersonatorAdminId)}
+                />
+              )}
+
+              {/* Step-by-Step New Feature Release Tour (Auto-opens once per user per release) */}
+              {session && (
+                <FeatureReleaseTour
+                  userId={session.userId}
                   userRole={session.role}
                   isImpersonating={Boolean(session.impersonatorAdminId)}
                 />

@@ -13,6 +13,8 @@ import {
   savingsGoals,
   savingsTransactions,
   recurringTransactions,
+  receivables,
+  receivablePayments,
 } from '@/db/schema';
 import { eq, inArray, sql } from 'drizzle-orm';
 import { getSession, hashPassword, signToken, requireAdmin } from '@/lib/auth';
@@ -175,7 +177,22 @@ export async function adminDeleteUser(userId: string) {
         .where(inArray(debtInstallments.debtId, userDebts.map((d) => d.id)));
     }
 
-    // recurring_transactions table may not exist in older DB instances
+    // recurring_transactions & receivables tables may not exist in older DB instances
+    try {
+      const userReceivables = await db
+        .select({ id: receivables.id })
+        .from(receivables)
+        .where(eq(receivables.userId, userId));
+      if (userReceivables.length > 0) {
+        await db
+          .delete(receivablePayments)
+          .where(inArray(receivablePayments.receivableId, userReceivables.map((r) => r.id)));
+      }
+      await db.delete(receivables).where(eq(receivables.userId, userId));
+    } catch {
+      // Ignore if tables do not exist yet
+    }
+
     try {
       await db.delete(recurringTransactions).where(eq(recurringTransactions.userId, userId));
     } catch {

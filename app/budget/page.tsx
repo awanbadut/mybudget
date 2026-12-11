@@ -27,6 +27,7 @@ export default async function BudgetPage({
   const isStudentMode = salary === 0;
 
   const cycle = getCycleByOffset(salaryDate, isStudentMode, cycleOffset);
+  const prevCycle = getCycleByOffset(salaryDate, isStudentMode, cycleOffset - 1);
   const recentCycles = getRecentCycles(salaryDate, isStudentMode, 12).map(c => ({
     offset: c.offset || 0,
     label: c.label,
@@ -37,8 +38,10 @@ export default async function BudgetPage({
 
   const targetMonth = cycle.budgetMonth || currentMonth;
   const targetYear = cycle.budgetYear || currentYear;
+  const prevMonth = prevCycle.budgetMonth || (targetMonth === 1 ? 12 : targetMonth - 1);
+  const prevYear = prevCycle.budgetYear || (targetMonth === 1 ? targetYear - 1 : targetYear);
 
-  const [budgets, categories, cycleTransactions] = await Promise.all([
+  const [budgets, categories, cycleTransactions, prevBudgets, prevCycleTransactions] = await Promise.all([
     getOrInitializeBudgets(DEV_USER_ID, targetMonth, targetYear),
     db.query.categories.findMany({
       where: (c, { and: andFn, eq: eqFn }) => andFn(
@@ -52,6 +55,22 @@ export default async function BudgetPage({
         eqFn(t.type, 'expense'),
         gteFn(t.transactionDate, cycle.startDateStr),
         lteFn(t.transactionDate, cycle.endDateStr)
+      ),
+    }),
+    db.query.budgets.findMany({
+      where: (b, { and: andFn, eq: eqFn }) => andFn(
+        eqFn(b.userId, DEV_USER_ID),
+        eqFn(b.month, prevMonth),
+        eqFn(b.year, prevYear)
+      ),
+      with: { category: true },
+    }),
+    db.query.transactions.findMany({
+      where: (t, { and: andFn, eq: eqFn, gte: gteFn, lte: lteFn }) => andFn(
+        eqFn(t.userId, DEV_USER_ID),
+        eqFn(t.type, 'expense'),
+        gteFn(t.transactionDate, prevCycle.startDateStr),
+        lteFn(t.transactionDate, prevCycle.endDateStr)
       ),
     }),
   ]);
@@ -68,6 +87,24 @@ export default async function BudgetPage({
     };
   });
 
+  // Compute positive leftover surplus per category from the previous cycle for optional Rollover
+  const prevCycleSurplus = prevBudgets
+    .map(pb => {
+      const prevSpent = prevCycleTransactions
+        .filter(t => t.categoryId === pb.categoryId)
+        .reduce((sum, t) => sum + t.amount, 0);
+      const surplus = pb.amount - prevSpent;
+      return {
+        categoryId: pb.categoryId,
+        categoryName: pb.category?.name || 'Kategori',
+        prevBudget: pb.amount,
+        prevSpent,
+        surplus,
+      };
+    })
+    .filter(item => item.surplus > 0)
+    .sort((a, b) => b.surplus - a.surplus);
+
   return (
     <BudgetClient
       budgets={budgetsWithSpending}
@@ -79,6 +116,8 @@ export default async function BudgetPage({
       currentCycleOffset={cycleOffset}
       salaryDate={salaryDate}
       isStudentMode={isStudentMode}
+      prevCycleLabel={prevCycle.label}
+      prevCycleSurplus={prevCycleSurplus}
     />
   );
 }
