@@ -46,7 +46,8 @@ export function WalletCards({
   const [selectedAccount, setSelectedAccount] = useState<AccountWithBalance | null>(null);
 
   const [showHistory, setShowHistory] = useState(false);
-  const [historyAccount, setHistoryAccount] = useState<AccountWithBalance | null>(null);
+  const [historyAccountId, setHistoryAccountId] = useState<string | null>(null);
+  const historyAccount = accounts.find(a => a.id === historyAccountId) ?? null;
 
   const savingsAccounts = accounts.filter(a => a.type === 'savings' || /tabungan|simpanan|celengan|saving/i.test(a.name));
   const operationalAccounts = accounts.filter(a => !savingsAccounts.some(s => s.id === a.id));
@@ -135,7 +136,7 @@ export function WalletCards({
           return (
             <div
               key={acc.id}
-              onClick={() => { setHistoryAccount(acc); setShowHistory(true); }}
+              onClick={() => { setHistoryAccountId(acc.id); setShowHistory(true); }}
               className="group relative bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200/80 dark:border-zinc-800 p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] hover:border-zinc-400 dark:hover:border-zinc-600 transition-all cursor-pointer active:scale-[0.98] touch-manipulation flex flex-col justify-between gap-2.5 min-w-0"
               title="Ketuk untuk riwayat & penyesuaian saldo"
             >

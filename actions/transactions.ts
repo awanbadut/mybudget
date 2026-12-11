@@ -20,10 +20,13 @@ export async function createTransaction(data: unknown) {
       accountId = defaultAcc?.id || null;
     }
 
+    const normalizedToAccountId = validated.type === 'transfer' ? (validated.toAccountId || null) : null;
+
     const [created] = await db.insert(transactions).values({
       userId,
       ...validated,
       accountId,
+      toAccountId: normalizedToAccountId,
     }).returning();
 
     safeRevalidate('/');
@@ -45,8 +48,9 @@ export async function updateTransaction(id: string, data: unknown) {
   try {
     const validated = TransactionSchema.parse(data);
     const userId = await getUserId();
+    const normalizedToAccountId = validated.type === 'transfer' ? (validated.toAccountId || null) : null;
     const [updated] = await db.update(transactions)
-      .set({ ...validated, updatedAt: new Date() })
+      .set({ ...validated, toAccountId: normalizedToAccountId, updatedAt: new Date() })
       .where(and(eq(transactions.id, id), eq(transactions.userId, userId)))
       .returning();
     safeRevalidate('/');

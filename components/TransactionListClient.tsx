@@ -285,7 +285,7 @@ export function TransactionListClient({
     const tType = (tx.type === 'income' ? 'income' : tx.type === 'transfer' ? 'transfer' : 'expense');
     setFormType(tType);
     setFormName(tx.name);
-    setFormCategory(tx.categoryId || '');
+    setFormCategory(tx.categoryId || (tType !== 'transfer' ? '__none__' : ''));
     setFormAccount(tx.accountId || defaultAccount?.id || '');
     setFormToAccount(tx.toAccountId || '');
     setFormAmount(String(tx.amount));
@@ -476,6 +476,7 @@ export function TransactionListClient({
           name: cleanName,
           categoryId: effectiveCategoryId,
           accountId: formAccount || null,
+          toAccountId: null,
           amount,
           transactionDate: formDate,
           note: cleanNote,
@@ -533,6 +534,7 @@ export function TransactionListClient({
           name: cleanName,
           categoryId: effectiveCategoryId,
           accountId: formAccount || null,
+          toAccountId: null,
           amount,
           transactionDate: formDate,
           note: cleanNote,
@@ -846,11 +848,15 @@ export function TransactionListClient({
                           {tx.category.name}
                         </span>
                       )}
-                      {accountName && (
+                      {(accountName || toAccountName) && (
                         <>
                           <span className="text-zinc-300 dark:text-zinc-600 text-xs">·</span>
                           <span className="text-[10px] sm:text-xs font-medium px-1.5 py-0.5 rounded bg-stone-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">
-                            {isSavingsTransfer ? `${accountName} → Tabungan` : isTransfer && toAccountName ? `${accountName} → ${toAccountName}` : accountName}
+                            {isSavingsTransfer && accountName
+                              ? `${accountName} → Tabungan`
+                              : isTransfer && accountName && toAccountName
+                              ? `${accountName} → ${toAccountName}`
+                              : accountName || toAccountName}
                           </span>
                         </>
                       )}
@@ -869,13 +875,27 @@ export function TransactionListClient({
                       'font-sans font-semibold text-xs sm:text-sm md:text-base tabular-nums',
                       isSavingsTransfer
                         ? 'text-emerald-600 dark:text-emerald-400'
+                        : isAdjustment && isTransfer && !tx.accountId && tx.toAccountId
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : isAdjustment && isTransfer && tx.accountId && !tx.toAccountId
+                        ? 'text-zinc-900 dark:text-white'
                         : isTransfer
                         ? 'text-blue-600 dark:text-blue-400'
                         : isIncome
                         ? 'text-emerald-600 dark:text-emerald-400'
                         : 'text-zinc-900 dark:text-white'
                     )}>
-                      {isSavingsTransfer ? '→ ' : isTransfer ? '' : isIncome ? '+' : '-'}{formatCurrency(tx.amount)}
+                      {isSavingsTransfer
+                        ? '→ '
+                        : isAdjustment && isTransfer && !tx.accountId && tx.toAccountId
+                        ? '+'
+                        : isAdjustment && isTransfer && tx.accountId && !tx.toAccountId
+                        ? '-'
+                        : isTransfer
+                        ? ''
+                        : isIncome
+                        ? '+'
+                        : '-'}{formatCurrency(tx.amount)}
                     </p>
                   </div>
 

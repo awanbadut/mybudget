@@ -93,8 +93,6 @@ export interface AccountWithBalance {
   updatedAt: Date;
 }
 
-const healedUsers = new Set<string>();
-
 export async function getAccounts(): Promise<{ success: boolean; data: AccountWithBalance[] }> {
   try {
     const userId = await getUserId();
@@ -123,22 +121,6 @@ export async function getAccounts(): Promise<{ success: boolean; data: AccountWi
         where: (a, { eq: eqFn }) => eqFn(a.userId, userId),
         orderBy: (a, { desc, asc }) => [desc(a.isDefault), asc(a.name)],
       });
-    }
-
-    // Auto-heal: Ensure any past Penyesuaian Saldo transactions are detached from Pos Lainnya (run once per user session)
-    if (!healedUsers.has(userId)) {
-      try {
-        await db.execute(sql`
-          UPDATE transactions 
-          SET category_id = NULL, type = 'transfer' 
-          WHERE user_id = ${userId} 
-            AND (category_id IS NOT NULL OR type != 'transfer')
-            AND (name ILIKE '%penyesuaian%' OR note ILIKE '%penyesuaian%')
-        `);
-        healedUsers.add(userId);
-      } catch (e) {
-        console.error('Error auto-healing adjustment transactions:', e);
-      }
     }
 
     // Fetch minimal transaction columns needed strictly for account balance calculations
