@@ -73,7 +73,7 @@ export function MaintenanceScreen({
 
   return (
     <div className="min-h-screen bg-[#F8F8F8] dark:bg-[#0A0A0C] text-zinc-900 dark:text-zinc-50 flex items-center justify-center p-4 sm:p-6 font-sans select-none">
-      <div className="max-w-md w-full bg-white dark:bg-zinc-900/90 rounded-3xl border border-stone-200/90 dark:border-zinc-800 p-6 sm:p-8 shadow-[0_8px_32px_rgba(0,0,0,0.06)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.5)] text-center space-y-6 animate-in fade-in-50 duration-300">
+      <div className="max-w-md w-full bg-white dark:bg-zinc-900/90 rounded-3xl border border-zinc-200/90 dark:border-zinc-800 p-6 sm:p-8 shadow-[0_8px_32px_rgba(0,0,0,0.06)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.5)] text-center space-y-6 animate-in fade-in-50 duration-300">
         {/* Animated Tool Gear/Wrench Badge */}
         <div className="relative mx-auto w-16 h-16 flex items-center justify-center">
           <div className="absolute inset-0 rounded-2xl bg-amber-500/20 dark:bg-amber-400/10 blur-xl animate-pulse" />
@@ -83,7 +83,7 @@ export function MaintenanceScreen({
         </div>
 
         {/* Status Pill */}
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/80 text-amber-800 dark:text-amber-300 text-xs font-bold shadow-2xs">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/80 text-amber-800 dark:text-amber-300 text-xs font-bold shadow-sm">
           <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
           <span>Pemeliharaan Sistem Sedang Berlangsung</span>
         </div>
@@ -100,7 +100,7 @@ export function MaintenanceScreen({
 
         {/* Estimated Completion Timer if provided */}
         {estimatedEndTime && (
-          <div className="p-3.5 rounded-2xl bg-stone-50 dark:bg-zinc-800/70 border border-stone-200/80 dark:border-zinc-700/60 text-xs font-semibold text-zinc-700 dark:text-zinc-300 space-y-1">
+          <div className="p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-800/70 border border-zinc-200/80 dark:border-zinc-700/60 text-xs font-semibold text-zinc-700 dark:text-zinc-300 space-y-1">
             <div className="flex items-center justify-center gap-2">
               <Clock className="w-4 h-4 text-amber-500 flex-shrink-0" />
               <span>Estimasi Selesai: <strong>{estimatedEndTime}</strong></span>

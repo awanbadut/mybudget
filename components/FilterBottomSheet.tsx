@@ -155,7 +155,7 @@ export function FilterBottomSheet({
     <div className="space-y-2.5 w-full min-w-0">
       {/* Row 1: Segmented Type Control (No emojis, fits 100% width cleanly on mobile) */}
       {showTypeBar && onFilterTypeChange && (
-        <div className="grid grid-cols-4 gap-1 p-1 bg-stone-100 dark:bg-zinc-800/90 rounded-2xl w-full">
+        <div className="grid grid-cols-4 gap-1 p-1 bg-zinc-100 dark:bg-zinc-800/90 rounded-2xl w-full">
           {typeOptions.map(opt => {
             const isActive = filterType === opt.id;
             return (
@@ -166,7 +166,7 @@ export function FilterBottomSheet({
                 className={cn(
                   'py-2 px-1.5 rounded-xl text-[11.5px] sm:text-xs font-bold flex items-center justify-center gap-1 transition-all active:scale-95 touch-manipulation truncate',
                   isActive
-                    ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-xs'
+                    ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-sm'
                     : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
                 )}
               >
@@ -195,7 +195,7 @@ export function FilterBottomSheet({
               value={searchQuery}
               onChange={e => onSearchChange(e.target.value)}
               placeholder={searchPlaceholder}
-              className="w-full pl-9 pr-8 py-2.5 bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-xl text-xs text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white transition-colors"
+              className="w-full pl-9 pr-8 py-2.5 bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-xl text-xs text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white transition-colors"
             />
             {searchQuery && (
               <button
@@ -215,8 +215,8 @@ export function FilterBottomSheet({
           className={cn(
             'inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold border transition-all active:scale-95 flex-shrink-0 touch-manipulation',
             activeCount > 0
-              ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white shadow-xs'
-              : 'bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-200 border-stone-200/80 dark:border-zinc-800 hover:bg-stone-50 dark:hover:bg-zinc-800'
+              ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white shadow-sm'
+              : 'bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-200 border-zinc-200/80 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800'
           )}
         >
           <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -274,7 +274,7 @@ export function FilterBottomSheet({
             <button
               type="button"
               onClick={() => onFilterMonthChange('all')}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-stone-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 active:scale-95"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 active:scale-95"
             >
               <Calendar className="w-3 h-3" />
               <span>{activeMonthLabel}</span>
@@ -294,8 +294,8 @@ export function FilterBottomSheet({
 
       {/* Bottom Sheet Filter Dialog */}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-lg bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 p-0 overflow-hidden flex flex-col max-h-[86vh]">
-          <DialogHeader className="px-5 pt-4 pb-3 border-b border-stone-100 dark:border-zinc-800">
+        <DialogContent className="max-w-lg bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 p-0 overflow-hidden flex flex-col max-h-[86vh]">
+          <DialogHeader className="px-5 pt-4 pb-3 border-b border-zinc-100 dark:border-zinc-800">
             <div className="flex items-center justify-between pr-6">
               <div>
                 <DialogTitle className="font-bold text-base text-zinc-900 dark:text-white">
@@ -334,8 +334,8 @@ export function FilterBottomSheet({
                     className={cn(
                       'p-2.5 rounded-xl text-xs font-bold border text-left flex items-center justify-between gap-2 transition-all active:scale-95 touch-manipulation',
                       filterAccount === 'all'
-                        ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white shadow-xs'
-                        : 'bg-stone-50 dark:bg-zinc-800/60 text-zinc-700 dark:text-zinc-300 border-stone-200/70 dark:border-zinc-800'
+                        ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white shadow-sm'
+                        : 'bg-zinc-50 dark:bg-zinc-800/60 text-zinc-700 dark:text-zinc-300 border-zinc-200/70 dark:border-zinc-800'
                     )}
                   >
                     <span className="truncate">Semua Dompet</span>
@@ -360,8 +360,8 @@ export function FilterBottomSheet({
                         className={cn(
                           'p-2.5 rounded-xl text-xs font-bold border text-left flex items-center justify-between gap-2 transition-all active:scale-95 touch-manipulation',
                           isSelected
-                            ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white shadow-xs'
-                            : 'bg-stone-50 dark:bg-zinc-800/60 text-zinc-700 dark:text-zinc-300 border-stone-200/70 dark:border-zinc-800'
+                            ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white shadow-sm'
+                            : 'bg-zinc-50 dark:bg-zinc-800/60 text-zinc-700 dark:text-zinc-300 border-zinc-200/70 dark:border-zinc-800'
                         )}
                       >
                         <div className="flex items-center gap-1.5 min-w-0">
@@ -391,8 +391,8 @@ export function FilterBottomSheet({
                     className={cn(
                       'p-2.5 rounded-xl text-xs font-bold border text-left flex items-center justify-between gap-2 transition-all active:scale-95 touch-manipulation',
                       filterCategory === 'all'
-                        ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white shadow-xs'
-                        : 'bg-stone-50 dark:bg-zinc-800/60 text-zinc-700 dark:text-zinc-300 border-stone-200/70 dark:border-zinc-800'
+                        ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white shadow-sm'
+                        : 'bg-zinc-50 dark:bg-zinc-800/60 text-zinc-700 dark:text-zinc-300 border-zinc-200/70 dark:border-zinc-800'
                     )}
                   >
                     <span className="truncate">Semua Kategori</span>
@@ -409,8 +409,8 @@ export function FilterBottomSheet({
                         className={cn(
                           'p-2.5 rounded-xl text-xs font-bold border text-left flex items-center justify-between gap-2 transition-all active:scale-95 touch-manipulation',
                           isSelected
-                            ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white shadow-xs'
-                            : 'bg-stone-50 dark:bg-zinc-800/60 text-zinc-700 dark:text-zinc-300 border-stone-200/70 dark:border-zinc-800'
+                            ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white shadow-sm'
+                            : 'bg-zinc-50 dark:bg-zinc-800/60 text-zinc-700 dark:text-zinc-300 border-zinc-200/70 dark:border-zinc-800'
                         )}
                       >
                         <span className="truncate">{cat.name}</span>
@@ -440,7 +440,7 @@ export function FilterBottomSheet({
                       'p-2.5 rounded-xl text-xs font-bold border text-left flex items-center justify-between gap-2 transition-all active:scale-95',
                       filterCycle === 'all'
                         ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white'
-                        : 'bg-stone-50 dark:bg-zinc-800/60 text-zinc-700 dark:text-zinc-300 border-stone-200/70 dark:border-zinc-800'
+                        : 'bg-zinc-50 dark:bg-zinc-800/60 text-zinc-700 dark:text-zinc-300 border-zinc-200/70 dark:border-zinc-800'
                     )}
                   >
                     <span>Semua Siklus Waktu</span>
@@ -461,7 +461,7 @@ export function FilterBottomSheet({
                           'p-2.5 rounded-xl text-xs font-bold border text-left flex items-center justify-between gap-2 transition-all active:scale-95',
                           isSelected
                             ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white'
-                            : 'bg-stone-50 dark:bg-zinc-800/60 text-zinc-700 dark:text-zinc-300 border-stone-200/70 dark:border-zinc-800'
+                            : 'bg-zinc-50 dark:bg-zinc-800/60 text-zinc-700 dark:text-zinc-300 border-zinc-200/70 dark:border-zinc-800'
                         )}
                       >
                         <span className="truncate">
@@ -477,11 +477,11 @@ export function FilterBottomSheet({
           </div>
 
           {/* Sticky Footer */}
-          <div className="p-4 border-t border-stone-100 dark:border-zinc-800 bg-stone-50/70 dark:bg-zinc-900 flex items-center gap-2">
+          <div className="p-4 border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900 flex items-center gap-2">
             <button
               type="button"
               onClick={handleResetAll}
-              className="px-4 py-2.5 rounded-xl text-xs font-bold border border-stone-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 hover:bg-stone-100 dark:hover:bg-zinc-800 transition-colors"
+              className="px-4 py-2.5 rounded-xl text-xs font-bold border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
             >
               Reset
             </button>

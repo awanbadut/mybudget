@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Pulse, ShieldCheck, Warning, CaretDown, CaretUp, Sparkle, TrendUp } from '@phosphor-icons/react';
+import { Activity, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { formatCurrency } from '@/lib/currency';
 
@@ -79,17 +79,17 @@ export function FinancialHealthScore({
 
     let grade = 'A';
     let gradeLabel = 'Sangat Prima';
-    let gradeBadge = 'bg-green-600 text-white';
-    let barColor = 'bg-green-600';
+    let gradeBadge = 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300';
+    let barColor = 'bg-emerald-500';
 
     if (totalScore >= 85) {
-      grade = 'A'; gradeLabel = 'Sangat Prima'; gradeBadge = 'bg-green-600 text-white'; barColor = 'bg-green-600';
+      grade = 'A'; gradeLabel = 'Sangat Prima'; gradeBadge = 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'; barColor = 'bg-emerald-500';
     } else if (totalScore >= 70) {
-      grade = 'B'; gradeLabel = 'Sehat'; gradeBadge = 'bg-blue-600 text-white'; barColor = 'bg-blue-600';
+      grade = 'B'; gradeLabel = 'Sehat'; gradeBadge = 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'; barColor = 'bg-blue-500';
     } else if (totalScore >= 50) {
-      grade = 'C'; gradeLabel = 'Perlu Perhatian'; gradeBadge = 'bg-amber-500 text-white'; barColor = 'bg-amber-500';
+      grade = 'C'; gradeLabel = 'Perlu Perhatian'; gradeBadge = 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'; barColor = 'bg-amber-500';
     } else {
-      grade = 'D'; gradeLabel = 'Perlu Perbaikan'; gradeBadge = 'bg-red-600 text-white'; barColor = 'bg-red-600';
+      grade = 'D'; gradeLabel = 'Perlu Perbaikan'; gradeBadge = 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'; barColor = 'bg-rose-500';
     }
 
     const tips: string[] = [];
@@ -115,8 +115,8 @@ export function FinancialHealthScore({
       {/* Header */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-[10px] bg-green-600 text-white flex items-center justify-center flex-shrink-0">
-            <Pulse size={15} weight="bold" />
+          <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
+            <Activity className="w-4 h-4" strokeWidth={2.2} />
           </div>
           <div>
             <div className="flex items-center gap-1.5">
@@ -145,7 +145,7 @@ export function FinancialHealthScore({
             onClick={() => setExpanded(!expanded)}
             className="p-1.5 text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-xl transition-colors"
           >
-            {expanded ? <CaretUp size={16} weight="bold" /> : <CaretDown size={16} weight="bold" />}
+            {expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </button>
         </div>
       </div>
@@ -181,7 +181,7 @@ export function FinancialHealthScore({
 
           {evaluation.tips.length > 0 && (
             <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 flex items-start gap-2.5">
-              <Sparkle size={14} weight="fill" className="text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
+              <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
               <div className="space-y-1 text-[11px] text-amber-900 dark:text-amber-200">
                 <span className="font-semibold">Saran:</span>
                 {evaluation.tips.map((tip, idx) => (

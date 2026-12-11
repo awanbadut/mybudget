@@ -420,7 +420,7 @@ export function AdminDashboardClient({
   return (
     <div className="min-h-screen bg-[#FAFAF9] dark:bg-zinc-950 pb-20 font-sans text-zinc-900 dark:text-zinc-100 transition-colors">
       {/* Real Admin Header */}
-      <header className="bg-white dark:bg-zinc-900 border-b border-stone-200/80 dark:border-zinc-800 sticky top-0 z-30 transition-colors shadow-2xs">
+      <header className="bg-white dark:bg-zinc-900 border-b border-zinc-200/80 dark:border-zinc-800 sticky top-0 z-30 transition-colors shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 flex items-center justify-center shadow-sm flex-shrink-0">
@@ -449,10 +449,10 @@ export function AdminDashboardClient({
               id="maintenance"
               onClick={() => setShowMaintenanceModal(true)}
               className={cn(
-                'flex items-center gap-1.5 text-xs font-bold px-3 py-2 rounded-xl transition-all shadow-xs touch-manipulation',
+                'flex items-center gap-1.5 text-xs font-bold px-3 py-2 rounded-xl transition-all shadow-sm touch-manipulation',
                 maintenanceActive
                   ? 'bg-amber-500 hover:bg-amber-600 text-zinc-950 animate-pulse'
-                  : 'bg-stone-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-stone-200 dark:hover:bg-zinc-700'
+                  : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700'
               )}
               title="Atur Mode Pemeliharaan Sistem (Maintenance Window)"
             >
@@ -468,10 +468,10 @@ export function AdminDashboardClient({
               id="broadcast"
               onClick={() => setShowBroadcastModal(true)}
               className={cn(
-                'flex items-center gap-1.5 text-xs font-bold px-3 py-2 rounded-xl transition-all shadow-xs touch-manipulation',
+                'flex items-center gap-1.5 text-xs font-bold px-3 py-2 rounded-xl transition-all shadow-sm touch-manipulation',
                 activeBroadcastCount > 0
                   ? 'bg-indigo-600 hover:bg-indigo-700 text-white animate-pulse'
-                  : 'bg-stone-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-stone-200'
+                  : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200'
               )}
               title="Kelola Banyak Pengumuman Siaran Sistem"
             >
@@ -484,7 +484,7 @@ export function AdminDashboardClient({
             <form action={logoutAction}>
               <button
                 type="submit"
-                className="flex items-center gap-1.5 text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:text-rose-600 dark:hover:text-rose-400 bg-stone-100 dark:bg-zinc-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 px-3.5 py-2 rounded-xl transition-colors touch-manipulation"
+                className="flex items-center gap-1.5 text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:text-rose-600 dark:hover:text-rose-400 bg-zinc-100 dark:bg-zinc-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 px-3.5 py-2 rounded-xl transition-colors touch-manipulation"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Keluar</span>
@@ -496,7 +496,7 @@ export function AdminDashboardClient({
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
         {/* System Health Telemetry Bar */}
-        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200/80 dark:border-zinc-800 p-3 sm:p-3.5 shadow-2xs flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 p-3 sm:p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex flex-wrap items-center gap-3 sm:gap-5">
             {/* DB Ping status */}
             <div className="flex items-center gap-2">
@@ -536,7 +536,7 @@ export function AdminDashboardClient({
               type="button"
               onClick={handleRefreshHealth}
               disabled={isPending}
-              className="px-2.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-[11px] font-semibold transition-all active:scale-95 flex items-center gap-1 touch-manipulation"
+              className="px-2.5 py-1.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-[11px] font-semibold transition-all active:scale-95 flex items-center gap-1 touch-manipulation"
               title="Ping ulang database"
             >
               <Activity className={cn("w-3 h-3 text-emerald-500", isPending && "animate-spin")} />
@@ -546,7 +546,7 @@ export function AdminDashboardClient({
               type="button"
               onClick={handleFlushCache}
               disabled={isFlushing}
-              className="px-2.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-white dark:hover:bg-zinc-100 dark:text-zinc-900 text-[11px] font-bold transition-all active:scale-95 flex items-center gap-1 shadow-2xs touch-manipulation disabled:opacity-60"
+              className="px-2.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-white dark:hover:bg-zinc-100 dark:text-zinc-900 text-[11px] font-bold transition-all active:scale-95 flex items-center gap-1 shadow-sm touch-manipulation disabled:opacity-60"
               title="Bersihkan cache Next.js dan revalidate semua data"
             >
               <RefreshCw className={cn("w-3 h-3", isFlushing && "animate-spin")} />
@@ -557,7 +557,7 @@ export function AdminDashboardClient({
 
         {/* Real Ecosystem Metric Cards */}
         <div id="metrics" className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 scroll-mt-20">
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200/80 dark:border-zinc-800 p-4 sm:p-5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-colors space-y-1.5">
+          <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 p-4 sm:p-5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-colors space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Total Pengguna</span>
               <Users className="w-4 h-4 text-zinc-400 dark:text-zinc-500" />
@@ -568,7 +568,7 @@ export function AdminDashboardClient({
             </p>
           </div>
 
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200/80 dark:border-zinc-800 p-4 sm:p-5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-colors space-y-1.5">
+          <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 p-4 sm:p-5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-colors space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Total Transaksi</span>
               <Wallet className="w-4 h-4 text-zinc-400 dark:text-zinc-500" />
@@ -579,7 +579,7 @@ export function AdminDashboardClient({
             </p>
           </div>
 
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200/80 dark:border-zinc-800 p-4 sm:p-5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-colors space-y-1.5">
+          <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 p-4 sm:p-5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-colors space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Arus Masuk Sistem</span>
               <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -592,7 +592,7 @@ export function AdminDashboardClient({
             </p>
           </div>
 
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200/80 dark:border-zinc-800 p-4 sm:p-5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-colors space-y-1.5">
+          <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 p-4 sm:p-5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-colors space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Saldo Riil Beredar</span>
               <CreditCard className="w-4 h-4 text-blue-600 dark:text-blue-400" />
@@ -607,7 +607,7 @@ export function AdminDashboardClient({
         </div>
 
         {/* Search Bar & Quick Filters */}
-        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200/80 dark:border-zinc-800 p-3 shadow-xs flex items-center gap-3 transition-colors">
+        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 p-3 shadow-sm flex items-center gap-3 transition-colors">
           <Search className="w-4 h-4 text-zinc-400 dark:text-zinc-500 ml-1 flex-shrink-0" />
           <input
             type="text"
@@ -624,8 +624,8 @@ export function AdminDashboardClient({
         </div>
 
         {/* Real User Management Table */}
-        <div id="users" className="bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200/80 dark:border-zinc-800 shadow-[0_1px_3px_rgba(0,0,0,0.02)] overflow-hidden transition-colors scroll-mt-20">
-          <div className="p-4 sm:p-5 border-b border-stone-100 dark:border-zinc-800 flex items-center justify-between">
+        <div id="users" className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 shadow-[0_1px_3px_rgba(0,0,0,0.02)] overflow-hidden transition-colors scroll-mt-20">
+          <div className="p-4 sm:p-5 border-b border-zinc-100 dark:border-zinc-800 flex items-center justify-between">
             <div>
               <h2 className="font-bold text-base text-zinc-900 dark:text-white">
                 Daftar &amp; Manajemen Pengguna ({filteredUsers.length})
@@ -639,7 +639,7 @@ export function AdminDashboardClient({
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="bg-stone-50/70 dark:bg-zinc-800/60 border-b border-stone-100 dark:border-zinc-800 text-[11px] font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
+                <tr className="bg-zinc-50/70 dark:bg-zinc-800/60 border-b border-zinc-100 dark:border-zinc-800 text-[11px] font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
                   <th className="px-5 py-3">Pengguna &amp; Role</th>
                   <th className="px-5 py-3">Gaji Pokok</th>
                   <th className="px-5 py-3">Pemasukan</th>
@@ -649,14 +649,14 @@ export function AdminDashboardClient({
                   <th className="px-5 py-3 text-right">Tindakan Admin</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-100 dark:divide-zinc-800">
+              <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
                 {filteredUsers.map((u) => {
                   const isCurrentAdmin = u.id === adminId;
 
                   return (
                     <tr
                       key={u.id}
-                      className="hover:bg-stone-50/70 dark:hover:bg-zinc-800/40 transition-colors group"
+                      className="hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40 transition-colors group"
                     >
                       <td className="px-5 py-3.5">
                         <div className="space-y-1">
@@ -670,7 +670,7 @@ export function AdminDashboardClient({
                                 Administrator
                               </span>
                             ) : (
-                              <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-stone-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400">
+                              <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400">
                                 Pengguna Biasa
                               </span>
                             )}
@@ -715,7 +715,7 @@ export function AdminDashboardClient({
                               type="button"
                               onClick={() => handleImpersonate(u)}
                               disabled={isPending}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 border border-indigo-200 dark:border-indigo-800 text-xs font-bold transition-all shadow-2xs active:scale-95 touch-manipulation"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 border border-indigo-200 dark:border-indigo-800 text-xs font-bold transition-all shadow-sm active:scale-95 touch-manipulation"
                               title={`Login Sebagai ${u.name}`}
                             >
                               <Eye className="w-3.5 h-3.5" />
@@ -727,7 +727,7 @@ export function AdminDashboardClient({
                           <button
                             type="button"
                             onClick={() => { setSelectedUser(u); setTxSearch(''); }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 text-xs font-bold transition-all shadow-2xs active:scale-95 touch-manipulation"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 text-xs font-bold transition-all shadow-sm active:scale-95 touch-manipulation"
                             title="Audit Data Lengkap"
                           >
                             <span>Audit</span>
@@ -738,7 +738,7 @@ export function AdminDashboardClient({
                           <button
                             type="button"
                             onClick={() => { setResetPassUser(u); setNewPassword(''); }}
-                            className="p-1.5 text-zinc-500 hover:text-zinc-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
+                            className="p-1.5 text-zinc-500 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
                             title="Reset Password Pengguna"
                           >
                             <Key className="w-3.5 h-3.5" />
@@ -752,7 +752,7 @@ export function AdminDashboardClient({
                               setEditUsername(u.username);
                               setEditRole(u.role);
                             }}
-                            className="p-1.5 text-zinc-500 hover:text-zinc-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
+                            className="p-1.5 text-zinc-500 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
                             title="Edit Profil & Role"
                           >
                             <UserCog className="w-3.5 h-3.5" />
@@ -789,7 +789,7 @@ export function AdminDashboardClient({
 
       {/* ════════════════ MODAL 1: RESET PASSWORD PENGGUNA ════════════════ */}
       <Dialog open={!!resetPassUser} onOpenChange={(open) => { if (!open) setResetPassUser(null); }}>
-        <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-6">
+        <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-6">
           <DialogHeader>
             <DialogTitle className="font-bold text-base text-zinc-900 dark:text-white flex items-center gap-2">
               <Key className="w-4 h-4 text-amber-500" />
@@ -809,12 +809,12 @@ export function AdminDashboardClient({
                   placeholder="Ketik password baru (min. 6 karakter)..."
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl font-mono text-sm text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white"
+                  className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl font-mono text-sm text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white"
                 />
                 <button
                   type="button"
                   onClick={() => setNewPassword('Pass_' + Math.random().toString(36).slice(-6))}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 bg-stone-200 dark:bg-zinc-700 text-[10px] font-bold rounded-lg text-zinc-700 dark:text-zinc-300 hover:bg-stone-300"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 bg-zinc-200 dark:bg-zinc-700 text-[10px] font-bold rounded-lg text-zinc-700 dark:text-zinc-300 hover:bg-zinc-300"
                 >
                   Acak Password
                 </button>
@@ -824,7 +824,7 @@ export function AdminDashboardClient({
           <DialogFooter className="pt-3 flex gap-2 sm:justify-end">
             <button
               onClick={() => setResetPassUser(null)}
-              className="px-3.5 py-2 border border-stone-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-stone-50 text-xs touch-manipulation"
+              className="px-3.5 py-2 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-zinc-50 text-xs touch-manipulation"
             >
               Batal
             </button>
@@ -841,7 +841,7 @@ export function AdminDashboardClient({
 
       {/* ════════════════ MODAL 2: EDIT PROFIL & ROLE ════════════════ */}
       <Dialog open={!!editProfileUser} onOpenChange={(open) => { if (!open) setEditProfileUser(null); }}>
-        <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-6">
+        <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-6">
           <DialogHeader>
             <DialogTitle className="font-bold text-base text-zinc-900 dark:text-white flex items-center gap-2">
               <UserCog className="w-4 h-4 text-indigo-500" />
@@ -855,7 +855,7 @@ export function AdminDashboardClient({
                 type="text"
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white font-medium"
+                className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white font-medium"
               />
             </div>
 
@@ -865,7 +865,7 @@ export function AdminDashboardClient({
                 type="text"
                 value={editUsername}
                 onChange={(e) => setEditUsername(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white font-medium"
+                className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white font-medium"
               />
             </div>
 
@@ -879,8 +879,8 @@ export function AdminDashboardClient({
                   className={cn(
                     'p-3 rounded-xl border text-left transition-all touch-manipulation',
                     editRole === 'user'
-                      ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white shadow-xs font-bold'
-                      : 'bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border-stone-200 dark:border-zinc-700'
+                      ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white shadow-sm font-bold'
+                      : 'bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700'
                   )}
                 >
                   <p className="font-bold text-xs">Pengguna Biasa</p>
@@ -894,8 +894,8 @@ export function AdminDashboardClient({
                   className={cn(
                     'p-3 rounded-xl border text-left transition-all touch-manipulation',
                     editRole === 'admin'
-                      ? 'bg-amber-500 text-zinc-950 border-amber-500 shadow-xs font-bold'
-                      : 'bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border-stone-200 dark:border-zinc-700'
+                      ? 'bg-amber-500 text-zinc-950 border-amber-500 shadow-sm font-bold'
+                      : 'bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700'
                   )}
                 >
                   <div className="flex items-center gap-1">
@@ -915,7 +915,7 @@ export function AdminDashboardClient({
           <DialogFooter className="pt-3 flex gap-2 sm:justify-end">
             <button
               onClick={() => setEditProfileUser(null)}
-              className="px-3.5 py-2 border border-stone-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-stone-50 text-xs touch-manipulation"
+              className="px-3.5 py-2 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-zinc-50 text-xs touch-manipulation"
             >
               Batal
             </button>
@@ -932,7 +932,7 @@ export function AdminDashboardClient({
 
       {/* ════════════════ MODAL 3: HAPUS PENGGUNA PERMANEN ════════════════ */}
       <Dialog open={!!deleteTargetUser} onOpenChange={(open) => { if (!open) setDeleteTargetUser(null); }}>
-        <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-6">
+        <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-6">
           <DialogHeader>
             <DialogTitle className="font-bold text-base text-rose-600 dark:text-rose-400 flex items-center gap-2">
               <AlertTriangle className="w-5 h-5 flex-shrink-0" />
@@ -962,7 +962,7 @@ export function AdminDashboardClient({
           <DialogFooter className="pt-3 flex gap-2 sm:justify-end">
             <button
               onClick={() => setDeleteTargetUser(null)}
-              className="px-3.5 py-2 border border-stone-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-stone-50 text-xs touch-manipulation"
+              className="px-3.5 py-2 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-zinc-50 text-xs touch-manipulation"
             >
               Batal
             </button>
@@ -979,7 +979,7 @@ export function AdminDashboardClient({
 
       {/* ════════════════ MODAL 4: MULTI-BROADCAST PENGUMUMAN SISTEM ════════════════ */}
       <Dialog open={showBroadcastModal} onOpenChange={setShowBroadcastModal}>
-        <DialogContent className="max-w-lg bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-5 sm:p-6 max-h-[88vh] overflow-y-auto">
+        <DialogContent className="max-w-lg bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-5 sm:p-6 max-h-[88vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-bold text-base text-zinc-900 dark:text-white flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -1001,7 +1001,7 @@ export function AdminDashboardClient({
               {broadcastList.map((item, idx) => (
                 <div
                   key={item.id || idx}
-                  className="p-3.5 rounded-xl bg-stone-50 dark:bg-zinc-800/60 border border-stone-200/70 dark:border-zinc-700/70 space-y-2.5 transition-all"
+                  className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/70 dark:border-zinc-700/70 space-y-2.5 transition-all"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold text-[11px] text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
@@ -1047,7 +1047,7 @@ export function AdminDashboardClient({
                         prev.map((b, i) => (i === idx ? { ...b, message: text } : b))
                       );
                     }}
-                    className="w-full px-3 py-2 bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white text-xs outline-none focus:ring-1 focus:ring-indigo-500 resize-none"
+                    className="w-full px-3 py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white text-xs outline-none focus:ring-1 focus:ring-indigo-500 resize-none"
                   />
                 </div>
               ))}
@@ -1063,10 +1063,10 @@ export function AdminDashboardClient({
               <span>Tambah Pengumuman Baru (+ Pesan)</span>
             </button>
           </div>
-          <DialogFooter className="pt-3 flex gap-2 sm:justify-end border-t border-stone-100 dark:border-zinc-800">
+          <DialogFooter className="pt-3 flex gap-2 sm:justify-end border-t border-zinc-100 dark:border-zinc-800">
             <button
               onClick={() => setShowBroadcastModal(false)}
-              className="px-3.5 py-2 border border-stone-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-stone-50 text-xs touch-manipulation"
+              className="px-3.5 py-2 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-zinc-50 text-xs touch-manipulation"
             >
               Batal
             </button>
@@ -1083,7 +1083,7 @@ export function AdminDashboardClient({
 
       {/* ════════════════ MODAL 5: MAINTENANCE WINDOW (MODE PEMELIHARAAN) ════════════════ */}
       <Dialog open={showMaintenanceModal} onOpenChange={setShowMaintenanceModal}>
-        <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-5 sm:p-6 max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-5 sm:p-6 max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-bold text-base text-zinc-900 dark:text-white flex items-center gap-2">
               <Wrench className="w-4 h-4 text-amber-500" />
@@ -1100,7 +1100,7 @@ export function AdminDashboardClient({
               'p-3.5 rounded-xl border flex items-center justify-between gap-3 transition-colors',
               maintenanceActive
                 ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800'
-                : 'bg-stone-50 dark:bg-zinc-800/60 border-stone-200 dark:border-zinc-700'
+                : 'bg-zinc-50 dark:bg-zinc-800/60 border-zinc-200 dark:border-zinc-700'
             )}>
               <div className="space-y-0.5">
                 <p className="font-bold text-xs text-zinc-900 dark:text-white">
@@ -1127,7 +1127,7 @@ export function AdminDashboardClient({
                 placeholder="Contoh: Sistem Sedang Dalam Pemeliharaan Berkala"
                 value={maintenanceTitle}
                 onChange={(e) => setMaintenanceTitle(e.target.value)}
-                className="w-full px-3 py-2 bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white text-xs outline-none focus:ring-1 focus:ring-amber-500"
+                className="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white text-xs outline-none focus:ring-1 focus:ring-amber-500"
               />
             </div>
 
@@ -1139,7 +1139,7 @@ export function AdminDashboardClient({
                 placeholder="Jelaskan alasan pemeliharaan kepada pengguna..."
                 value={maintenanceMsg}
                 onChange={(e) => setMaintenanceMsg(e.target.value)}
-                className="w-full px-3 py-2 bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white text-xs outline-none focus:ring-1 focus:ring-amber-500 resize-none"
+                className="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white text-xs outline-none focus:ring-1 focus:ring-amber-500 resize-none"
               />
             </div>
 
@@ -1155,28 +1155,28 @@ export function AdminDashboardClient({
                 <button
                   type="button"
                   onClick={() => applyDurationPreset(30)}
-                  className="px-2 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-[10px] font-semibold transition-all active:scale-95 touch-manipulation"
+                  className="px-2 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-[10px] font-semibold transition-all active:scale-95 touch-manipulation"
                 >
                   +30 Menit
                 </button>
                 <button
                   type="button"
                   onClick={() => applyDurationPreset(60)}
-                  className="px-2 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-[10px] font-semibold transition-all active:scale-95 touch-manipulation"
+                  className="px-2 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-[10px] font-semibold transition-all active:scale-95 touch-manipulation"
                 >
                   +1 Jam
                 </button>
                 <button
                   type="button"
                   onClick={() => applyDurationPreset(120)}
-                  className="px-2 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-[10px] font-semibold transition-all active:scale-95 touch-manipulation"
+                  className="px-2 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-[10px] font-semibold transition-all active:scale-95 touch-manipulation"
                 >
                   +2 Jam
                 </button>
                 <button
                   type="button"
                   onClick={() => setMaintenanceEndTime('23:59 WIB')}
-                  className="px-2 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-[10px] font-semibold transition-all active:scale-95 touch-manipulation"
+                  className="px-2 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-[10px] font-semibold transition-all active:scale-95 touch-manipulation"
                 >
                   Hari Ini 23:59 WIB
                 </button>
@@ -1195,18 +1195,18 @@ export function AdminDashboardClient({
                 placeholder="Contoh: 16:30 WIB atau 2 jam lagi"
                 value={maintenanceEndTime}
                 onChange={(e) => setMaintenanceEndTime(e.target.value)}
-                className="w-full px-3 py-2 bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white text-xs outline-none focus:ring-1 focus:ring-amber-500"
+                className="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white text-xs outline-none focus:ring-1 focus:ring-amber-500"
               />
             </div>
 
             {/* Live Preview Box */}
-            <div className="p-3 bg-stone-50 dark:bg-zinc-800/50 rounded-xl border border-dashed border-stone-300 dark:border-zinc-700 space-y-2">
+            <div className="p-3 bg-zinc-50 dark:bg-zinc-800/50 rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 space-y-2">
               <div className="flex items-center justify-between text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
                 <span>Pratinjau Tampilan Pengguna:</span>
                 <span className="text-[10px] text-amber-600 dark:text-amber-400 font-medium">Live Preview</span>
               </div>
-              <div className="bg-white dark:bg-zinc-900 p-3 rounded-lg border border-stone-200/70 dark:border-zinc-800 text-center space-y-1.5 shadow-2xs">
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center mx-auto shadow-xs">
+              <div className="bg-white dark:bg-zinc-900 p-3 rounded-lg border border-zinc-200/70 dark:border-zinc-800 text-center space-y-1.5 shadow-sm">
+                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center mx-auto shadow-sm">
                   <Wrench className="w-4 h-4" />
                 </div>
                 <div className="font-bold text-xs text-zinc-900 dark:text-white leading-tight">
@@ -1223,10 +1223,10 @@ export function AdminDashboardClient({
               </div>
             </div>
           </div>
-          <DialogFooter className="pt-3 flex gap-2 sm:justify-end border-t border-stone-100 dark:border-zinc-800">
+          <DialogFooter className="pt-3 flex gap-2 sm:justify-end border-t border-zinc-100 dark:border-zinc-800">
             <button
               onClick={() => setShowMaintenanceModal(false)}
-              className="px-3.5 py-2 border border-stone-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-stone-50 text-xs touch-manipulation"
+              className="px-3.5 py-2 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-zinc-50 text-xs touch-manipulation"
             >
               Batal
             </button>
@@ -1249,12 +1249,12 @@ export function AdminDashboardClient({
       {/* ════════════════ MODAL 5: DETAIL AUDIT PENGGUNA LENGKAP ════════════════ */}
       {selectedUser && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200/80 dark:border-zinc-800 max-w-3xl w-full my-6 shadow-2xl overflow-hidden flex flex-col max-h-[92vh] transition-colors">
+          <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 max-w-3xl w-full my-6 shadow-2xl overflow-hidden flex flex-col max-h-[92vh] transition-colors">
             {/* Modal Header with Action Buttons */}
-            <div className="p-5 sm:p-6 border-b border-stone-100 dark:border-zinc-800 flex items-start justify-between gap-3">
+            <div className="p-5 sm:p-6 border-b border-zinc-100 dark:border-zinc-800 flex items-start justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs font-semibold bg-stone-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 px-2.5 py-0.5 rounded-full">
+                  <span className="text-xs font-semibold bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 px-2.5 py-0.5 rounded-full">
                     Audit Data Pengguna
                   </span>
                   {selectedUser.role === 'admin' && (
@@ -1276,7 +1276,7 @@ export function AdminDashboardClient({
                   <button
                     type="button"
                     onClick={() => handleImpersonate(selectedUser)}
-                    className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-all active:scale-95 touch-manipulation"
+                    className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition-all active:scale-95 touch-manipulation"
                     title="Login Sebagai Pengguna Ini"
                   >
                     <Eye className="w-3.5 h-3.5" />
@@ -1286,7 +1286,7 @@ export function AdminDashboardClient({
 
                 <button
                   onClick={() => setSelectedUser(null)}
-                  className="p-1.5 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-stone-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
+                  className="p-1.5 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1297,19 +1297,19 @@ export function AdminDashboardClient({
             <div className="p-5 sm:p-6 overflow-y-auto space-y-6 flex-1 text-xs">
               {/* Highlights */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="bg-stone-50/70 dark:bg-zinc-800/50 border border-stone-200/60 dark:border-zinc-700/60 rounded-xl p-3.5">
+                <div className="bg-zinc-50/70 dark:bg-zinc-800/50 border border-zinc-200/60 dark:border-zinc-700/60 rounded-xl p-3.5">
                   <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 block mb-1">Pemasukan</span>
                   <p className="text-base font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">{formatCurrency(selectedUser.income)}</p>
                 </div>
-                <div className="bg-stone-50/70 dark:bg-zinc-800/50 border border-stone-200/60 dark:border-zinc-700/60 rounded-xl p-3.5">
+                <div className="bg-zinc-50/70 dark:bg-zinc-800/50 border border-zinc-200/60 dark:border-zinc-700/60 rounded-xl p-3.5">
                   <span className="text-[11px] font-medium text-rose-600 dark:text-rose-400 block mb-1">Pengeluaran</span>
                   <p className="text-base font-bold text-zinc-900 dark:text-white tabular-nums">{formatCurrency(selectedUser.expense)}</p>
                 </div>
-                <div className="bg-stone-50/70 dark:bg-zinc-800/50 border border-stone-200/60 dark:border-zinc-700/60 rounded-xl p-3.5">
+                <div className="bg-zinc-50/70 dark:bg-zinc-800/50 border border-zinc-200/60 dark:border-zinc-700/60 rounded-xl p-3.5">
                   <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 block mb-1">Saldo Bersih</span>
                   <p className="text-base font-bold text-zinc-900 dark:text-white tabular-nums">{formatCurrency(selectedUser.balance)}</p>
                 </div>
-                <div className="bg-stone-50/70 dark:bg-zinc-800/50 border border-stone-200/60 dark:border-zinc-700/60 rounded-xl p-3.5">
+                <div className="bg-zinc-50/70 dark:bg-zinc-800/50 border border-zinc-200/60 dark:border-zinc-700/60 rounded-xl p-3.5">
                   <span className="text-[11px] font-medium text-indigo-600 dark:text-indigo-400 block mb-1">Tabungan</span>
                   <p className="text-base font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">{formatCurrency(selectedUser.savings)}</p>
                 </div>
@@ -1331,7 +1331,7 @@ export function AdminDashboardClient({
                     {selectedUser.accounts.map((acc) => (
                       <div
                         key={acc.id}
-                        className="bg-stone-50/80 dark:bg-zinc-800/60 border border-stone-200/70 dark:border-zinc-700/70 rounded-xl p-3"
+                        className="bg-zinc-50/80 dark:bg-zinc-800/60 border border-zinc-200/70 dark:border-zinc-700/70 rounded-xl p-3"
                       >
                         <div className="flex items-center justify-between mb-1">
                           <span className="font-semibold text-xs text-zinc-900 dark:text-white truncate">
@@ -1369,7 +1369,7 @@ export function AdminDashboardClient({
                       placeholder="Cari transaksi / akun / catatan..."
                       value={txSearch}
                       onChange={(e) => setTxSearch(e.target.value)}
-                      className="w-full pl-8 pr-7 py-1.5 text-xs bg-stone-100 dark:bg-zinc-800 border border-stone-200/60 dark:border-zinc-700/60 rounded-lg outline-none text-zinc-900 dark:text-white placeholder:text-zinc-400"
+                      className="w-full pl-8 pr-7 py-1.5 text-xs bg-zinc-100 dark:bg-zinc-800 border border-zinc-200/60 dark:border-zinc-700/60 rounded-lg outline-none text-zinc-900 dark:text-white placeholder:text-zinc-400"
                     />
                     {txSearch && (
                       <button
@@ -1382,7 +1382,7 @@ export function AdminDashboardClient({
                   </div>
                 </div>
 
-                <div className="border border-stone-200/80 dark:border-zinc-800 rounded-xl divide-y divide-stone-100 dark:divide-zinc-800 max-h-80 sm:max-h-96 overflow-y-auto">
+                <div className="border border-zinc-200/80 dark:border-zinc-800 rounded-xl divide-y divide-zinc-100 dark:divide-zinc-800 max-h-80 sm:max-h-96 overflow-y-auto">
                   {selectedUser.transactions.filter((t) => {
                     if (!txSearch.trim()) return true;
                     const q = txSearch.toLowerCase();
@@ -1405,12 +1405,12 @@ export function AdminDashboardClient({
                         );
                       })
                       .map((t) => (
-                        <div key={t.id} className="p-3 flex items-center justify-between hover:bg-stone-50 dark:hover:bg-zinc-800/40 text-xs">
+                        <div key={t.id} className="p-3 flex items-center justify-between hover:bg-zinc-50 dark:hover:bg-zinc-800/40 text-xs">
                           <div className="space-y-0.5">
                             <div className="flex items-center gap-2">
                               <p className="font-semibold text-zinc-900 dark:text-white">{t.name}</p>
                               {t.accountName && (
-                                <span className="text-[10px] font-medium bg-stone-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 px-1.5 py-0.5 rounded border border-stone-200/70 dark:border-zinc-700/70">
+                                <span className="text-[10px] font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 px-1.5 py-0.5 rounded border border-zinc-200/70 dark:border-zinc-700/70">
                                   {t.accountName}
                                 </span>
                               )}
@@ -1442,7 +1442,7 @@ export function AdminDashboardClient({
                 {selectedUser.debts.length > 0 ? (
                   <div className="space-y-3">
                     {selectedUser.debts.map((d) => (
-                      <div key={d.id} className="border border-stone-200/80 dark:border-zinc-800 rounded-xl p-4 space-y-3">
+                      <div key={d.id} className="border border-zinc-200/80 dark:border-zinc-800 rounded-xl p-4 space-y-3">
                         <div className="flex items-center justify-between">
                           <div>
                             <p className="font-semibold text-sm text-zinc-900 dark:text-white">{d.name}</p>
@@ -1452,9 +1452,9 @@ export function AdminDashboardClient({
                           </div>
                         </div>
 
-                        <div className="space-y-1.5 pt-2 border-t border-stone-100 dark:border-zinc-800">
+                        <div className="space-y-1.5 pt-2 border-t border-zinc-100 dark:border-zinc-800">
                           {d.installments.map((inst) => (
-                            <div key={inst.id} className="flex items-center justify-between text-xs py-1.5 px-3 bg-stone-50 dark:bg-zinc-800/60 rounded-lg">
+                            <div key={inst.id} className="flex items-center justify-between text-xs py-1.5 px-3 bg-zinc-50 dark:bg-zinc-800/60 rounded-lg">
                               <span>Cicilan #{inst.installmentNumber} (Jatuh tempo: {formatDate(inst.dueDate)})</span>
                               <div className="flex items-center gap-2">
                                 <span className="font-semibold tabular-nums text-zinc-900 dark:text-white">{formatCurrency(inst.amount)}</span>
@@ -1469,7 +1469,7 @@ export function AdminDashboardClient({
                     ))}
                   </div>
                 ) : (
-                  <div className="border border-stone-200/80 dark:border-zinc-800 rounded-xl p-4 text-center text-xs text-zinc-400 dark:text-zinc-500">
+                  <div className="border border-zinc-200/80 dark:border-zinc-800 rounded-xl p-4 text-center text-xs text-zinc-400 dark:text-zinc-500">
                     Tidak ada utang tercatat
                   </div>
                 )}
@@ -1484,7 +1484,7 @@ export function AdminDashboardClient({
                 {selectedUser.savingsGoals.length > 0 ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {selectedUser.savingsGoals.map((g) => (
-                      <div key={g.id} className="border border-stone-200/80 dark:border-zinc-800 rounded-xl p-3.5 bg-stone-50/50 dark:bg-zinc-800/40">
+                      <div key={g.id} className="border border-zinc-200/80 dark:border-zinc-800 rounded-xl p-3.5 bg-zinc-50/50 dark:bg-zinc-800/40">
                         <p className="font-semibold text-xs text-zinc-900 dark:text-white">{g.name}</p>
                         <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1 tabular-nums">
                           Terkumpul: <strong className="text-emerald-600 dark:text-emerald-400">{formatCurrency(g.currentAmount)}</strong> / {formatCurrency(g.targetAmount)}
@@ -1493,7 +1493,7 @@ export function AdminDashboardClient({
                     ))}
                   </div>
                 ) : (
-                  <div className="border border-stone-200/80 dark:border-zinc-800 rounded-xl p-4 text-center text-xs text-zinc-400 dark:text-zinc-500">
+                  <div className="border border-zinc-200/80 dark:border-zinc-800 rounded-xl p-4 text-center text-xs text-zinc-400 dark:text-zinc-500">
                     Belum ada target tabungan
                   </div>
                 )}
@@ -1501,12 +1501,12 @@ export function AdminDashboardClient({
             </div>
 
             {/* Modal Footer with Action Buttons */}
-            <div className="p-4 bg-stone-50 dark:bg-zinc-800/60 border-t border-stone-100 dark:border-zinc-800 flex items-center justify-between gap-3">
+            <div className="p-4 bg-zinc-50 dark:bg-zinc-800/60 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => { setResetPassUser(selectedUser); setNewPassword(''); }}
-                  className="px-3 py-1.5 bg-stone-200 dark:bg-zinc-700 hover:bg-stone-300 text-zinc-800 dark:text-zinc-200 rounded-xl text-xs font-bold transition-all"
+                  className="px-3 py-1.5 bg-zinc-200 dark:bg-zinc-700 hover:bg-zinc-300 text-zinc-800 dark:text-zinc-200 rounded-xl text-xs font-bold transition-all"
                 >
                   Reset Password
                 </button>
@@ -1518,7 +1518,7 @@ export function AdminDashboardClient({
                     setEditUsername(selectedUser.username);
                     setEditRole(selectedUser.role);
                   }}
-                  className="px-3 py-1.5 bg-stone-200 dark:bg-zinc-700 hover:bg-stone-300 text-zinc-800 dark:text-zinc-200 rounded-xl text-xs font-bold transition-all"
+                  className="px-3 py-1.5 bg-zinc-200 dark:bg-zinc-700 hover:bg-zinc-300 text-zinc-800 dark:text-zinc-200 rounded-xl text-xs font-bold transition-all"
                 >
                   Edit Akun &amp; Role
                 </button>

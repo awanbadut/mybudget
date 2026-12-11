@@ -33,7 +33,7 @@ export class TabErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return (
-        <div className="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 shadow-xs text-center space-y-3.5 my-2 transition-colors">
+        <div className="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 shadow-sm text-center space-y-3.5 my-2 transition-colors">
           <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto border border-amber-200/60 dark:border-amber-800/40">
             <AlertCircle className="w-5 h-5" />
           </div>
@@ -48,7 +48,7 @@ export class TabErrorBoundary extends Component<Props, State> {
           <button
             type="button"
             onClick={this.handleReset}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 rounded-xl text-xs font-semibold shadow-xs transition-all active:scale-95 touch-manipulation"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-100 rounded-xl text-xs font-semibold shadow-sm transition-all active:scale-95 touch-manipulation"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Muat Ulang {this.props.tabName || 'Tab'}</span>

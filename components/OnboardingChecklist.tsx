@@ -78,7 +78,7 @@ export function OnboardingChecklist({
   return (
     <section
       aria-label="Panduan memulai"
-      className="rounded-2xl border border-stone-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-xs space-y-3"
+      className="rounded-2xl border border-zinc-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-sm space-y-3"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -106,7 +106,7 @@ export function OnboardingChecklist({
       </div>
 
       <div
-        className="h-1.5 rounded-full bg-stone-100 dark:bg-zinc-800 overflow-hidden"
+        className="h-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden"
         role="progressbar"
         aria-valuenow={percent}
         aria-valuemin={0}
@@ -132,8 +132,8 @@ export function OnboardingChecklist({
                   step.done
                     ? 'opacity-60'
                     : isNext
-                    ? 'bg-stone-50 dark:bg-zinc-800/70 border border-stone-200 dark:border-zinc-700'
-                    : 'hover:bg-stone-50 dark:hover:bg-zinc-800/50'
+                    ? 'bg-zinc-50 dark:bg-zinc-800/70 border border-zinc-200 dark:border-zinc-700'
+                    : 'hover:bg-zinc-50 dark:hover:bg-zinc-800/50'
                 )}
               >
                 {step.done ? (

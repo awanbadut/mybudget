@@ -148,14 +148,14 @@ export function OnboardingModal({
         type="button"
         onClick={() => setIsOpen(true)}
         title="Panduan Setup Anggaran"
-        className="inline-flex items-center gap-1.5 p-2 sm:px-3 sm:py-1.5 bg-stone-100 hover:bg-stone-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 rounded-xl text-xs font-semibold transition-all active:scale-95 touch-manipulation flex-shrink-0"
+        className="inline-flex items-center gap-1.5 p-2 sm:px-3 sm:py-1.5 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 rounded-xl text-xs font-semibold transition-all active:scale-95 touch-manipulation flex-shrink-0"
       >
         <Sparkles className="w-3.5 h-3.5 text-amber-500 fill-amber-500 flex-shrink-0" />
         <span className="hidden sm:inline">Panduan Setup</span>
       </button>
 
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-5 sm:p-7 w-full">
+        <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-5 sm:p-7 w-full">
           <DialogHeader>
             <div className="flex items-center justify-between pb-1">
               <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
@@ -171,7 +171,7 @@ export function OnboardingModal({
                         ? 'bg-zinc-900 dark:bg-white'
                         : step > i
                         ? 'bg-emerald-500'
-                        : 'bg-stone-200 dark:bg-zinc-800'
+                        : 'bg-zinc-200 dark:bg-zinc-800'
                     )}
                   />
                 ))}
@@ -198,7 +198,7 @@ export function OnboardingModal({
                   placeholder="Nama Anda"
                   value={name}
                   onChange={e => setName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900"
+                  className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900"
                 />
               </div>
 
@@ -211,7 +211,7 @@ export function OnboardingModal({
                     value={salary ? Number(salary.replace(/[^0-9]/g, '')).toLocaleString('id-ID') : ''}
                     onChange={e => setSalary(e.target.value.replace(/[^0-9]/g, ''))}
                     inputMode="numeric"
-                    className="w-full pl-9 pr-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl font-bold text-base sm:text-base text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 tabular-nums"
+                    className="w-full pl-9 pr-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl font-bold text-base sm:text-base text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 tabular-nums"
                   />
                 </div>
               </div>
@@ -224,7 +224,7 @@ export function OnboardingModal({
                   max="31"
                   value={salaryDate}
                   onChange={e => setSalaryDate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl font-bold text-base sm:text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 tabular-nums"
+                  className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl font-bold text-base sm:text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 tabular-nums"
                 />
                 <span className="text-[10px] text-zinc-400 dark:text-zinc-500">
                   Default 25: Jatah belanja harian dihitung dari tanggal 25 bulan ini ke tanggal 25 bulan depan.
@@ -257,7 +257,7 @@ export function OnboardingModal({
                     value={rentBudget ? Number(rentBudget.replace(/[^0-9]/g, '')).toLocaleString('id-ID') : ''}
                     onChange={e => setRentBudget(e.target.value.replace(/[^0-9]/g, ''))}
                     inputMode="numeric"
-                    className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl font-bold text-sm text-zinc-900 dark:text-white tabular-nums"
+                    className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl font-bold text-sm text-zinc-900 dark:text-white tabular-nums"
                   />
                 </div>
 
@@ -267,7 +267,7 @@ export function OnboardingModal({
                     value={foodBudget ? Number(foodBudget.replace(/[^0-9]/g, '')).toLocaleString('id-ID') : ''}
                     onChange={e => setFoodBudget(e.target.value.replace(/[^0-9]/g, ''))}
                     inputMode="numeric"
-                    className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl font-bold text-sm text-zinc-900 dark:text-white tabular-nums"
+                    className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl font-bold text-sm text-zinc-900 dark:text-white tabular-nums"
                   />
                 </div>
 
@@ -277,7 +277,7 @@ export function OnboardingModal({
                     value={entertainmentBudget ? Number(entertainmentBudget.replace(/[^0-9]/g, '')).toLocaleString('id-ID') : ''}
                     onChange={e => setEntertainmentBudget(e.target.value.replace(/[^0-9]/g, ''))}
                     inputMode="numeric"
-                    className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl font-bold text-sm text-zinc-900 dark:text-white tabular-nums"
+                    className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl font-bold text-sm text-zinc-900 dark:text-white tabular-nums"
                   />
                 </div>
 
@@ -287,7 +287,7 @@ export function OnboardingModal({
                     value={toiletriesBudget ? Number(toiletriesBudget.replace(/[^0-9]/g, '')).toLocaleString('id-ID') : ''}
                     onChange={e => setToiletriesBudget(e.target.value.replace(/[^0-9]/g, ''))}
                     inputMode="numeric"
-                    className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl font-bold text-sm text-zinc-900 dark:text-white tabular-nums"
+                    className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl font-bold text-sm text-zinc-900 dark:text-white tabular-nums"
                   />
                 </div>
 
@@ -297,7 +297,7 @@ export function OnboardingModal({
                     value={transportBudget ? Number(transportBudget.replace(/[^0-9]/g, '')).toLocaleString('id-ID') : ''}
                     onChange={e => setTransportBudget(e.target.value.replace(/[^0-9]/g, ''))}
                     inputMode="numeric"
-                    className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl font-bold text-sm text-zinc-900 dark:text-white tabular-nums"
+                    className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl font-bold text-sm text-zinc-900 dark:text-white tabular-nums"
                   />
                 </div>
               </div>
@@ -317,7 +317,7 @@ export function OnboardingModal({
                   placeholder="Contoh: Dana Darurat 3 Bulan / Beli Laptop"
                   value={goalName}
                   onChange={e => setGoalName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900"
+                  className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900"
                 />
               </div>
 
@@ -330,7 +330,7 @@ export function OnboardingModal({
                     value={goalTarget ? Number(goalTarget.replace(/[^0-9]/g, '')).toLocaleString('id-ID') : ''}
                     onChange={e => setGoalTarget(e.target.value.replace(/[^0-9]/g, ''))}
                     inputMode="numeric"
-                    className="w-full pl-9 pr-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl font-bold text-base sm:text-base text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 tabular-nums"
+                    className="w-full pl-9 pr-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl font-bold text-base sm:text-base text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 tabular-nums"
                   />
                 </div>
               </div>
@@ -349,7 +349,7 @@ export function OnboardingModal({
               <button
                 type="button"
                 onClick={() => setStep((step - 1) as 1 | 2)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-stone-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium text-xs hover:bg-stone-50 dark:hover:bg-zinc-800 touch-manipulation"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium text-xs hover:bg-zinc-50 dark:hover:bg-zinc-800 touch-manipulation"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Kembali</span>

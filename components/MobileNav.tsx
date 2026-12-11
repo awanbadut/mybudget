@@ -66,7 +66,7 @@ const APP_MENU_ITEMS = [
     label: 'Pengaturan',
     desc: 'Gaji, tanggal siklus & kategori pos',
     icon: Settings,
-    color: 'bg-stone-700 text-white',
+    color: 'bg-zinc-700 text-white',
   },
 ];
 
@@ -181,8 +181,8 @@ export function MobileNav({ userRole, isImpersonating }: MobileNavProps = {}) {
 
       {/* Bottom Sheet App Menu Launcher */}
       <Dialog open={menuOpen} onOpenChange={setMenuOpen}>
-        <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 p-0 overflow-hidden flex flex-col max-h-[85vh]">
-          <DialogHeader className="px-5 pt-4 pb-3 border-b border-stone-100 dark:border-zinc-800">
+        <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 p-0 overflow-hidden flex flex-col max-h-[85vh]">
+          <DialogHeader className="px-5 pt-4 pb-3 border-b border-zinc-100 dark:border-zinc-800">
             <DialogTitle className="font-bold text-base text-zinc-900 dark:text-white">
               Semua Menu Aplikasi
             </DialogTitle>
@@ -209,14 +209,14 @@ export function MobileNav({ userRole, isImpersonating }: MobileNavProps = {}) {
                     className={cn(
                       'flex items-center justify-between gap-3 p-3 rounded-2xl border transition-all active:scale-[0.99] touch-manipulation',
                       active
-                        ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white shadow-xs'
-                        : 'bg-stone-50/80 dark:bg-zinc-800/60 hover:bg-stone-100 dark:hover:bg-zinc-800 text-zinc-900 dark:text-white border-stone-200/70 dark:border-zinc-800'
+                        ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white shadow-sm'
+                        : 'bg-zinc-50/80 dark:bg-zinc-800/60 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-900 dark:text-white border-zinc-200/70 dark:border-zinc-800'
                     )}
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div
                         className={cn(
-                          'w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 shadow-2xs',
+                          'w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 shadow-sm',
                           active
                             ? 'bg-white/15 dark:bg-zinc-900/10 text-white dark:text-zinc-900'
                             : item.color

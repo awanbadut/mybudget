@@ -243,9 +243,9 @@ export function WalletHistoryModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-0 overflow-hidden max-h-[90vh] flex flex-col">
+      <DialogContent className="max-w-2xl bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-0 overflow-hidden max-h-[90vh] flex flex-col">
         {/* Top Header */}
-        <DialogHeader className="p-4 sm:p-5 border-b border-stone-100 dark:border-zinc-800 bg-stone-50/60 dark:bg-zinc-900/60">
+        <DialogHeader className="p-4 sm:p-5 border-b border-zinc-100 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/60">
           <div className="flex flex-wrap items-start justify-between gap-2.5 pr-6">
             <div className="flex items-center gap-3 min-w-0">
               <div
@@ -282,7 +282,7 @@ export function WalletHistoryModal({
                   'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-colors touch-manipulation',
                   showReconcile
                     ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white'
-                    : 'bg-white dark:bg-zinc-800 border-stone-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:bg-stone-100'
+                    : 'bg-white dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100'
                 )}
                 title="Sesuaikan saldo aplikasi dengan uang nyata di dompet/ATM"
               >
@@ -297,7 +297,7 @@ export function WalletHistoryModal({
                     onOpenChange(false);
                     onEditAccount(account);
                   }}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:bg-stone-100 dark:hover:bg-zinc-700 transition-colors flex-shrink-0"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors flex-shrink-0"
                 >
                   <Pencil className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Edit</span>
@@ -334,7 +334,7 @@ export function WalletHistoryModal({
                     onChange={e => setActualBalanceInput(e.target.value.replace(/[^0-9]/g, ''))}
                     inputMode="numeric"
                     placeholder="Ketik saldo nyata..."
-                    className="w-full pl-9 pr-3 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-700 font-bold text-sm text-zinc-900 dark:text-white tabular-nums focus:outline-none"
+                    className="w-full pl-9 pr-3 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 font-bold text-sm text-zinc-900 dark:text-white tabular-nums focus:outline-none"
                   />
                 </div>
 
@@ -393,7 +393,7 @@ export function WalletHistoryModal({
 
           {/* 4 Summary Strip */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3">
-            <div className="bg-white dark:bg-zinc-800/90 rounded-xl p-2.5 border border-stone-200/70 dark:border-zinc-700/70">
+            <div className="bg-white dark:bg-zinc-800/90 rounded-xl p-2.5 border border-zinc-200/70 dark:border-zinc-700/70">
               <span className="text-[10px] font-medium text-zinc-400 dark:text-zinc-500 block">
                 Saldo Awal
               </span>
@@ -402,7 +402,7 @@ export function WalletHistoryModal({
               </span>
             </div>
 
-            <div className="bg-white dark:bg-zinc-800/90 rounded-xl p-2.5 border border-stone-200/70 dark:border-zinc-700/70">
+            <div className="bg-white dark:bg-zinc-800/90 rounded-xl p-2.5 border border-zinc-200/70 dark:border-zinc-700/70">
               <span className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400 block">
                 Total Masuk (+)
               </span>
@@ -411,7 +411,7 @@ export function WalletHistoryModal({
               </span>
             </div>
 
-            <div className="bg-white dark:bg-zinc-800/90 rounded-xl p-2.5 border border-stone-200/70 dark:border-zinc-700/70">
+            <div className="bg-white dark:bg-zinc-800/90 rounded-xl p-2.5 border border-zinc-200/70 dark:border-zinc-700/70">
               <span className="text-[10px] font-medium text-rose-600 dark:text-rose-400 block">
                 Total Berkurang (-)
               </span>
@@ -432,7 +432,7 @@ export function WalletHistoryModal({
         </DialogHeader>
 
         {/* Filter Bar (Bottom Sheet Mobile-First, No Native Select) */}
-        <div className="p-3.5 sm:px-5 border-b border-stone-100 dark:border-zinc-800 bg-white dark:bg-zinc-900">
+        <div className="p-3.5 sm:px-5 border-b border-zinc-100 dark:border-zinc-800 bg-white dark:bg-zinc-900">
           <FilterBottomSheet
             searchQuery={searchQuery}
             onSearchChange={q => {
@@ -467,7 +467,7 @@ export function WalletHistoryModal({
         </div>
 
         {/* Scrollable Mutation List (Paginated per 10 items by default) */}
-        <div className="flex-1 overflow-y-auto divide-y divide-stone-100 dark:divide-zinc-800/80 p-2 sm:p-3">
+        <div className="flex-1 overflow-y-auto divide-y divide-zinc-100 dark:divide-zinc-800/80 p-2 sm:p-3">
           {filteredLedger.length === 0 ? (
             <div className="py-12 text-center space-y-2">
               <Filter className="w-7 h-7 text-zinc-300 dark:text-zinc-600 mx-auto" />
@@ -494,7 +494,7 @@ export function WalletHistoryModal({
               return (
                 <div
                   key={item.id}
-                  className="p-3 sm:px-3.5 rounded-xl hover:bg-stone-50/80 dark:hover:bg-zinc-800/50 transition-colors flex items-center justify-between gap-3"
+                  className="p-3 sm:px-3.5 rounded-xl hover:bg-zinc-50/80 dark:hover:bg-zinc-800/50 transition-colors flex items-center justify-between gap-3"
                 >
                   <div className="flex items-start gap-2.5 min-w-0 flex-1">
                     <div
@@ -532,7 +532,7 @@ export function WalletHistoryModal({
                             'font-medium px-1.5 py-0.5 rounded text-[10px]',
                             isTransfer
                               ? 'bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300'
-                              : 'bg-stone-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300'
+                              : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300'
                           )}
                         >
                           {item.subtitle}
@@ -547,7 +547,7 @@ export function WalletHistoryModal({
                       </div>
 
                       {/* Running Balance Step ("history saldo2 kurangnya") */}
-                      <div className="mt-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-stone-100/80 dark:bg-zinc-800/80 text-[10.5px] tabular-nums text-zinc-500 dark:text-zinc-400">
+                      <div className="mt-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-zinc-100/80 dark:bg-zinc-800/80 text-[10.5px] tabular-nums text-zinc-500 dark:text-zinc-400">
                         <span>Saldo: {formatCurrency(item.balanceBefore)}</span>
                         <ArrowRight className="w-3 h-3 text-zinc-400" />
                         <strong

@@ -1,22 +1,22 @@
 import { formatCurrency } from '@/lib/currency';
 import {
-  House, ForkKnife, CreditCard, MusicNotes, Bag, Car,
-  ShoppingCart, FileText, Heart, DotsThree, ChartPie,
-} from '@phosphor-icons/react/dist/ssr';
+  Home, UtensilsCrossed, CreditCard, Music, ShoppingBag, Car,
+  ShoppingCart, FileText, Heart, MoreHorizontal, PieChart,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 
 const ICON_MAP: Record<string, React.ElementType> = {
-  Home: House,
-  UtensilsCrossed: ForkKnife,
+  Home,
+  UtensilsCrossed,
   CreditCard,
-  Music: MusicNotes,
-  ShoppingBag: Bag,
+  Music,
+  ShoppingBag,
   Car,
   ShoppingCart,
   FileText,
   Heart,
-  MoreHorizontal: DotsThree,
+  MoreHorizontal,
 };
 
 interface BudgetItem {
@@ -42,7 +42,7 @@ export function BudgetProgress({ budgets }: BudgetProgressProps) {
     return (
       <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-10 text-center space-y-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-colors">
         <div className="w-11 h-11 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-400 dark:text-zinc-500 flex items-center justify-center mx-auto">
-          <ChartPie size={20} weight="regular" />
+          <PieChart className="w-5 h-5" />
         </div>
         <div>
           <p className="font-semibold text-[14px] text-zinc-900 dark:text-white">Belum ada anggaran</p>
@@ -65,23 +65,22 @@ export function BudgetProgress({ budgets }: BudgetProgressProps) {
       {budgets.map((budget, index) => {
         const pct = Math.min(budget.percentage, 100);
         const iconName = budget.category?.icon || 'MoreHorizontal';
-        const Icon = ICON_MAP[iconName] || DotsThree;
+        const Icon = ICON_MAP[iconName] || MoreHorizontal;
 
         // Fixed threshold: 100% = success, >100% = over, 75-99% = warning, <75% = safe
         const isExact   = budget.percentage === 100;
         const isOver    = budget.percentage > 100;
         const isWarning = budget.percentage >= 75 && budget.percentage < 100;
 
-        // Solid colors — no pastel opacity variants
-        const barColor    = isOver ? 'bg-red-600' : isExact ? 'bg-green-600' : isWarning ? 'bg-amber-500' : 'bg-green-600';
+        const barColor    = isOver ? 'bg-rose-500' : isExact ? 'bg-emerald-500' : isWarning ? 'bg-amber-500' : 'bg-emerald-500';
         const statusText  = isOver ? `Melebihi ${budget.percentage - 100}%` : isExact ? 'Tepat target' : `${budget.percentage}% terpakai`;
         const statusColor = isOver
-          ? 'text-red-600 dark:text-red-500'
+          ? 'text-rose-600 dark:text-rose-400'
           : isExact
-          ? 'text-green-600 dark:text-green-500'
+          ? 'text-emerald-600 dark:text-emerald-400'
           : isWarning
-          ? 'text-amber-600 dark:text-amber-500'
-          : 'text-green-600 dark:text-green-500';
+          ? 'text-amber-600 dark:text-amber-400'
+          : 'text-emerald-600 dark:text-emerald-400';
 
         const isLast = index === budgets.length - 1;
 
@@ -89,15 +88,15 @@ export function BudgetProgress({ budgets }: BudgetProgressProps) {
           <div
             key={budget.id}
             className={cn(
-              'px-4 sm:px-5 py-4 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors',
+              'px-4 sm:px-5 py-4 hover:bg-zinc-50 dark:hover:bg-zinc-800/60 transition-colors',
               !isLast && 'border-b border-zinc-100 dark:border-zinc-800'
             )}
           >
             {/* Row 1: icon + name + amounts */}
             <div className="flex justify-between items-center gap-3 mb-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-8 h-8 rounded-[10px] bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 flex items-center justify-center flex-shrink-0">
-                  <Icon size={14} weight="regular" />
+                <div className="w-8 h-8 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 flex items-center justify-center flex-shrink-0">
+                  <Icon className="w-4 h-4" strokeWidth={2} />
                 </div>
                 <span className="font-semibold text-[13.5px] text-zinc-900 dark:text-white truncate">
                   {budget.category?.name || 'Kategori'}
@@ -128,7 +127,7 @@ export function BudgetProgress({ budgets }: BudgetProgressProps) {
               </span>
               <span className={cn(
                 'text-[11px] tabular-nums',
-                budget.remaining >= 0 ? 'text-zinc-400 dark:text-zinc-500' : 'text-red-600 dark:text-red-500 font-semibold'
+                budget.remaining >= 0 ? 'text-zinc-400 dark:text-zinc-500' : 'text-rose-600 dark:text-rose-400 font-semibold'
               )}>
                 {budget.remaining >= 0
                   ? `Sisa ${formatCurrency(budget.remaining)}`

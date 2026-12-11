@@ -40,7 +40,7 @@ export function BroadcastBanner({ message, messages }: BroadcastBannerProps) {
     >
       <div className="flex items-center h-full px-3 sm:px-4 gap-2.5 max-w-full overflow-hidden">
         {/* Fixed Left Badge */}
-        <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-black/25 backdrop-blur-xs text-[11px] font-bold text-indigo-100 flex-shrink-0 z-20 border border-white/10 shadow-xs">
+        <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-black/25 backdrop-blur-xs text-[11px] font-bold text-indigo-100 flex-shrink-0 z-20 border border-white/10 shadow-sm">
           <Megaphone className="w-3.5 h-3.5 text-amber-300 animate-pulse flex-shrink-0" />
           <span className="tracking-wide uppercase text-[10px] font-mono">
             {activeList.length > 1 ? `PENGUMUMAN (${activeList.length})` : 'PENGUMUMAN'}

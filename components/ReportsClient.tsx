@@ -435,7 +435,7 @@ export function ReportsClient({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
         <div>
-          <h1 className="font-bold text-2xl sm:text-3xl text-zinc-900 dark:text-white tracking-tight">
+          <h1 className="font-extrabold text-xl sm:text-2xl text-zinc-900 dark:text-white tracking-tight leading-tight">
             Laporan &amp; Riwayat Siklus
           </h1>
           <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
@@ -448,7 +448,7 @@ export function ReportsClient({
           <button
             type="button"
             onClick={handleExportCSV}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-stone-100 hover:bg-stone-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 rounded-xl text-xs font-semibold shadow-xs transition-all active:scale-95 touch-manipulation"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 rounded-xl text-xs font-semibold shadow-sm transition-all active:scale-95 touch-manipulation"
             title="Unduh laporan ke berkas CSV / Excel"
           >
             <Download className="w-3.5 h-3.5" />
@@ -468,17 +468,17 @@ export function ReportsClient({
       </div>
 
       {/* Mode Switcher + Filter Kategori & Bank/Tunai */}
-      <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200/80 dark:border-zinc-800 p-3.5 sm:p-4 space-y-3 no-print">
+      <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 p-3.5 sm:p-4 space-y-3 no-print">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           {/* Mode Toggle: Per Siklus (25-24) vs Rentang Hari */}
-          <div className="flex gap-1.5 p-1 bg-stone-100 dark:bg-zinc-800 rounded-xl w-full sm:w-fit">
+          <div className="flex gap-1.5 p-1 bg-zinc-100 dark:bg-zinc-800 rounded-xl w-full sm:w-fit">
             <button
               type="button"
               onClick={() => setViewMode('cycle')}
               className={cn(
                 'flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all touch-manipulation',
                 viewMode === 'cycle'
-                  ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-xs'
+                  ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-sm'
                   : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
               )}
             >
@@ -491,7 +491,7 @@ export function ReportsClient({
               className={cn(
                 'flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all touch-manipulation',
                 viewMode === 'days'
-                  ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-xs'
+                  ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-sm'
                   : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
               )}
             >
@@ -526,7 +526,7 @@ export function ReportsClient({
                   'px-3.5 py-1.5 rounded-xl font-medium whitespace-nowrap transition-all border touch-manipulation',
                   filterDays === f.days
                     ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white shadow-sm'
-                    : 'bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white border-stone-200/80 dark:border-zinc-800'
+                    : 'bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white border-zinc-200/80 dark:border-zinc-800'
                 )}
               >
                 {f.label}
@@ -548,8 +548,8 @@ export function ReportsClient({
           />
 
           {/* Tabel Perbandingan 6 Siklus Terakhir */}
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200/80 dark:border-zinc-800 overflow-hidden shadow-xs">
-            <div className="p-4 sm:px-5 border-b border-stone-100 dark:border-zinc-800 flex items-center justify-between">
+          <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 overflow-hidden shadow-sm">
+            <div className="p-4 sm:px-5 border-b border-zinc-100 dark:border-zinc-800 flex items-center justify-between">
               <div>
                 <h3 className="font-bold text-sm text-zinc-900 dark:text-white">
                   Tabel Riwayat Siklus Bulanan ({isStudentMode ? '1 s/d Akhir Bulan' : `Tgl ${salaryDate} ke ${salaryDate - 1 || 30}`})
@@ -561,7 +561,7 @@ export function ReportsClient({
             </div>
 
             {/* Mobile Card List (No Horizontal Table Scroll on Phone) */}
-            <div className="sm:hidden divide-y divide-stone-100 dark:divide-zinc-800">
+            <div className="sm:hidden divide-y divide-zinc-100 dark:divide-zinc-800">
               {cycleHistoryComparison.map(cyc => {
                 const isSelected = cyc.offset === selectedCycleOffset;
                 return (
@@ -573,7 +573,7 @@ export function ReportsClient({
                       'w-full text-left p-3.5 transition-colors touch-manipulation space-y-2',
                       isSelected
                         ? 'bg-amber-50/70 dark:bg-amber-950/25'
-                        : 'hover:bg-stone-50/70 dark:hover:bg-zinc-800/40'
+                        : 'hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40'
                     )}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -587,7 +587,7 @@ export function ReportsClient({
                           </span>
                         )}
                         {cyc.offset === -1 && (
-                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-stone-200 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-300 flex-shrink-0">
+                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-300 flex-shrink-0">
                             Kemarin
                           </span>
                         )}
@@ -597,7 +597,7 @@ export function ReportsClient({
                           'text-[10px] font-semibold px-2 py-0.5 rounded-lg flex-shrink-0',
                           isSelected
                             ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900'
-                            : 'bg-stone-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300'
+                            : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300'
                         )}
                       >
                         {isSelected ? 'Aktif Dilihat' : 'Pilih'}
@@ -605,19 +605,19 @@ export function ReportsClient({
                     </div>
 
                     <div className="grid grid-cols-3 gap-2 pt-0.5 text-[11px]">
-                      <div className="bg-stone-50 dark:bg-zinc-800/60 rounded-lg p-2">
+                      <div className="bg-zinc-50 dark:bg-zinc-800/60 rounded-lg p-2">
                         <p className="text-[9px] text-zinc-400">Pemasukan</p>
                         <p className="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums truncate">
                           +{formatCurrency(cyc.income)}
                         </p>
                       </div>
-                      <div className="bg-stone-50 dark:bg-zinc-800/60 rounded-lg p-2">
+                      <div className="bg-zinc-50 dark:bg-zinc-800/60 rounded-lg p-2">
                         <p className="text-[9px] text-zinc-400">Pengeluaran</p>
                         <p className="font-bold text-rose-600 dark:text-rose-400 tabular-nums truncate">
                           -{formatCurrency(cyc.expense)}
                         </p>
                       </div>
-                      <div className="bg-stone-50 dark:bg-zinc-800/60 rounded-lg p-2">
+                      <div className="bg-zinc-50 dark:bg-zinc-800/60 rounded-lg p-2">
                         <p className="text-[9px] text-zinc-400">Sisa Uang</p>
                         <p
                           className={cn(
@@ -641,7 +641,7 @@ export function ReportsClient({
             <div className="hidden sm:block overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-stone-50 dark:bg-zinc-800/60 text-zinc-500 dark:text-zinc-400 border-b border-stone-100 dark:border-zinc-800">
+                  <tr className="bg-zinc-50 dark:bg-zinc-800/60 text-zinc-500 dark:text-zinc-400 border-b border-zinc-100 dark:border-zinc-800">
                     <th className="py-3 px-4 font-semibold">Siklus Rentang Tanggal</th>
                     <th className="py-3 px-4 font-semibold text-right">Pemasukan</th>
                     <th className="py-3 px-4 font-semibold text-right">Pengeluaran</th>
@@ -650,7 +650,7 @@ export function ReportsClient({
                     <th className="py-3 px-4 font-semibold text-center">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-stone-100 dark:divide-zinc-800">
+                <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
                   {cycleHistoryComparison.map(cyc => {
                     const isSelected = cyc.offset === selectedCycleOffset;
                     return (
@@ -661,7 +661,7 @@ export function ReportsClient({
                           'cursor-pointer transition-colors',
                           isSelected
                             ? 'bg-amber-50/70 dark:bg-amber-950/25 font-semibold'
-                            : 'hover:bg-stone-50/70 dark:hover:bg-zinc-800/40'
+                            : 'hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40'
                         )}
                       >
                         <td className="py-3 px-4 text-zinc-900 dark:text-white whitespace-nowrap">
@@ -673,7 +673,7 @@ export function ReportsClient({
                               </span>
                             )}
                             {cyc.offset === -1 && (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-stone-200 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-300">
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-300">
                                 Bulan Kemarin
                               </span>
                             )}
@@ -718,7 +718,7 @@ export function ReportsClient({
                               'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors',
                               isSelected
                                 ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900'
-                                : 'bg-stone-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-stone-200'
+                                : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200'
                             )}
                           >
                             {isSelected ? 'Sedang Dilihat' : 'Lihat Detail'}
@@ -759,7 +759,7 @@ export function ReportsClient({
       {/* Summary 4-grid (for Days mode or quick overview) */}
       {viewMode === 'days' && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] border border-stone-200/80 dark:border-zinc-800 transition-colors">
+          <div className="bg-white dark:bg-zinc-900 rounded-2xl p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] border border-zinc-200/80 dark:border-zinc-800 transition-colors">
             <div className="flex items-center justify-between mb-1.5">
               <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Pemasukan</span>
               <div className="w-6 h-6 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
@@ -771,7 +771,7 @@ export function ReportsClient({
             </p>
           </div>
 
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] border border-stone-200/80 dark:border-zinc-800 transition-colors">
+          <div className="bg-white dark:bg-zinc-900 rounded-2xl p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] border border-zinc-200/80 dark:border-zinc-800 transition-colors">
             <div className="flex items-center justify-between mb-1.5">
               <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Pengeluaran</span>
               <div className="w-6 h-6 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center">
@@ -783,7 +783,7 @@ export function ReportsClient({
             </p>
           </div>
 
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] border border-stone-200/80 dark:border-zinc-800 transition-colors">
+          <div className="bg-white dark:bg-zinc-900 rounded-2xl p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] border border-zinc-200/80 dark:border-zinc-800 transition-colors">
             <div className="flex items-center justify-between mb-1.5">
               <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Sisa Uang (Surplus)</span>
               <div className="w-6 h-6 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
@@ -801,7 +801,7 @@ export function ReportsClient({
             </p>
           </div>
 
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] border border-stone-200/80 dark:border-zinc-800 transition-colors">
+          <div className="bg-white dark:bg-zinc-900 rounded-2xl p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] border border-zinc-200/80 dark:border-zinc-800 transition-colors">
             <div className="flex items-center justify-between mb-1.5">
               <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Saving Rate</span>
               <div className="w-6 h-6 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center">
@@ -824,7 +824,7 @@ export function ReportsClient({
 
       {/* Cashflow Chart */}
       {chartData.length > 0 && (
-        <div className="bg-white dark:bg-zinc-900 rounded-2xl p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.02)] border border-stone-200/80 dark:border-zinc-800 space-y-4 transition-colors">
+        <div className="bg-white dark:bg-zinc-900 rounded-2xl p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.02)] border border-zinc-200/80 dark:border-zinc-800 space-y-4 transition-colors">
           <h3 className="font-semibold text-sm text-zinc-900 dark:text-white">
             {viewMode === 'cycle'
               ? 'Grafik Perbandingan Antar Siklus (Pemasukan vs Pengeluaran)'
@@ -862,7 +862,7 @@ export function ReportsClient({
 
       {/* Expense by category chart */}
       {expenseByCategory.length > 0 && (
-        <div className="bg-white dark:bg-zinc-900 rounded-2xl p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.02)] border border-stone-200/80 dark:border-zinc-800 space-y-4 transition-colors">
+        <div className="bg-white dark:bg-zinc-900 rounded-2xl p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.02)] border border-zinc-200/80 dark:border-zinc-800 space-y-4 transition-colors">
           <h3 className="font-semibold text-sm text-zinc-900 dark:text-white">
             Pengeluaran per Pos Belanja {viewMode === 'cycle' && activeCycle ? `(${activeCycle.label})` : ''}
           </h3>
@@ -904,7 +904,7 @@ export function ReportsClient({
 
       {/* Category Trends across Cycles */}
       {categoryTrends.length > 0 && (
-        <div className="bg-white dark:bg-zinc-900 rounded-2xl p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.02)] border border-stone-200/80 dark:border-zinc-800 space-y-3.5 transition-colors">
+        <div className="bg-white dark:bg-zinc-900 rounded-2xl p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.02)] border border-zinc-200/80 dark:border-zinc-800 space-y-3.5 transition-colors">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="font-semibold text-sm text-zinc-900 dark:text-white leading-none">
@@ -921,7 +921,7 @@ export function ReportsClient({
             </span>
           </div>
 
-          <div className="divide-y divide-stone-100 dark:divide-zinc-800">
+          <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
             {categoryTrends
               .slice((trendPage - 1) * trendPageSize, trendPage * trendPageSize)
               .map(cat => {
@@ -947,7 +947,7 @@ export function ReportsClient({
                           ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400'
                           : isDown
                           ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400'
-                          : 'bg-stone-100 dark:bg-zinc-800 text-zinc-500'
+                          : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500'
                       )}
                     >
                       {isUp && <TrendingUp className="w-3 h-3" />}
@@ -972,7 +972,7 @@ export function ReportsClient({
             onPageSizeChange={setTrendPageSize}
             pageSizeOptions={[10, 20, 50]}
             itemLabel="kategori"
-            className="rounded-xl border border-stone-100 dark:border-zinc-800"
+            className="rounded-xl border border-zinc-100 dark:border-zinc-800"
           />
         </div>
       )}

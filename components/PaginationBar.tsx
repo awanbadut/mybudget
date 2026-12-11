@@ -47,7 +47,7 @@ export function PaginationBar({
   return (
     <div
       className={cn(
-        'flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-3.5 py-3 bg-stone-50/80 dark:bg-zinc-900/80 border-t border-stone-100 dark:border-zinc-800 text-xs transition-colors',
+        'flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-3.5 py-3 bg-zinc-50/80 dark:bg-zinc-900/80 border-t border-zinc-100 dark:border-zinc-800 text-xs transition-colors',
         className
       )}
     >
@@ -59,7 +59,7 @@ export function PaginationBar({
         </span>
 
         {onPageSizeChange && (
-          <div className="inline-flex items-center gap-1 bg-stone-200/70 dark:bg-zinc-800 p-0.5 rounded-lg">
+          <div className="inline-flex items-center gap-1 bg-zinc-200/70 dark:bg-zinc-800 p-0.5 rounded-lg">
             {pageSizeOptions.map(size => {
               const active = pageSize === size;
               return (
@@ -73,7 +73,7 @@ export function PaginationBar({
                   className={cn(
                     'px-2 py-0.5 rounded-md text-[10px] font-bold tabular-nums transition-all touch-manipulation',
                     active
-                      ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-2xs'
+                      ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-sm'
                       : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
                   )}
                   title={`Tampilkan ${size} baris per halaman`}
@@ -93,7 +93,7 @@ export function PaginationBar({
             type="button"
             disabled={safePage <= 1}
             onClick={() => onPageChange(safePage - 1)}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-white dark:bg-zinc-800 border border-stone-200/80 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 disabled:opacity-35 active:scale-95 transition-all touch-manipulation"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-white dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 disabled:opacity-35 active:scale-95 transition-all touch-manipulation"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
             <span>Sebelumnya</span>
@@ -107,7 +107,7 @@ export function PaginationBar({
             type="button"
             disabled={safePage >= totalPages}
             onClick={() => onPageChange(safePage + 1)}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-white dark:bg-zinc-800 border border-stone-200/80 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 disabled:opacity-35 active:scale-95 transition-all touch-manipulation"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-white dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 disabled:opacity-35 active:scale-95 transition-all touch-manipulation"
           >
             <span>Berikutnya</span>
             <ChevronRight className="w-3.5 h-3.5" />

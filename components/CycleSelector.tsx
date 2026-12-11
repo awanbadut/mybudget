@@ -77,10 +77,10 @@ export function CycleSelector({
     <>
       <div
         className={cn(
-          'flex items-center justify-between gap-1.5 p-1.5 rounded-2xl border transition-all shadow-xs',
+          'flex items-center justify-between gap-1 p-1 sm:p-1.5 rounded-2xl border transition-all shadow-sm',
           isHistorical
             ? 'bg-amber-50/90 dark:bg-amber-950/30 border-amber-300/90 dark:border-amber-800/80'
-            : 'bg-white dark:bg-zinc-900 border-stone-200/80 dark:border-zinc-800'
+            : 'bg-white dark:bg-zinc-900 border-zinc-200/80 dark:border-zinc-800'
         )}
       >
         {/* Previous Cycle Button */}
@@ -89,7 +89,7 @@ export function CycleSelector({
           disabled={!canGoPrev || isPending}
           onClick={() => navigateToOffset(currentOffset - 1)}
           aria-label="Siklus sebelumnya"
-          className="w-9 h-9 rounded-xl flex items-center justify-center bg-stone-100 hover:bg-stone-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 disabled:opacity-35 transition-all active:scale-95 flex-shrink-0 touch-manipulation"
+          className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 disabled:opacity-35 transition-all active:scale-95 flex-shrink-0 touch-manipulation"
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
@@ -99,29 +99,26 @@ export function CycleSelector({
           type="button"
           onClick={() => setSheetOpen(true)}
           disabled={isPending}
-          className="flex-1 min-w-0 flex items-center justify-center gap-2 py-1.5 px-2.5 rounded-xl hover:bg-stone-100/80 dark:hover:bg-zinc-800/70 transition-all active:scale-[0.99] touch-manipulation"
+          className="flex-1 min-w-0 flex items-center justify-center gap-1.5 sm:gap-2 py-1 px-2 rounded-xl hover:bg-zinc-100/80 dark:hover:bg-zinc-800/70 transition-all active:scale-[0.99] touch-manipulation"
         >
           <span
             className={cn(
-              'w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0',
+              'w-5 h-5 sm:w-6 sm:h-6 rounded-lg flex items-center justify-center flex-shrink-0',
               isHistorical
                 ? 'bg-amber-500 text-white'
                 : 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900'
             )}
           >
-            {isHistorical ? <History className="w-3.5 h-3.5" /> : <Calendar className="w-3.5 h-3.5" />}
+            {isHistorical ? <History className="w-3 h-3 sm:w-3.5 sm:h-3.5" /> : <Calendar className="w-3 h-3 sm:w-3.5 sm:h-3.5" />}
           </span>
 
-          <div className="min-w-0 text-left sm:text-center flex flex-col sm:flex-row sm:items-center sm:gap-2">
-            <div className="flex items-center gap-1.5">
-              <span className="font-bold text-xs sm:text-[13px] text-zinc-900 dark:text-white truncate">
-                {activeCycle?.label}
-              </span>
-              <ChevronDown className="w-3.5 h-3.5 text-zinc-400 flex-shrink-0" />
-            </div>
+          <div className="min-w-0 flex items-center gap-1.5 sm:gap-2">
+            <span className="font-bold text-xs sm:text-[13px] text-zinc-900 dark:text-white truncate">
+              {activeCycle?.label}
+            </span>
             <span
               className={cn(
-                'text-[10px] font-semibold px-1.5 py-0.2 rounded-md w-fit leading-tight',
+                'hidden sm:inline-flex text-[10px] font-semibold px-1.5 py-0.5 rounded-md leading-tight flex-shrink-0',
                 isHistorical
                   ? 'bg-amber-200/80 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200'
                   : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
@@ -129,6 +126,7 @@ export function CycleSelector({
             >
               {isPending ? 'Memuat...' : getRelativeName(currentOffset)}
             </span>
+            <ChevronDown className="w-3.5 h-3.5 text-zinc-400 flex-shrink-0" />
           </div>
         </button>
 
@@ -139,7 +137,7 @@ export function CycleSelector({
               type="button"
               disabled={isPending}
               onClick={() => navigateToOffset(0)}
-              className="h-9 px-2.5 rounded-xl inline-flex items-center gap-1 text-[11px] font-bold bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 shadow-xs active:scale-95 transition-all touch-manipulation"
+              className="h-8 sm:h-9 px-2.5 rounded-xl inline-flex items-center gap-1 text-[11px] font-bold bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 shadow-sm active:scale-95 transition-all touch-manipulation"
               title="Kembali ke siklus saat ini"
             >
               <RotateCcw className="w-3 h-3" />
@@ -152,7 +150,7 @@ export function CycleSelector({
             disabled={!canGoNext || isPending}
             onClick={() => navigateToOffset(currentOffset + 1)}
             aria-label="Siklus berikutnya"
-            className="w-9 h-9 rounded-xl flex items-center justify-center bg-stone-100 hover:bg-stone-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 disabled:opacity-35 transition-all active:scale-95 flex-shrink-0 touch-manipulation"
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 disabled:opacity-35 transition-all active:scale-95 flex-shrink-0 touch-manipulation"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -161,8 +159,8 @@ export function CycleSelector({
 
       {/* Bottom Sheet Cycle Picker */}
       <Dialog open={sheetOpen} onOpenChange={setSheetOpen}>
-        <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 p-0 overflow-hidden flex flex-col max-h-[82vh]">
-          <DialogHeader className="px-5 pt-4 pb-3 border-b border-stone-100 dark:border-zinc-800">
+        <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 p-0 overflow-hidden flex flex-col max-h-[82vh]">
+          <DialogHeader className="px-5 pt-4 pb-3 border-b border-zinc-100 dark:border-zinc-800">
             <DialogTitle className="font-bold text-base text-zinc-900 dark:text-white">
               Pilih Siklus Keuangan
             </DialogTitle>
@@ -186,7 +184,7 @@ export function CycleSelector({
                     'w-full flex items-center justify-between gap-3 p-3.5 rounded-2xl text-left transition-all active:scale-[0.99] touch-manipulation border',
                     isSelected
                       ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white shadow-sm'
-                      : 'bg-stone-50/70 dark:bg-zinc-800/50 hover:bg-stone-100 dark:hover:bg-zinc-800 text-zinc-900 dark:text-white border-stone-200/60 dark:border-zinc-800'
+                      : 'bg-zinc-50/70 dark:bg-zinc-800/50 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-900 dark:text-white border-zinc-200/60 dark:border-zinc-800'
                   )}
                 >
                   <div className="flex items-center gap-3 min-w-0">
@@ -197,7 +195,7 @@ export function CycleSelector({
                           ? 'bg-white/15 dark:bg-zinc-900/10 text-white dark:text-zinc-900'
                           : isCurrent
                           ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400'
-                          : 'bg-stone-200/70 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-300'
+                          : 'bg-zinc-200/70 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-300'
                       )}
                     >
                       {isCurrent ? <Calendar className="w-4 h-4" /> : <History className="w-4 h-4" />}

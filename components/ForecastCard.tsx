@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { formatCurrency } from '@/lib/currency';
 import { useBalanceVisibility } from '@/context/BalanceVisibilityContext';
-import { Wallet, TrendUp, Warning, CheckCircle, Lightning } from '@phosphor-icons/react';
+import { Wallet, AlertTriangle, Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface ForecastCardProps {
@@ -40,25 +40,23 @@ export function ForecastCard({
 
     let status: 'surplus' | 'warning' | 'deficit' = 'surplus';
     let statusLabel = 'Aman';
-    // Solid badge colors
-    let statusBadgeClass = 'bg-green-600 text-white';
+    let statusBadgeClass = 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300';
 
     const baseline = effectiveIncome > 0 ? effectiveIncome : Math.max(balance + totalExpense, 1);
 
     if (projectedEndingBalance < 0 || balance <= 0) {
       status = 'deficit';
       statusLabel = 'Berisiko';
-      statusBadgeClass = 'bg-red-600 text-white';
+      statusBadgeClass = 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300';
     } else if (projectedEndingBalance < 0.1 * baseline) {
       status = 'warning';
       statusLabel = 'Waspada';
-      statusBadgeClass = 'bg-amber-500 text-white';
+      statusBadgeClass = 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300';
     }
 
-    // Advisory box colors — solid
-    let advisoryClass = 'bg-zinc-50 dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400';
-    if (status === 'deficit') advisoryClass = 'bg-red-50 dark:bg-red-950 border-red-200 dark:border-red-800 text-red-800 dark:text-red-200';
-    if (status === 'warning') advisoryClass = 'bg-amber-50 dark:bg-amber-950 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200';
+    let advisoryClass = 'bg-zinc-50 dark:bg-zinc-800/70 border-zinc-200/80 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300';
+    if (status === 'deficit') advisoryClass = 'bg-rose-50/70 dark:bg-rose-950/40 border-rose-200/80 dark:border-rose-800/70 text-rose-800 dark:text-rose-200';
+    if (status === 'warning') advisoryClass = 'bg-amber-50/70 dark:bg-amber-950/40 border-amber-200/80 dark:border-amber-800/70 text-amber-800 dark:text-amber-200';
 
     return {
       dailyBurnRate,
@@ -77,9 +75,8 @@ export function ForecastCard({
       {/* Header */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          {/* Solid icon bg */}
-          <div className="w-8 h-8 rounded-[10px] bg-blue-600 text-white flex items-center justify-center flex-shrink-0">
-            <Wallet size={15} weight="fill" />
+          <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center flex-shrink-0">
+            <Wallet className="w-4 h-4" strokeWidth={2} />
           </div>
           <div>
             <h3 className="font-semibold text-[13.5px] sm:text-[14.5px] text-zinc-900 dark:text-white leading-none">
@@ -108,23 +105,23 @@ export function ForecastCard({
           label="Batas aman/hari"
           value={formatMasked(calculation.safeDailyCeiling)}
           sub={`${daysRemaining} hari lagi`}
-          valueClass="text-green-600 dark:text-green-500"
+          valueClass="text-emerald-600 dark:text-emerald-400"
         />
         <Metric
           label={isStudentMode ? 'Est. saldo akhir' : 'Est. saldo gajian'}
           value={formatMasked(calculation.projectedEndingBalance)}
           sub={isStudentMode ? 'Akhir bulan ini' : `Tgl ${salaryDate} mendatang`}
-          valueClass={calculation.projectedEndingBalance >= 0 ? 'text-zinc-900 dark:text-white' : 'text-red-600 dark:text-red-500'}
+          valueClass={calculation.projectedEndingBalance >= 0 ? 'text-zinc-900 dark:text-white' : 'text-rose-600 dark:text-rose-400'}
         />
       </div>
 
-      {/* Advisory — solid backgrounds */}
+      {/* Advisory */}
       <div className={cn('p-3 rounded-xl text-[11.5px] flex items-start gap-2.5 border leading-relaxed', calculation.advisoryClass)}>
         {calculation.status === 'deficit'
-          ? <Warning size={14} weight="fill" className="text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" />
+          ? <AlertTriangle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400 flex-shrink-0 mt-0.5" strokeWidth={2.2} />
           : calculation.status === 'warning'
-          ? <Warning size={14} weight="fill" className="text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
-          : <Lightning size={14} weight="fill" className="text-green-600 dark:text-green-400 flex-shrink-0 mt-0.5" />}
+          ? <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" strokeWidth={2.2} />
+          : <Zap className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 flex-shrink-0 mt-0.5" strokeWidth={2.2} />}
         <p>
           {calculation.status === 'deficit'
             ? `Sisa saldo habis sebelum ${isStudentMode ? 'akhir bulan' : 'gajian'} jika pola belanja berlanjut. Batasi maksimal ${formatCurrency(calculation.safeDailyCeiling)}/hari.`

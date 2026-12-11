@@ -315,14 +315,14 @@ export default async function DashboardPage({
   const safeDailySpend = Math.max(0, Math.round(realAvailableBalance / remainingDaysInCycle));
 
   return (
-    <div className="space-y-3 sm:space-y-4 w-full max-w-full min-w-0 overflow-x-clip">
+    <div className="space-y-2.5 sm:space-y-4 w-full max-w-full min-w-0 overflow-x-clip">
       {/* ═══════════ Compact Mobile-First Header ═══════════ */}
-      <header className="flex items-center justify-between gap-2 min-w-0 pt-0.5 reveal-up reveal-up-1">
+      <header className="flex items-center justify-between gap-2 min-w-0 reveal-up reveal-up-1">
         <div className="flex items-center gap-2 min-w-0">
-          <h1 className="font-extrabold text-base sm:text-xl text-zinc-900 dark:text-white tracking-tight truncate">
+          <h1 className="font-extrabold text-[15px] sm:text-xl text-zinc-900 dark:text-white tracking-tight truncate">
             Halo, {user?.name || 'Pengguna'}
           </h1>
-          <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-medium text-zinc-500 dark:text-zinc-400 bg-stone-100 dark:bg-zinc-800 px-2.5 py-0.5 rounded-full">
+          <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-medium text-zinc-500 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800 px-2.5 py-0.5 rounded-full">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
             {payrollCycle.isHistorical
               ? `Riwayat (${payrollCycle.totalDays}h)`
@@ -446,8 +446,8 @@ export default async function DashboardPage({
                   {pendingInstallments.map((inst: any, i: number) => (
                     <div key={inst.id} className={`flex items-center justify-between px-4 py-3 ${i > 0 ? 'border-t border-zinc-100 dark:border-zinc-800' : ''}`}>
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center flex-shrink-0">
-                          <Calendar className="w-3.5 h-3.5" strokeWidth={2} />
+                        <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center flex-shrink-0">
+                          <Calendar className="w-4 h-4" strokeWidth={2} />
                         </div>
                         <div>
                           <p className="text-xs sm:text-sm font-semibold text-zinc-900 dark:text-white">Cicilan ke-{inst.installmentNumber}</p>
@@ -581,10 +581,10 @@ function SectionHeader({
       </div>
       <Link
         href={href}
-        className="group press flex-shrink-0 inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-zinc-400 dark:text-zinc-500 hover:text-zinc-900 dark:hover:text-white transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] whitespace-nowrap"
+        className="group press flex-shrink-0 inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-zinc-400 dark:text-zinc-500 hover:text-zinc-900 dark:hover:text-white transition-all duration-300 ease-out whitespace-nowrap"
       >
         <span>{linkLabel}</span>
-        <span className="w-5 h-5 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center flex-shrink-0 group-hover:bg-zinc-900 dark:group-hover:bg-white group-hover:text-white dark:group-hover:text-zinc-900 transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:translate-x-0.5 group-hover:-translate-y-px">
+        <span className="w-5 h-5 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center flex-shrink-0 group-hover:bg-zinc-900 dark:group-hover:bg-white group-hover:text-white dark:group-hover:text-zinc-900 transition-all duration-300 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-px">
           <ChevronRight className="w-3 h-3" strokeWidth={2.5} />
         </span>
       </Link>

@@ -9,7 +9,7 @@ import { Logo } from '@/components/Logo';
 type UserType = 'employee' | 'student';
 
 const INPUT_CLS =
-  'w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl text-base sm:text-sm text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white touch-manipulation';
+  'w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-base sm:text-sm text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white touch-manipulation';
 
 export default function RegisterPage() {
   const [isPending, startTransition] = useTransition();
@@ -46,7 +46,7 @@ export default function RegisterPage() {
   if (success) {
     return (
       <div className="min-h-screen bg-[#FAFAF9] dark:bg-zinc-950 flex items-center justify-center p-4 font-sans text-zinc-900 dark:text-zinc-100 transition-colors">
-        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200/80 dark:border-zinc-800 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-8 text-center max-w-md w-full space-y-4 transition-colors">
+        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-8 text-center max-w-md w-full space-y-4 transition-colors">
           <div className="w-12 h-12 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/50 text-emerald-600 dark:text-emerald-400 rounded-full flex items-center justify-center mx-auto">
             <CheckCircle2 className="w-6 h-6" />
           </div>
@@ -85,7 +85,7 @@ export default function RegisterPage() {
         </div>
 
         {/* Card */}
-        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200/80 dark:border-zinc-800 p-6 sm:p-8 shadow-[0_4px_20px_rgba(0,0,0,0.03)] space-y-5 transition-colors">
+        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 p-6 sm:p-8 shadow-[0_4px_20px_rgba(0,0,0,0.03)] space-y-5 transition-colors">
           <form onSubmit={handleSubmit} className="space-y-4 text-xs">
 
             {/* ── User type toggle ── */}
@@ -100,7 +100,7 @@ export default function RegisterPage() {
                   className={`flex flex-col items-center gap-1.5 py-3 px-2 rounded-xl border text-xs font-semibold transition-all touch-manipulation ${
                     userType === 'employee'
                       ? 'border-zinc-900 dark:border-white bg-zinc-900 dark:bg-white text-white dark:text-zinc-900'
-                      : 'border-stone-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:border-zinc-400 dark:hover:border-zinc-500'
+                      : 'border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:border-zinc-400 dark:hover:border-zinc-500'
                   }`}
                 >
                   <BriefcaseBusiness className="w-5 h-5" />
@@ -116,7 +116,7 @@ export default function RegisterPage() {
                   className={`flex flex-col items-center gap-1.5 py-3 px-2 rounded-xl border text-xs font-semibold transition-all touch-manipulation ${
                     userType === 'student'
                       ? 'border-zinc-900 dark:border-white bg-zinc-900 dark:bg-white text-white dark:text-zinc-900'
-                      : 'border-stone-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:border-zinc-400 dark:hover:border-zinc-500'
+                      : 'border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:border-zinc-400 dark:hover:border-zinc-500'
                   }`}
                 >
                   <GraduationCap className="w-5 h-5" />
@@ -205,7 +205,7 @@ export default function RegisterPage() {
 
             {/* ── Karyawan: Gaji & Tanggal Gajian ── */}
             {userType === 'employee' && (
-              <div className="space-y-3 pt-1 border-t border-stone-100 dark:border-zinc-800">
+              <div className="space-y-3 pt-1 border-t border-zinc-100 dark:border-zinc-800">
                 <p className="text-[11px] text-zinc-400 dark:text-zinc-500 pt-1">
                   Digunakan untuk menghitung siklus keuangan bulanan Anda.
                 </p>
@@ -269,7 +269,7 @@ export default function RegisterPage() {
             </button>
           </form>
 
-          <div className="text-center pt-2 text-xs text-zinc-500 dark:text-zinc-400 border-t border-stone-100 dark:border-zinc-800">
+          <div className="text-center pt-2 text-xs text-zinc-500 dark:text-zinc-400 border-t border-zinc-100 dark:border-zinc-800">
             Sudah punya akun?{' '}
             <Link href="/login" className="font-semibold text-zinc-900 dark:text-white hover:underline">
               Masuk di sini

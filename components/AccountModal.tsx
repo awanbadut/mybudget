@@ -134,7 +134,7 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
   return (
     <>
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 rounded-2xl shadow-xl p-6">
+      <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-xl p-6">
         <DialogHeader>
           <div className="flex items-center justify-between">
             <DialogTitle className="font-bold text-base text-zinc-900 dark:text-white">
@@ -168,7 +168,7 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
               placeholder="Contoh: BCA, Mandiri, GoPay, Dompet Saku"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white font-medium focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white touch-manipulation"
+              className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white font-medium focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white touch-manipulation"
             />
           </div>
 
@@ -196,9 +196,9 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
                       'flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all touch-manipulation',
                       isSelected
                         ? item.id === 'savings'
-                          ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
-                          : 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white shadow-2xs'
-                        : 'bg-white dark:bg-zinc-800/80 text-zinc-700 dark:text-zinc-300 border-stone-200 dark:border-zinc-700 hover:border-zinc-400'
+                          ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                          : 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white shadow-sm'
+                        : 'bg-white dark:bg-zinc-800/80 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700 hover:border-zinc-400'
                     )}
                   >
                     <IconComp className="w-4 h-4 flex-shrink-0" />
@@ -226,7 +226,7 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="font-semibold text-zinc-700 dark:text-zinc-300">Saldo Awal (Rp)</label>
-              <div className="relative flex items-center bg-white dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl px-3 py-2 focus-within:ring-1 focus-within:ring-zinc-900 dark:focus-within:ring-white">
+              <div className="relative flex items-center bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-3 py-2 focus-within:ring-1 focus-within:ring-zinc-900 dark:focus-within:ring-white">
                 <span className="text-zinc-400 dark:text-zinc-500 font-bold mr-1.5 select-none">Rp</span>
                 <input
                   type="text"
@@ -257,7 +257,7 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
                 placeholder="Opsional (mis: 123456789)"
                 value={accountNumber}
                 onChange={(e) => setAccountNumber(e.target.value)}
-                className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white touch-manipulation"
+                className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white touch-manipulation"
               />
             </div>
           </div>
@@ -287,7 +287,7 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
               checked={isDefault}
               disabled={Boolean(account?.isDefault)}
               onChange={(e) => setIsDefault(e.target.checked)}
-              className="w-4 h-4 rounded text-zinc-900 focus:ring-zinc-900 dark:focus:ring-white border-stone-300 dark:border-zinc-700 disabled:opacity-60"
+              className="w-4 h-4 rounded text-zinc-900 focus:ring-zinc-900 dark:focus:ring-white border-zinc-300 dark:border-zinc-700 disabled:opacity-60"
             />
             <label htmlFor="isDefaultAccount" className="font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer">
               {account?.isDefault
@@ -300,7 +300,7 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
             <button
               type="button"
               onClick={() => onOpenChange(false)}
-              className="px-3.5 py-2 border border-stone-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-stone-50 dark:hover:bg-zinc-800 touch-manipulation"
+              className="px-3.5 py-2 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800 touch-manipulation"
             >
               Batal
             </button>

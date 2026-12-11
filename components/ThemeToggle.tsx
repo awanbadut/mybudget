@@ -34,7 +34,7 @@ export function ThemeToggle({ className, showLabel = false }: { className?: stri
 
   if (!mounted) {
     return (
-      <div className={cn('w-8 h-8 rounded-xl bg-stone-100 dark:bg-zinc-800 animate-pulse', className)} />
+      <div className={cn('w-8 h-8 rounded-xl bg-zinc-100 dark:bg-zinc-800 animate-pulse', className)} />
     );
   }
 

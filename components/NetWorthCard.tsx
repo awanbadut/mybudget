@@ -3,8 +3,7 @@
 import { useMemo } from 'react';
 import { formatCurrency } from '@/lib/currency';
 import { useBalanceVisibility } from '@/context/BalanceVisibilityContext';
-import { Bank, CheckCircle, Warning } from '@phosphor-icons/react';
-import { Wallet, PiggyBank, CreditCard } from 'lucide-react';
+import { Landmark, CheckCircle2, AlertTriangle, Wallet, PiggyBank, CreditCard } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface NetWorthCardProps {
@@ -59,8 +58,8 @@ export function NetWorthCard({
       {/* Header */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-[10px] bg-blue-600 text-white flex items-center justify-center flex-shrink-0">
-            <Bank size={15} weight="fill" />
+          <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center flex-shrink-0">
+            <Landmark className="w-4 h-4" strokeWidth={2} />
           </div>
           <div>
             <h3 className="font-semibold text-[13.5px] sm:text-[14.5px] text-zinc-900 dark:text-white leading-none">
@@ -74,10 +73,12 @@ export function NetWorthCard({
         <span
           className={cn(
             'text-[11px] font-bold px-3 py-1 rounded-full flex-shrink-0 flex items-center gap-1',
-            isPositive ? 'bg-green-600 text-white' : 'bg-red-600 text-white'
+            isPositive
+              ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+              : 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
           )}
         >
-          {isPositive ? <CheckCircle size={11} weight="fill" /> : <Warning size={11} weight="fill" />}
+          {isPositive ? <CheckCircle2 className="w-3 h-3" strokeWidth={2.5} /> : <AlertTriangle className="w-3 h-3" strokeWidth={2.5} />}
           {isPositive ? 'Positif' : 'Defisit'}
         </span>
       </div>
@@ -91,7 +92,7 @@ export function NetWorthCard({
           <p
             className={cn(
               'font-bold text-2xl sm:text-3xl tabular-nums tracking-tight leading-none',
-              isPositive ? 'text-zinc-900 dark:text-white' : 'text-red-600 dark:text-red-500'
+              isPositive ? 'text-zinc-900 dark:text-white' : 'text-rose-600 dark:text-rose-400'
             )}
           >
             {formatMasked(netWorth)}
@@ -104,7 +105,7 @@ export function NetWorthCard({
 
       {/* Multi-segment Asset vs Debt Bar */}
       <div className="space-y-2">
-        <div className="w-full h-2 bg-stone-100 dark:bg-zinc-800 rounded-full overflow-hidden flex gap-0.5">
+        <div className="w-full h-2 bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden flex gap-0.5">
           {cashRatio > 0 && (
             <div
               className="bg-blue-600 h-full transition-all duration-700"
@@ -130,7 +131,7 @@ export function NetWorthCard({
 
         {/* 3-Pillar Transparent Breakdown Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
-          <div className="p-2.5 rounded-xl bg-stone-50/80 dark:bg-zinc-800/60 border border-stone-200/60 dark:border-zinc-700/60 flex items-center justify-between sm:flex-col sm:items-start gap-1">
+          <div className="p-2.5 rounded-xl bg-zinc-50/80 dark:bg-zinc-800/60 border border-zinc-200/60 dark:border-zinc-700/60 flex items-center justify-between sm:flex-col sm:items-start gap-1">
             <div className="flex items-center gap-1.5 text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
               <Wallet className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 flex-shrink-0" />
               <span>Kas Operasional</span>

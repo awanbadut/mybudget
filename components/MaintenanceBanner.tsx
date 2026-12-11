@@ -76,7 +76,7 @@ export function MaintenanceBanner({ title, estimatedEndTime }: MaintenanceBanner
 
       <Link
         href="/admin#maintenance"
-        className="flex items-center gap-1.5 px-3 py-1 bg-zinc-950 text-white hover:bg-zinc-800 rounded-lg text-xs font-bold transition-all shadow-xs flex-shrink-0 active:scale-95 touch-manipulation"
+        className="flex items-center gap-1.5 px-3 py-1 bg-zinc-950 text-white hover:bg-zinc-800 rounded-lg text-xs font-bold transition-all shadow-sm flex-shrink-0 active:scale-95 touch-manipulation"
       >
         <span>Kelola di Admin</span>
       </Link>

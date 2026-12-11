@@ -1,6 +1,6 @@
 import { formatCurrency } from '@/lib/currency';
 import { calculateProgress } from '@/lib/calculations';
-import { Target } from '@phosphor-icons/react/dist/ssr';
+import { Target } from 'lucide-react';
 import Link from 'next/link';
 
 interface SavingsGoal {
@@ -21,14 +21,14 @@ export function SavingsGoalCard({ goal }: { goal: SavingsGoal }) {
         {/* Header */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-[10px] bg-blue-600 text-white flex items-center justify-center flex-shrink-0">
-              <Target size={15} weight="fill" />
+            <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center flex-shrink-0">
+              <Target className="w-4 h-4" strokeWidth={2} />
             </div>
             <h4 className="font-semibold text-[13px] text-zinc-900 dark:text-white leading-tight truncate">
               {goal.name}
             </h4>
           </div>
-          <span className="flex-shrink-0 text-[11px] font-bold tabular-nums px-2.5 py-0.5 rounded-full bg-blue-600 text-white">
+          <span className="flex-shrink-0 text-[11px] font-bold tabular-nums px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
             {progress}%
           </span>
         </div>

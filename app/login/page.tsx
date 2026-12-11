@@ -64,7 +64,7 @@ function LoginForm() {
 
         {/* Maintenance Notice Banner if Active */}
         {maintenance?.isActive && (
-          <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200/90 dark:border-amber-800/80 rounded-2xl p-3.5 flex items-start gap-3 text-amber-900 dark:text-amber-200 text-xs shadow-2xs animate-in fade-in-50 duration-200">
+          <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200/90 dark:border-amber-800/80 rounded-2xl p-3.5 flex items-start gap-3 text-amber-900 dark:text-amber-200 text-xs shadow-sm animate-in fade-in-50 duration-200">
             <Wrench className="w-4 h-4 text-amber-600 dark:text-amber-400 mt-0.5 flex-shrink-0 animate-spin" style={{ animationDuration: '6s' }} />
             <div className="space-y-1">
               <div className="font-bold flex items-center gap-1.5">

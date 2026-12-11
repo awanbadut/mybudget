@@ -25,7 +25,7 @@ export default function Error({
 
   return (
     <div className="min-h-[70vh] flex items-center justify-center p-4 font-sans">
-      <div className="bg-white dark:bg-zinc-900 rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.03)] border border-stone-200/80 dark:border-zinc-800 p-8 max-w-md w-full text-center space-y-4 transition-colors">
+      <div className="bg-white dark:bg-zinc-900 rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.03)] border border-zinc-200/80 dark:border-zinc-800 p-8 max-w-md w-full text-center space-y-4 transition-colors">
         <div className="w-14 h-14 bg-rose-50 dark:bg-rose-950/40 text-rose-500 dark:text-rose-400 rounded-2xl flex items-center justify-center mx-auto border border-rose-100 dark:border-rose-900/30">
           <AlertTriangle className="w-7 h-7" />
         </div>
@@ -42,7 +42,7 @@ export default function Error({
         </div>
 
         {(error.message || error.digest) && (
-          <div className="bg-stone-50 dark:bg-zinc-800/60 border border-stone-200/60 dark:border-zinc-700/60 rounded-xl p-3 text-left space-y-1">
+          <div className="bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/60 dark:border-zinc-700/60 rounded-xl p-3 text-left space-y-1">
             <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
               Diagnostic Info
             </p>

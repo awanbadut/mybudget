@@ -32,7 +32,7 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-5 sm:p-6 w-full">
+      <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-5 sm:p-6 w-full">
         <DialogHeader>
           <DialogTitle className="font-bold text-base text-zinc-900 dark:text-white">{title}</DialogTitle>
         </DialogHeader>
@@ -42,7 +42,7 @@ export function ConfirmDialog({
             type="button"
             onClick={() => onOpenChange(false)}
             disabled={pending}
-            className="flex-1 sm:flex-initial min-h-[40px] px-4 py-2 border border-stone-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl text-sm font-medium hover:bg-stone-50 dark:hover:bg-zinc-800 touch-manipulation disabled:opacity-60"
+            className="flex-1 sm:flex-initial min-h-[40px] px-4 py-2 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl text-sm font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800 touch-manipulation disabled:opacity-60"
           >
             {cancelLabel}
           </button>

@@ -204,7 +204,7 @@ export function SavingsClient({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="font-bold text-2xl sm:text-3xl text-zinc-900 dark:text-white tracking-tight">
+          <h1 className="font-extrabold text-xl sm:text-2xl text-zinc-900 dark:text-white tracking-tight leading-tight">
             Target Tabungan
           </h1>
           <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
@@ -256,7 +256,7 @@ export function SavingsClient({
                 type="button"
                 disabled={isPending}
                 onClick={() => handleSyncWallet(savingsWallet.id)}
-                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-all flex-shrink-0"
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-all flex-shrink-0"
               >
                 <RefreshCw className={cn('w-3.5 h-3.5', isPending && 'animate-spin')} />
                 <span>Samakan Saldo ({formatCurrency(savingsWallet.balance)})</span>
@@ -279,8 +279,8 @@ export function SavingsClient({
                   className={cn(
                     'px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all touch-manipulation',
                     isSelected
-                      ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
-                      : 'bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 border-stone-200 dark:border-zinc-700 hover:border-emerald-400'
+                      ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                      : 'bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700 hover:border-emerald-400'
                   )}
                 >
                   {acc.name} ({formatCurrency(acc.balance)})
@@ -292,7 +292,7 @@ export function SavingsClient({
       )}
 
       {goals.length === 0 ? (
-        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200/80 dark:border-zinc-800 p-8 text-center shadow-[0_1px_3px_rgba(0,0,0,0.02)] space-y-2.5 transition-colors">
+        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 p-8 text-center shadow-[0_1px_3px_rgba(0,0,0,0.02)] space-y-2.5 transition-colors">
           <PiggyBank className="w-8 h-8 text-zinc-400 dark:text-zinc-500 mx-auto" />
           <p className="font-semibold text-sm text-zinc-900 dark:text-white">Belum Ada Target Tabungan</p>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">Rencanakan target tabungan untuk mencapai tujuan finansialmu.</p>
@@ -336,7 +336,7 @@ export function SavingsClient({
             }
 
             return (
-              <div key={goal.id} className="bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200/80 dark:border-zinc-800 shadow-[0_1px_3px_rgba(0,0,0,0.02)] p-5 sm:p-6 flex flex-col justify-between space-y-4 transition-colors">
+              <div key={goal.id} className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 shadow-[0_1px_3px_rgba(0,0,0,0.02)] p-5 sm:p-6 flex flex-col justify-between space-y-4 transition-colors">
                 {/* Header */}
                 <div>
                   <div className="flex items-start justify-between gap-2 mb-3">
@@ -367,7 +367,7 @@ export function SavingsClient({
                     <div className="flex items-center gap-1">
                       <button
                         onClick={() => openEditGoal(goal)}
-                        className="p-1.5 text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
+                        className="p-1.5 text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
                         title="Edit"
                       >
                         <Pencil className="w-3.5 h-3.5" />
@@ -389,7 +389,7 @@ export function SavingsClient({
                   </div>
 
                   {/* Progress Bar */}
-                  <div className="w-full bg-stone-100 dark:bg-zinc-800 h-2 rounded-full overflow-hidden mb-1.5">
+                  <div className="w-full bg-zinc-100 dark:bg-zinc-800 h-2 rounded-full overflow-hidden mb-1.5">
                     <div
                       className={cn(
                         "h-full rounded-full transition-all",
@@ -410,7 +410,7 @@ export function SavingsClient({
                   </div>
 
                   {smartHint && (
-                    <div className="mt-2.5 flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-stone-50 dark:bg-zinc-800/60 border border-stone-200/60 dark:border-zinc-800 text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
+                    <div className="mt-2.5 flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/60 dark:border-zinc-800 text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
                       <CalendarClock className="w-3.5 h-3.5 text-indigo-500 flex-shrink-0" />
                       <span className="truncate">{smartHint}</span>
                     </div>
@@ -418,7 +418,7 @@ export function SavingsClient({
                 </div>
 
                 {/* Actions & History */}
-                <div className="pt-3 border-t border-stone-100 dark:border-zinc-800 space-y-2.5">
+                <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800 space-y-2.5">
                   <div className="flex gap-2 text-xs">
                     <button
                       onClick={() => {
@@ -428,7 +428,7 @@ export function SavingsClient({
                         setSavingsDate(getJakartaTodayString());
                         setSelectedAccountId(defaultAccount?.id || '');
                       }}
-                      className="flex-1 py-2 bg-stone-100 dark:bg-zinc-800 hover:bg-stone-200 dark:hover:bg-zinc-700 text-zinc-900 dark:text-white rounded-xl font-semibold transition-colors flex items-center justify-center gap-1.5"
+                      className="flex-1 py-2 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-900 dark:text-white rounded-xl font-semibold transition-colors flex items-center justify-center gap-1.5"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Setor Tabungan</span>
@@ -439,7 +439,7 @@ export function SavingsClient({
                           setExpandedGoal(isExpanded ? null : goal.id);
                           setTxPage(1);
                         }}
-                        className="px-3 py-2 border border-stone-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-stone-50 dark:hover:bg-zinc-800 transition-colors flex items-center justify-center"
+                        className="px-3 py-2 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors flex items-center justify-center"
                         title="Riwayat Setoran"
                       >
                         {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -449,8 +449,8 @@ export function SavingsClient({
 
                   {/* Expanded history (Paginated per 10 items) */}
                   {isExpanded && goal.transactions.length > 0 && (
-                    <div className="rounded-xl border border-stone-200/80 dark:border-zinc-800 bg-stone-50/50 dark:bg-zinc-800/50 overflow-hidden text-xs">
-                      <div className="divide-y divide-stone-100 dark:divide-zinc-800 p-2">
+                    <div className="rounded-xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-800/50 overflow-hidden text-xs">
+                      <div className="divide-y divide-zinc-100 dark:divide-zinc-800 p-2">
                       {goal.transactions
                         .slice(
                           (Math.min(txPage, Math.max(1, Math.ceil(goal.transactions.length / txPageSize))) - 1) * txPageSize,
@@ -506,7 +506,7 @@ export function SavingsClient({
 
       {/* Add Savings Deposit Dialog */}
       <Dialog open={!!addSavingsGoalId} onOpenChange={(open) => { if (!open) setAddSavingsGoalId(null); }}>
-        <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-6 max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-6 max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-bold text-base text-zinc-900 dark:text-white">
               Setor Dana Tabungan
@@ -516,7 +516,7 @@ export function SavingsClient({
             {/* Hero Currency Input */}
             <div className="space-y-2">
               <label className="font-semibold text-zinc-700 dark:text-zinc-300">Nominal Setoran</label>
-              <div className="relative flex items-center bg-stone-50 dark:bg-zinc-800/60 border border-stone-200/80 dark:border-zinc-700/80 rounded-2xl px-4 py-3 focus-within:ring-2 focus-within:ring-zinc-900 dark:focus-within:ring-white transition-all">
+              <div className="relative flex items-center bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/80 dark:border-zinc-700/80 rounded-2xl px-4 py-3 focus-within:ring-2 focus-within:ring-zinc-900 dark:focus-within:ring-white transition-all">
                 <span className="font-bold text-sm text-zinc-400 dark:text-zinc-500 mr-2 select-none">Rp</span>
                 <input
                   placeholder="0"
@@ -554,7 +554,7 @@ export function SavingsClient({
                       const curr = parseInt(savingsAmount.replace(/[^0-9]/g, '') || '0', 10);
                       setSavingsAmount(String(curr + p.val));
                     }}
-                    className="py-1.5 px-2 rounded-xl border border-stone-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-stone-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-bold text-[11px] transition-colors active:scale-[0.98]"
+                    className="py-1.5 px-2 rounded-xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-bold text-[11px] transition-colors active:scale-[0.98]"
                   >
                     {p.label}
                   </button>
@@ -569,7 +569,7 @@ export function SavingsClient({
                   type="date"
                   value={savingsDate}
                   onChange={e => setSavingsDate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-stone-200/80 dark:border-zinc-700 rounded-xl text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white touch-manipulation"
+                  className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 rounded-xl text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white touch-manipulation"
                 />
               </div>
               <div className="space-y-1">
@@ -578,20 +578,20 @@ export function SavingsClient({
                   placeholder="Mis: Sisa gaji"
                   value={savingsNote}
                   onChange={e => setSavingsNote(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-stone-200/80 dark:border-zinc-700 rounded-xl text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white touch-manipulation"
+                  className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 rounded-xl text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white touch-manipulation"
                 />
               </div>
             </div>
 
             {/* Connected wallet deduction */}
-            <div className="pt-2 border-t border-stone-100 dark:border-zinc-800 space-y-2.5">
+            <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800 space-y-2.5">
               <div className="flex items-center gap-2">
                 <input
                   type="checkbox"
                   id="deductFromCashCheck"
                   checked={deductFromCash}
                   onChange={(e) => setDeductFromCash(e.target.checked)}
-                  className="w-4 h-4 rounded text-zinc-900 focus:ring-zinc-900 dark:focus:ring-white border-stone-300 dark:border-zinc-700 cursor-pointer"
+                  className="w-4 h-4 rounded text-zinc-900 focus:ring-zinc-900 dark:focus:ring-white border-zinc-300 dark:border-zinc-700 cursor-pointer"
                 />
                 <label htmlFor="deductFromCashCheck" className="font-semibold text-zinc-700 dark:text-zinc-300 cursor-pointer">
                   Potong dari Saldo Kas / Dompet
@@ -612,8 +612,8 @@ export function SavingsClient({
                           className={cn(
                             'flex items-center justify-between px-3 py-2 rounded-xl border text-left transition-all touch-manipulation',
                             isSelected
-                              ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white shadow-2xs'
-                              : 'bg-white dark:bg-zinc-800/80 text-zinc-700 dark:text-zinc-300 border-stone-200 dark:border-zinc-700 hover:border-zinc-400'
+                              ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white shadow-sm'
+                              : 'bg-white dark:bg-zinc-800/80 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700 hover:border-zinc-400'
                           )}
                         >
                           <span className="font-bold truncate pr-2">{acc.name}</span>
@@ -637,7 +637,7 @@ export function SavingsClient({
           <DialogFooter className="pt-3 flex gap-2 sm:justify-end">
             <button
               onClick={() => setAddSavingsGoalId(null)}
-              className="px-3.5 py-2 border border-stone-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-stone-50 dark:hover:bg-zinc-800 text-xs touch-manipulation"
+              className="px-3.5 py-2 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs touch-manipulation"
             >
               Batal
             </button>
@@ -654,7 +654,7 @@ export function SavingsClient({
 
       {/* Add / Edit Goal Dialog */}
       <Dialog open={showAddGoal || !!editGoal} onOpenChange={(open) => { if (!open) { setShowAddGoal(false); setEditGoal(null); resetGoalForm(); } }}>
-        <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-6 max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-6 max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-bold text-base text-zinc-900 dark:text-white">
               {editGoal ? 'Ubah Target Tabungan' : 'Target Tabungan Baru'}
@@ -667,13 +667,13 @@ export function SavingsClient({
                 placeholder="Contoh: Dana Darurat / Laptop Baru"
                 value={goalName}
                 onChange={e => setGoalName(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-stone-200/80 dark:border-zinc-700 rounded-xl text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white touch-manipulation"
+                className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 rounded-xl text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white touch-manipulation"
               />
             </div>
 
             <div className="space-y-2">
               <label className="font-semibold text-zinc-700 dark:text-zinc-300">Target Nominal</label>
-              <div className="relative flex items-center bg-stone-50 dark:bg-zinc-800/60 border border-stone-200/80 dark:border-zinc-700/80 rounded-2xl px-4 py-3 focus-within:ring-2 focus-within:ring-zinc-900 dark:focus-within:ring-white transition-all">
+              <div className="relative flex items-center bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/80 dark:border-zinc-700/80 rounded-2xl px-4 py-3 focus-within:ring-2 focus-within:ring-zinc-900 dark:focus-within:ring-white transition-all">
                 <span className="font-bold text-sm text-zinc-400 dark:text-zinc-500 mr-2 select-none">Rp</span>
                 <input
                   placeholder="0"
@@ -710,7 +710,7 @@ export function SavingsClient({
                       const curr = parseInt(goalTarget.replace(/[^0-9]/g, '') || '0', 10);
                       setGoalTarget(String(curr + p.val));
                     }}
-                    className="py-1.5 px-2 rounded-xl border border-stone-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-stone-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-bold text-[11px] transition-colors active:scale-[0.98]"
+                    className="py-1.5 px-2 rounded-xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-bold text-[11px] transition-colors active:scale-[0.98]"
                   >
                     {p.label}
                   </button>
@@ -724,14 +724,14 @@ export function SavingsClient({
                 type="date"
                 value={goalDeadline}
                 onChange={e => setGoalDeadline(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-stone-200/80 dark:border-zinc-700 rounded-xl text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white touch-manipulation"
+                className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 rounded-xl text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white touch-manipulation"
               />
             </div>
           </div>
           <DialogFooter className="pt-3 flex gap-2 sm:justify-end">
             <button
               onClick={() => { setShowAddGoal(false); setEditGoal(null); resetGoalForm(); }}
-              className="px-3.5 py-2 border border-stone-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-stone-50 dark:hover:bg-zinc-800 text-xs touch-manipulation"
+              className="px-3.5 py-2 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs touch-manipulation"
             >
               Batal
             </button>
@@ -748,7 +748,7 @@ export function SavingsClient({
 
       {/* Delete Confirmation */}
       <Dialog open={!!deleteGoalId} onOpenChange={(open) => { if (!open) setDeleteGoalId(null); }}>
-        <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-6">
+        <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-6">
           <DialogHeader>
             <DialogTitle className="font-bold text-base text-zinc-900 dark:text-white">
               Hapus Target
@@ -758,7 +758,7 @@ export function SavingsClient({
           <DialogFooter className="pt-3 flex gap-2 sm:justify-end">
             <button
               onClick={() => setDeleteGoalId(null)}
-              className="px-3 py-1.5 border border-stone-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-stone-50 dark:hover:bg-zinc-800 text-xs"
+              className="px-3 py-1.5 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs"
             >
               Batal
             </button>

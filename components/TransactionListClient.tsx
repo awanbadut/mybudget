@@ -657,7 +657,7 @@ export function TransactionListClient({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0">
         <div>
-          <h1 className="font-bold text-2xl sm:text-3xl text-zinc-900 dark:text-white tracking-tight leading-tight">
+          <h1 className="font-extrabold text-xl sm:text-2xl text-zinc-900 dark:text-white tracking-tight leading-tight">
             Buku Transaksi
           </h1>
           <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
@@ -687,14 +687,14 @@ export function TransactionListClient({
       </div>
 
       {/* Subtab Switcher */}
-      <div className="flex gap-1.5 p-1 bg-stone-100 dark:bg-zinc-800/80 rounded-xl w-full sm:w-fit transition-colors">
+      <div className="flex gap-1.5 p-1 bg-zinc-100 dark:bg-zinc-800/80 rounded-xl w-full sm:w-fit transition-colors">
         <button
           type="button"
           onClick={() => setSubTab('ledger')}
           className={cn(
             'flex-1 sm:flex-initial px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all touch-manipulation',
             subTab === 'ledger'
-              ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-xs'
+              ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-sm'
               : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
           )}
         >
@@ -706,7 +706,7 @@ export function TransactionListClient({
           className={cn(
             'flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all touch-manipulation',
             subTab === 'recurring'
-              ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-xs'
+              ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-sm'
               : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
           )}
         >
@@ -736,7 +736,7 @@ export function TransactionListClient({
         <>
           {/* Summary Cards */}
           <div className="grid grid-cols-2 gap-2.5 sm:gap-3 w-full min-w-0">
-            <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200/80 dark:border-zinc-800 p-3.5 sm:p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] min-w-0 transition-colors">
+            <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 p-3.5 sm:p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] min-w-0 transition-colors">
               <div className="flex items-center justify-between mb-1">
                 <span className="text-[11px] sm:text-xs font-medium text-zinc-500 dark:text-zinc-400 truncate">Total Pemasukan</span>
                 <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md sm:rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
@@ -748,7 +748,7 @@ export function TransactionListClient({
               </p>
             </div>
 
-            <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200/80 dark:border-zinc-800 p-3.5 sm:p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] min-w-0 transition-colors">
+            <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 p-3.5 sm:p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] min-w-0 transition-colors">
               <div className="flex items-center justify-between mb-1">
                 <span className="text-[11px] sm:text-xs font-medium text-zinc-500 dark:text-zinc-400 truncate">Total Pengeluaran</span>
                 <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md sm:rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center flex-shrink-0">
@@ -797,7 +797,7 @@ export function TransactionListClient({
 
       {/* Transaction List (Paginated per 20 by default) */}
       {filtered.length === 0 ? (
-        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200/80 dark:border-zinc-800 p-8 text-center shadow-[0_1px_3px_rgba(0,0,0,0.02)] space-y-2.5 transition-colors">
+        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 p-8 text-center shadow-[0_1px_3px_rgba(0,0,0,0.02)] space-y-2.5 transition-colors">
           <p className="font-semibold text-sm text-zinc-900 dark:text-white">Belum Ada Transaksi</p>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">Mulai catat transaksi untuk melihat riwayat arus kas.</p>
           <button
@@ -808,8 +808,8 @@ export function TransactionListClient({
           </button>
         </div>
       ) : (
-        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200/80 dark:border-zinc-800 shadow-[0_1px_3px_rgba(0,0,0,0.02)] overflow-hidden w-full min-w-0 transition-colors">
-          <div className="divide-y divide-stone-100 dark:divide-zinc-800">
+        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 shadow-[0_1px_3px_rgba(0,0,0,0.02)] overflow-hidden w-full min-w-0 transition-colors">
+          <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
           {filtered
             .slice(
               (Math.min(currentPage, Math.max(1, Math.ceil(filtered.length / pageSize))) - 1) * pageSize,
@@ -831,7 +831,7 @@ export function TransactionListClient({
             const toAccountName = tx.toAccount?.name || (tx.toAccountId ? accounts.find(a => a.id === tx.toAccountId)?.name : null);
 
             return (
-              <div key={tx.id} className="flex items-center justify-between gap-2.5 sm:gap-3 p-3.5 sm:p-4 hover:bg-stone-50/60 dark:hover:bg-zinc-800/40 transition-colors min-w-0">
+              <div key={tx.id} className="flex items-center justify-between gap-2.5 sm:gap-3 p-3.5 sm:p-4 hover:bg-zinc-50/60 dark:hover:bg-zinc-800/40 transition-colors min-w-0">
                 <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
                   <div
                     className={cn(
@@ -844,7 +844,7 @@ export function TransactionListClient({
                         ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400'
                         : isIncome
                         ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400'
-                        : 'bg-stone-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300'
+                        : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300'
                     )}
                   >
                     <Icon className="w-4 h-4" />
@@ -881,7 +881,7 @@ export function TransactionListClient({
                       {(accountName || toAccountName) && (
                         <>
                           <span className="text-zinc-300 dark:text-zinc-600 text-xs">·</span>
-                          <span className="text-[10px] sm:text-xs font-medium px-1.5 py-0.5 rounded bg-stone-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">
+                          <span className="text-[10px] sm:text-xs font-medium px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">
                             {isSavingsTransfer && accountName
                               ? `${accountName} → Tabungan`
                               : isTransfer && accountName && toAccountName
@@ -934,7 +934,7 @@ export function TransactionListClient({
                       type="button"
                       disabled={tx.id.startsWith('temp-')}
                       onClick={() => openEdit(tx)}
-                      className="p-2.5 sm:p-2 text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-zinc-800 rounded-xl transition-colors touch-manipulation disabled:opacity-30 disabled:pointer-events-none"
+                      className="p-2.5 sm:p-2 text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-xl transition-colors touch-manipulation disabled:opacity-30 disabled:pointer-events-none"
                       title={tx.id.startsWith('temp-') ? 'Menyimpan...' : 'Edit'}
                       aria-label={`Ubah transaksi ${tx.name}`}
                     >
@@ -984,7 +984,7 @@ export function TransactionListClient({
           }
         }}
       >
-        <DialogContent className="max-w-lg bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-3xl shadow-2xl p-5 sm:p-6 w-full max-h-[92vh] overflow-y-auto overflow-x-hidden">
+        <DialogContent className="max-w-lg bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-3xl shadow-2xl p-5 sm:p-6 w-full max-h-[92vh] overflow-y-auto overflow-x-hidden">
           <DialogHeader>
             <DialogTitle className="font-bold text-base sm:text-lg text-zinc-900 dark:text-white">
               {editingTx
@@ -995,7 +995,7 @@ export function TransactionListClient({
 
           <form onSubmit={handleSubmit} className="space-y-3.5 sm:space-y-4 text-xs pt-1 sm:pt-2 overflow-x-hidden">
             {/* Type toggle */}
-            <div className="flex gap-1.5 p-1 bg-stone-100 dark:bg-zinc-800 rounded-xl">
+            <div className="flex gap-1.5 p-1 bg-zinc-100 dark:bg-zinc-800 rounded-xl">
               {(['expense', 'income', 'transfer'] as const).map(type => (
                 <button
                   key={type}
@@ -1043,7 +1043,7 @@ export function TransactionListClient({
                     className={cn(
                       'flex-1 py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all touch-manipulation flex items-center justify-center gap-1',
                       transferSubMode === 'withdraw'
-                        ? 'bg-emerald-600 text-white shadow-xs'
+                        ? 'bg-emerald-600 text-white shadow-sm'
                         : 'bg-white/80 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-white'
                     )}
                   >
@@ -1056,7 +1056,7 @@ export function TransactionListClient({
                     className={cn(
                       'flex-1 py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all touch-manipulation flex items-center justify-center gap-1',
                       transferSubMode === 'deposit'
-                        ? 'bg-blue-600 text-white shadow-xs'
+                        ? 'bg-blue-600 text-white shadow-sm'
                         : 'bg-white/80 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-white'
                     )}
                   >
@@ -1069,7 +1069,7 @@ export function TransactionListClient({
                     className={cn(
                       'flex-1 py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all touch-manipulation flex items-center justify-center gap-1',
                       transferSubMode === 'free'
-                        ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 shadow-xs'
+                        ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 shadow-sm'
                         : 'bg-white/80 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-white'
                     )}
                   >
@@ -1088,7 +1088,7 @@ export function TransactionListClient({
                     <select
                       value={formAccount}
                       onChange={e => setFormAccount(e.target.value)}
-                      className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white font-medium focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white"
+                      className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white font-medium focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white"
                     >
                       <option value="">Pilih Dompet Sumber</option>
                       {accounts.map(acc => (
@@ -1107,7 +1107,7 @@ export function TransactionListClient({
                     <select
                       value={formToAccount}
                       onChange={e => setFormToAccount(e.target.value)}
-                      className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white font-medium focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white"
+                      className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white font-medium focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white"
                     >
                       <option value="">Pilih Dompet Tujuan</option>
                       {accounts.map(acc => (
@@ -1126,7 +1126,7 @@ export function TransactionListClient({
                     placeholder={transferSubMode === 'withdraw' ? 'Tarik tunai ATM...' : 'Nama transfer...'}
                     value={formName}
                     onChange={e => setFormName(e.target.value)}
-                    className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-stone-200/80 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white"
+                    className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white"
                   />
                 </div>
               </div>
@@ -1138,7 +1138,7 @@ export function TransactionListClient({
                     placeholder="Contoh: Makan Siang / Gaji Bulanan"
                     value={formName}
                     onChange={e => setFormName(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-stone-50 dark:bg-zinc-800/70 border border-stone-200/80 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white transition-colors"
+                    className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-800/70 border border-zinc-200/80 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white transition-colors"
                   />
                 </div>
 
@@ -1159,7 +1159,7 @@ export function TransactionListClient({
                     <button
                       type="button"
                       onClick={() => handleFormTypeChange('transfer')}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-[10px] font-bold shadow-xs transition-colors touch-manipulation"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-[10px] font-bold shadow-sm transition-colors touch-manipulation"
                     >
                       <ArrowLeftRight className="w-3 h-3" />
                       <span>Beralih ke Tab Tarik / Transfer Saldo</span>
@@ -1188,20 +1188,20 @@ export function TransactionListClient({
                     className={cn(
                       'w-full p-2.5 sm:p-3 rounded-2xl border flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99] touch-manipulation',
                       formCategory === '__none__'
-                        ? 'bg-amber-50/90 dark:bg-amber-950/30 border-amber-300 dark:border-amber-800/80 shadow-2xs'
+                        ? 'bg-amber-50/90 dark:bg-amber-950/30 border-amber-300 dark:border-amber-800/80 shadow-sm'
                         : formCategory
-                        ? 'bg-stone-50/90 dark:bg-zinc-800/80 border-stone-300/80 dark:border-zinc-700 shadow-2xs'
-                        : 'bg-stone-50 dark:bg-zinc-800/50 border-dashed border-stone-300 dark:border-zinc-700 hover:border-zinc-400'
+                        ? 'bg-zinc-50/90 dark:bg-zinc-800/80 border-zinc-300/80 dark:border-zinc-700 shadow-sm'
+                        : 'bg-zinc-50 dark:bg-zinc-800/50 border-dashed border-zinc-300 dark:border-zinc-700 hover:border-zinc-400'
                     )}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div className={cn(
                         'w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 transition-colors',
                         formCategory === '__none__'
-                          ? 'bg-amber-500 text-white shadow-xs'
+                          ? 'bg-amber-500 text-white shadow-sm'
                           : formCategory
-                          ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 shadow-xs'
-                          : 'bg-stone-200 dark:bg-zinc-700 text-zinc-500 dark:text-zinc-400'
+                          ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 shadow-sm'
+                          : 'bg-zinc-200 dark:bg-zinc-700 text-zinc-500 dark:text-zinc-400'
                       )}>
                         {(() => {
                           if (formCategory === '__none__') return <Scale className="w-4 h-4" />;
@@ -1233,7 +1233,7 @@ export function TransactionListClient({
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-700 text-xs font-semibold text-zinc-600 dark:text-zinc-300 shadow-2xs flex-shrink-0">
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-700 text-xs font-semibold text-zinc-600 dark:text-zinc-300 shadow-sm flex-shrink-0">
                       <span className="hidden sm:inline">Pilih</span>
                       <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
                     </div>
@@ -1241,8 +1241,8 @@ export function TransactionListClient({
 
                   {/* Gojek-Style Bottom Sheet / Dialog */}
                   <Dialog open={showCategorySheet} onOpenChange={setShowCategorySheet}>
-                    <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 p-0 overflow-hidden flex flex-col max-h-[82vh] rounded-3xl shadow-2xl">
-                      <DialogHeader className="px-5 pt-4 pb-3 border-b border-stone-100 dark:border-zinc-800">
+                    <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 p-0 overflow-hidden flex flex-col max-h-[82vh] rounded-3xl shadow-2xl">
+                      <DialogHeader className="px-5 pt-4 pb-3 border-b border-zinc-100 dark:border-zinc-800">
                         <DialogTitle className="font-bold text-base text-zinc-900 dark:text-white flex items-center gap-2">
                           <ShoppingBag className="w-4 h-4 text-emerald-500" />
                           <span>Pilih Pos Belanja</span>
@@ -1257,7 +1257,7 @@ export function TransactionListClient({
                             placeholder="Cari nama pos belanja (makan, bensin, dll)..."
                             value={categorySearch}
                             onChange={e => setCategorySearch(e.target.value)}
-                            className="w-full pl-8 pr-3 py-2 bg-stone-100 dark:bg-zinc-800/80 border border-stone-200/80 dark:border-zinc-700 rounded-xl text-xs text-zinc-900 dark:text-white outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white transition-all"
+                            className="w-full pl-8 pr-3 py-2 bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700 rounded-xl text-xs text-zinc-900 dark:text-white outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white transition-all"
                           />
                           <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-[18px]" />
                         </div>
@@ -1319,7 +1319,7 @@ export function TransactionListClient({
                                   'w-full p-2.5 sm:p-3 rounded-2xl flex items-center justify-between transition-all active:scale-[0.99] touch-manipulation',
                                   isSelected
                                     ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 shadow-sm'
-                                    : 'hover:bg-stone-100 dark:hover:bg-zinc-800/70 text-zinc-800 dark:text-zinc-200'
+                                    : 'hover:bg-zinc-100 dark:hover:bg-zinc-800/70 text-zinc-800 dark:text-zinc-200'
                                 )}
                               >
                                 <div className="flex items-center gap-3">
@@ -1327,7 +1327,7 @@ export function TransactionListClient({
                                     'w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 transition-colors',
                                     isSelected
                                       ? 'bg-white/20 dark:bg-black/10 text-white dark:text-zinc-900'
-                                      : 'bg-stone-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400'
+                                      : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400'
                                   )}>
                                     <CatIcon className="w-4 h-4" />
                                   </div>
@@ -1375,16 +1375,16 @@ export function TransactionListClient({
                         className={cn(
                           'w-full p-2.5 sm:p-3 rounded-2xl border flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99] touch-manipulation',
                           selectedAcc
-                            ? 'bg-stone-50/90 dark:bg-zinc-800/80 border-stone-300/80 dark:border-zinc-700 shadow-2xs'
-                            : 'bg-stone-50 dark:bg-zinc-800/50 border-dashed border-stone-300 dark:border-zinc-700 hover:border-zinc-400'
+                            ? 'bg-zinc-50/90 dark:bg-zinc-800/80 border-zinc-300/80 dark:border-zinc-700 shadow-sm'
+                            : 'bg-zinc-50 dark:bg-zinc-800/50 border-dashed border-zinc-300 dark:border-zinc-700 hover:border-zinc-400'
                         )}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <div className={cn(
                             'w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0',
                             selectedAcc
-                              ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 shadow-xs'
-                              : 'bg-stone-200 dark:bg-zinc-700 text-zinc-500 dark:text-zinc-400'
+                              ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 shadow-sm'
+                              : 'bg-zinc-200 dark:bg-zinc-700 text-zinc-500 dark:text-zinc-400'
                           )}>
                             <SelIcon className="w-4 h-4" />
                           </div>
@@ -1400,15 +1400,15 @@ export function TransactionListClient({
                             </div>
                           </div>
                         </div>
-                        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-700 text-xs font-semibold text-zinc-600 dark:text-zinc-300 shadow-2xs flex-shrink-0">
+                        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-700 text-xs font-semibold text-zinc-600 dark:text-zinc-300 shadow-sm flex-shrink-0">
                           <span className="hidden sm:inline">Ganti</span>
                           <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
                         </div>
                       </button>
 
                       <Dialog open={showAccountSheet} onOpenChange={setShowAccountSheet}>
-                        <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 p-0 overflow-hidden flex flex-col max-h-[82vh] rounded-3xl shadow-2xl">
-                          <DialogHeader className="px-5 pt-4 pb-3 border-b border-stone-100 dark:border-zinc-800">
+                        <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 p-0 overflow-hidden flex flex-col max-h-[82vh] rounded-3xl shadow-2xl">
+                          <DialogHeader className="px-5 pt-4 pb-3 border-b border-zinc-100 dark:border-zinc-800">
                             <DialogTitle className="font-bold text-base text-zinc-900 dark:text-white flex items-center gap-2">
                               <Wallet className="w-4 h-4 text-emerald-500" />
                               <span>Pilih Dompet</span>
@@ -1434,7 +1434,7 @@ export function TransactionListClient({
                                     'w-full p-2.5 sm:p-3 rounded-2xl flex items-center justify-between gap-3 transition-all active:scale-[0.99] touch-manipulation',
                                     isSelected
                                       ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 shadow-sm'
-                                      : 'hover:bg-stone-100 dark:hover:bg-zinc-800/70 text-zinc-800 dark:text-zinc-200'
+                                      : 'hover:bg-zinc-100 dark:hover:bg-zinc-800/70 text-zinc-800 dark:text-zinc-200'
                                   )}
                                 >
                                   <div className="flex items-center gap-3 min-w-0">
@@ -1442,7 +1442,7 @@ export function TransactionListClient({
                                       'w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0',
                                       isSelected
                                         ? 'bg-white/20 dark:bg-black/10 text-white dark:text-zinc-900'
-                                        : 'bg-stone-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400'
+                                        : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400'
                                     )}>
                                       <AccIcon className="w-4 h-4" />
                                     </div>
@@ -1496,7 +1496,7 @@ export function TransactionListClient({
                     'inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold transition-colors touch-manipulation',
                     showCalc
                       ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900'
-                      : 'bg-stone-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-stone-200'
+                      : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200'
                   )}
                 >
                   <Calculator className="w-3 h-3" />
@@ -1506,7 +1506,7 @@ export function TransactionListClient({
 
               {/* Built-in Mini Expression Calculator */}
               {showCalc && (
-                <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-zinc-800/80 border border-stone-200 dark:border-zinc-700 space-y-2 animate-in fade-in-50">
+                <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-700 space-y-2 animate-in fade-in-50">
                   <div className="flex items-center gap-1.5">
                     <input
                       value={calcExpr}
@@ -1519,7 +1519,7 @@ export function TransactionListClient({
                         }
                       }}
                       placeholder="Contoh: 18000 + 5000 + 2000"
-                      className="flex-1 px-3 py-1.5 rounded-lg bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-700 text-xs font-mono font-bold text-zinc-900 dark:text-white focus:outline-none"
+                      className="flex-1 px-3 py-1.5 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 text-xs font-mono font-bold text-zinc-900 dark:text-white focus:outline-none"
                     />
                   </div>
                   <div className="flex items-center gap-1.5 flex-wrap">
@@ -1533,7 +1533,7 @@ export function TransactionListClient({
                           const evaluated = evaluateMathExpression(next);
                           if (evaluated !== null) setFormAmount(String(evaluated));
                         }}
-                        className="px-3 py-1 rounded-lg bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-700 text-xs font-extrabold text-zinc-800 dark:text-zinc-200 active:scale-95 touch-manipulation"
+                        className="px-3 py-1 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 text-xs font-extrabold text-zinc-800 dark:text-zinc-200 active:scale-95 touch-manipulation"
                       >
                         {op}
                       </button>
@@ -1563,7 +1563,7 @@ export function TransactionListClient({
                     setCalcExpr(digits);
                   }}
                   inputMode="numeric"
-                  className="w-full pl-9 pr-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-stone-200/80 dark:border-zinc-700 rounded-xl font-sans font-bold text-base sm:text-lg text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white tabular-nums"
+                  className="w-full pl-9 pr-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 rounded-xl font-sans font-bold text-base sm:text-lg text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white tabular-nums"
                 />
               </div>
 
@@ -1584,7 +1584,7 @@ export function TransactionListClient({
                         setCalcExpr(nextVal);
                       }
                     }}
-                    className="py-1.5 px-2 bg-stone-100 dark:bg-zinc-800 hover:bg-stone-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 rounded-xl text-xs font-semibold transition-all active:scale-95 shadow-xs flex items-center justify-center touch-manipulation border border-stone-200/60 dark:border-zinc-700"
+                    className="py-1.5 px-2 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 rounded-xl text-xs font-semibold transition-all active:scale-95 shadow-sm flex items-center justify-center touch-manipulation border border-zinc-200/60 dark:border-zinc-700"
                   >
                     {formType === 'transfer'
                       ? (amt >= 1000000 ? `${amt / 1000000} Juta` : `${amt / 1000}rb`)
@@ -1601,7 +1601,7 @@ export function TransactionListClient({
                   const toAcc = accounts.find(a => a.id === formToAccount);
                   if (!fromAcc || !toAcc) return null;
                   return (
-                    <div className="mt-2 p-2.5 rounded-xl bg-stone-50 dark:bg-zinc-800/80 border border-stone-200/80 dark:border-zinc-700 text-[11px] space-y-1">
+                    <div className="mt-2 p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700 text-[11px] space-y-1">
                       <div className="font-bold text-zinc-500 uppercase tracking-wider text-[10px]">Preview Dampak Saldo:</div>
                       <div className="flex items-center justify-between">
                         <span className="text-zinc-600 dark:text-zinc-400">{fromAcc.name} (Berkurang):</span>
@@ -1629,7 +1629,7 @@ export function TransactionListClient({
                   type="date"
                   value={formDate}
                   onChange={e => setFormDate(e.target.value)}
-                  className="w-full px-3 py-2 bg-stone-50 dark:bg-zinc-800/70 border border-stone-200/80 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white"
+                  className="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-800/70 border border-zinc-200/80 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white"
                 />
               </div>
 
@@ -1640,7 +1640,7 @@ export function TransactionListClient({
                   placeholder={formType === 'transfer' ? 'Tarik tunai untuk belanja mingguan...' : 'Catatan tambahan...'}
                   value={formNote}
                   onChange={e => setFormNote(e.target.value)}
-                  className="w-full px-3 py-2 bg-stone-50 dark:bg-zinc-800/70 border border-stone-200/80 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white"
+                  className="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-800/70 border border-zinc-200/80 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white"
                 />
               </div>
             </div>
@@ -1655,7 +1655,7 @@ export function TransactionListClient({
               <button
                 type="button"
                 onClick={() => { setShowForm(false); resetForm(); }}
-                className="flex-1 sm:flex-initial px-4 py-2 border border-stone-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-stone-50 dark:hover:bg-zinc-800 touch-manipulation"
+                className="flex-1 sm:flex-initial px-4 py-2 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800 touch-manipulation"
               >
                 Batal
               </button>

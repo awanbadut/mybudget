@@ -67,7 +67,7 @@ export function Sidebar({ userName, userRole, isImpersonating }: SidebarProps) {
     <aside
       style={{
         top: 'var(--broadcast-height, 0px)',
-        height: 'calc(100vh - var(--broadcast-height, 0px))',
+        height: 'calc(100dvh - var(--broadcast-height, 0px))',
       }}
       className={cn(
         'hidden md:flex fixed left-0 flex-col z-50 select-none border-r border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 transition-[width,top,height] duration-300 ease-in-out',
@@ -222,7 +222,7 @@ export function Sidebar({ userName, userRole, isImpersonating }: SidebarProps) {
                 disabled={isPending}
                 title="Keluar Akun"
                 aria-label="Keluar dari akun"
-                className="p-1.5 text-zinc-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-lg transition-colors flex-shrink-0 active:scale-95"
+                className="p-1.5 text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors flex-shrink-0 active:scale-95"
               >
                 <LogOut className="w-3.5 h-3.5" strokeWidth={2} />
               </button>
@@ -240,7 +240,7 @@ export function Sidebar({ userName, userRole, isImpersonating }: SidebarProps) {
                 disabled={isPending}
                 title="Keluar"
                 aria-label="Keluar dari akun"
-                className="group relative p-2 text-zinc-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-xl transition-colors active:scale-95"
+                className="group relative p-2 text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-xl transition-colors active:scale-95"
               >
                 <LogOut className="w-4 h-4" strokeWidth={2} />
                 <span className="absolute left-[calc(100%+14px)] top-1/2 -translate-y-1/2 px-2.5 py-1.5 rounded-lg bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 text-[11px] font-semibold shadow-xl opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50 whitespace-nowrap">

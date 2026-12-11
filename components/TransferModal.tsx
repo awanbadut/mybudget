@@ -183,7 +183,7 @@ export function TransferModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 rounded-2xl shadow-xl p-5 sm:p-6">
+      <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-xl p-5 sm:p-6">
         <DialogHeader>
           <div className="flex items-center gap-2.5">
             <div className={cn(
@@ -208,7 +208,7 @@ export function TransferModal({
         </DialogHeader>
 
         {/* Mode Tabs */}
-        <div className="flex items-center bg-stone-100 dark:bg-zinc-800/80 p-1 rounded-xl text-xs font-semibold gap-1">
+        <div className="flex items-center bg-zinc-100 dark:bg-zinc-800/80 p-1 rounded-xl text-xs font-semibold gap-1">
           <button
             type="button"
             onClick={() => handleModeChange('withdraw')}
@@ -282,7 +282,7 @@ export function TransferModal({
                         'p-2.5 rounded-xl border text-left transition-all touch-manipulation',
                         isSelected
                           ? 'border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/30 text-emerald-950 dark:text-emerald-100 ring-1 ring-emerald-600'
-                          : 'border-stone-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:border-zinc-400'
+                          : 'border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:border-zinc-400'
                       )}
                     >
                       <div className="font-bold text-xs truncate">{acc.name}</div>
@@ -293,7 +293,7 @@ export function TransferModal({
                   );
                 })}
               </div>
-              <div className="flex items-center gap-2 p-2 rounded-xl bg-stone-50 dark:bg-zinc-800/60 border border-stone-200/60 dark:border-zinc-700/60 text-zinc-600 dark:text-zinc-400">
+              <div className="flex items-center gap-2 p-2 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/60 dark:border-zinc-700/60 text-zinc-600 dark:text-zinc-400">
                 <Coins className="w-4 h-4 text-emerald-600 flex-shrink-0" />
                 <span className="text-[11px]">
                   Tujuan otomatis: <strong className="text-zinc-900 dark:text-white">{toAccount?.name || cashAccount?.name || 'Kas Tunai'}</strong> (Saldo: {formatCurrency(toAccount?.balance || cashAccount?.balance || 0)})
@@ -302,7 +302,7 @@ export function TransferModal({
             </div>
           ) : mode === 'deposit' ? (
             <div className="space-y-2">
-              <div className="flex items-center gap-2 p-2 rounded-xl bg-stone-50 dark:bg-zinc-800/60 border border-stone-200/60 dark:border-zinc-700/60 text-zinc-600 dark:text-zinc-400">
+              <div className="flex items-center gap-2 p-2 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/60 dark:border-zinc-700/60 text-zinc-600 dark:text-zinc-400">
                 <Coins className="w-4 h-4 text-blue-600 flex-shrink-0" />
                 <span className="text-[11px]">
                   Sumber uang tunai: <strong className="text-zinc-900 dark:text-white">{fromAccount?.name || cashAccount?.name || 'Kas Tunai'}</strong> (Saldo: {formatCurrency(fromAccount?.balance || cashAccount?.balance || 0)})
@@ -323,7 +323,7 @@ export function TransferModal({
                         'p-2.5 rounded-xl border text-left transition-all touch-manipulation',
                         isSelected
                           ? 'border-blue-600 bg-blue-50/50 dark:bg-blue-950/30 text-blue-950 dark:text-blue-100 ring-1 ring-blue-600'
-                          : 'border-stone-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:border-zinc-400'
+                          : 'border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:border-zinc-400'
                       )}
                     >
                       <div className="font-bold text-xs truncate">{acc.name}</div>
@@ -349,7 +349,7 @@ export function TransferModal({
                       if (other) setToAccountId(other.id);
                     }
                   }}
-                  className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white font-medium focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white touch-manipulation"
+                  className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white font-medium focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white touch-manipulation"
                 >
                   {accounts.map((acc) => (
                     <option key={acc.id} value={acc.id}>
@@ -364,7 +364,7 @@ export function TransferModal({
                 <select
                   value={toAccountId}
                   onChange={(e) => setToAccountId(e.target.value)}
-                  className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white font-medium focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white touch-manipulation"
+                  className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white font-medium focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white touch-manipulation"
                 >
                   {accounts.map((acc) => (
                     <option key={acc.id} value={acc.id} disabled={acc.id === fromAccountId}>
@@ -401,7 +401,7 @@ export function TransferModal({
                 placeholder="0"
                 value={amount ? Number(amount.replace(/[^0-9]/g, '')).toLocaleString('id-ID') : ''}
                 onChange={(e) => setAmount(e.target.value.replace(/[^0-9]/g, ''))}
-                className="w-full pl-9 pr-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl font-sans font-bold text-lg text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white tabular-nums touch-manipulation"
+                className="w-full pl-9 pr-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl font-sans font-bold text-lg text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white tabular-nums touch-manipulation"
               />
             </div>
 
@@ -420,7 +420,7 @@ export function TransferModal({
                         'px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all touch-manipulation',
                         isSelected
                           ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 shadow-sm'
-                          : 'bg-stone-100 dark:bg-zinc-800 hover:bg-stone-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300'
+                          : 'bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300'
                       )}
                     >
                       {preset >= 1000000 ? `${preset / 1000000} Juta` : `${preset / 1000}rb`}
@@ -432,7 +432,7 @@ export function TransferModal({
 
             {/* Live Balance Impact Preview */}
             {numAmount > 0 && fromAccount && toAccount && fromAccount.id !== toAccount.id && (
-              <div className="mt-2.5 p-3 rounded-xl bg-stone-50 dark:bg-zinc-800/80 border border-stone-200/80 dark:border-zinc-700 space-y-1.5">
+              <div className="mt-2.5 p-3 rounded-xl bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700 space-y-1.5">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Preview Perubahan Saldo</div>
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-zinc-600 dark:text-zinc-400">{fromAccount.name} (Berkurang):</span>
@@ -458,7 +458,7 @@ export function TransferModal({
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white touch-manipulation"
+                className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white touch-manipulation"
               />
             </div>
 
@@ -469,7 +469,7 @@ export function TransferModal({
                 placeholder={mode === 'withdraw' ? 'Tarik tunai ATM...' : 'Opsional...'}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white touch-manipulation"
+                className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white touch-manipulation"
               />
             </div>
           </div>
@@ -478,7 +478,7 @@ export function TransferModal({
             <button
               type="button"
               onClick={() => onOpenChange(false)}
-              className="px-3.5 py-2.5 border border-stone-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-stone-50 dark:hover:bg-zinc-800 touch-manipulation"
+              className="px-3.5 py-2.5 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800 touch-manipulation"
             >
               Batal
             </button>

@@ -194,7 +194,7 @@ export function DebtTrackerClient({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="font-bold text-2xl sm:text-3xl text-zinc-900 dark:text-white tracking-tight">
+          <h1 className="font-extrabold text-xl sm:text-2xl text-zinc-900 dark:text-white tracking-tight leading-tight">
             Cicilan &amp; Utang
           </h1>
           <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
@@ -218,8 +218,8 @@ export function DebtTrackerClient({
           </button>
 
           {accounts.length > 0 && (
-          <div className="flex items-center gap-2 bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-2xl p-2 shadow-2xs">
-            <div className="w-7 h-7 rounded-lg bg-stone-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 flex items-center justify-center flex-shrink-0">
+          <div className="flex items-center gap-2 bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-2 shadow-sm">
+            <div className="w-7 h-7 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 flex items-center justify-center flex-shrink-0">
               <Wallet className="w-3.5 h-3.5" />
             </div>
             <div className="min-w-0 flex-1">
@@ -236,7 +236,7 @@ export function DebtTrackerClient({
                       'px-2 py-0.5 rounded-lg text-[11px] font-bold transition-all touch-manipulation',
                       selectedAccountId === acc.id
                         ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900'
-                        : 'bg-stone-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300'
+                        : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300'
                     )}
                   >
                     {acc.name}
@@ -249,7 +249,7 @@ export function DebtTrackerClient({
                     'px-2 py-0.5 rounded-lg text-[11px] font-bold transition-all touch-manipulation',
                     selectedAccountId === 'none'
                       ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900'
-                      : 'bg-stone-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300'
+                      : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300'
                   )}
                 >
                   Tanpa Potong Kas
@@ -262,7 +262,7 @@ export function DebtTrackerClient({
       </div>
 
       {debts.length === 0 ? (
-        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200/80 dark:border-zinc-800 p-8 text-center shadow-[0_1px_3px_rgba(0,0,0,0.02)] space-y-2.5 transition-colors">
+        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 p-8 text-center shadow-[0_1px_3px_rgba(0,0,0,0.02)] space-y-2.5 transition-colors">
           <CreditCard className="w-8 h-8 text-zinc-400 dark:text-zinc-500 mx-auto" />
           <p className="font-semibold text-sm text-zinc-900 dark:text-white">Tidak Ada Fasilitas Utang Aktif</p>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">Semua kewajiban telah terlunasi atau belum ada cicilan tercatat.</p>
@@ -287,9 +287,9 @@ export function DebtTrackerClient({
           const isAllPaid = stats.paidCount === stats.totalCount && stats.totalCount > 0;
 
           return (
-            <div key={debt.id} className="bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200/80 dark:border-zinc-800 shadow-[0_1px_3px_rgba(0,0,0,0.02)] overflow-hidden space-y-4 transition-colors">
+            <div key={debt.id} className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 shadow-[0_1px_3px_rgba(0,0,0,0.02)] overflow-hidden space-y-4 transition-colors">
               {/* Debt Header */}
-              <div className="p-5 sm:p-6 border-b border-stone-100 dark:border-zinc-800 bg-stone-50/40 dark:bg-zinc-800/30">
+              <div className="p-5 sm:p-6 border-b border-zinc-100 dark:border-zinc-800 bg-zinc-50/40 dark:bg-zinc-800/30">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <div>
                     <div className="flex items-center gap-2">
@@ -314,7 +314,7 @@ export function DebtTrackerClient({
                         setDebtTotal(debt.totalAmount ? String(debt.totalAmount) : '');
                         setShowDebtModal(true);
                       }}
-                      className="p-1.5 text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
+                      className="p-1.5 text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
                       title="Edit Utang"
                       aria-label={`Edit utang ${debt.name}`}
                     >
@@ -340,7 +340,7 @@ export function DebtTrackerClient({
                 </div>
 
                 {/* Progress bar */}
-                <div className="w-full bg-stone-200/70 dark:bg-zinc-700 h-2.5 rounded-full overflow-hidden mb-1.5">
+                <div className="w-full bg-zinc-200/70 dark:bg-zinc-700 h-2.5 rounded-full overflow-hidden mb-1.5">
                   <div className="h-full bg-emerald-500 rounded-full transition-all" style={{ width: `${progress}%` }} />
                 </div>
                 <div className="flex justify-between text-xs text-zinc-500 dark:text-zinc-400 mb-3">
@@ -358,16 +358,16 @@ export function DebtTrackerClient({
                 </div>
 
                 {/* Stats */}
-                <div className="grid grid-cols-3 gap-2 sm:gap-2.5 pt-2 border-t border-stone-200/60 dark:border-zinc-800">
-                  <div className="bg-white dark:bg-zinc-800/80 border border-stone-200/60 dark:border-zinc-700 rounded-xl p-2.5 sm:p-3 text-center min-w-0">
+                <div className="grid grid-cols-3 gap-2 sm:gap-2.5 pt-2 border-t border-zinc-200/60 dark:border-zinc-800">
+                  <div className="bg-white dark:bg-zinc-800/80 border border-zinc-200/60 dark:border-zinc-700 rounded-xl p-2.5 sm:p-3 text-center min-w-0">
                     <p className="text-[10.5px] sm:text-[11px] text-zinc-500 dark:text-zinc-400 font-medium truncate">Total Pinjaman</p>
                     <p className="font-semibold text-xs sm:text-base text-zinc-900 dark:text-white tabular-nums mt-0.5 truncate">{formatCurrency(stats.total || debt.totalAmount || 0)}</p>
                   </div>
-                  <div className="bg-white dark:bg-zinc-800/80 border border-stone-200/60 dark:border-zinc-700 rounded-xl p-2.5 sm:p-3 text-center min-w-0">
+                  <div className="bg-white dark:bg-zinc-800/80 border border-zinc-200/60 dark:border-zinc-700 rounded-xl p-2.5 sm:p-3 text-center min-w-0">
                     <p className="text-[10.5px] sm:text-[11px] text-emerald-600 dark:text-emerald-400 font-medium truncate">Sudah Bayar</p>
                     <p className="font-semibold text-xs sm:text-base text-emerald-600 dark:text-emerald-400 tabular-nums mt-0.5 truncate">{formatCurrency(stats.paid)}</p>
                   </div>
-                  <div className="bg-white dark:bg-zinc-800/80 border border-stone-200/60 dark:border-zinc-700 rounded-xl p-2.5 sm:p-3 text-center min-w-0">
+                  <div className="bg-white dark:bg-zinc-800/80 border border-zinc-200/60 dark:border-zinc-700 rounded-xl p-2.5 sm:p-3 text-center min-w-0">
                     <p className="text-[10.5px] sm:text-[11px] text-rose-600 dark:text-rose-400 font-medium truncate">Sisa Utang</p>
                     <p className="font-semibold text-xs sm:text-base text-rose-600 dark:text-rose-400 tabular-nums mt-0.5 truncate">{formatCurrency(stats.remaining)}</p>
                   </div>
@@ -375,7 +375,7 @@ export function DebtTrackerClient({
               </div>
 
               {/* Installments List (Paginated per 10 items) */}
-              <div className="divide-y divide-stone-100 dark:divide-zinc-800 px-4 pb-2">
+              <div className="divide-y divide-zinc-100 dark:divide-zinc-800 px-4 pb-2">
                 {debt.installments
                   .slice(
                     (Math.min(pageByDebt[debt.id] || 1, Math.max(1, Math.ceil(debt.installments.length / instPageSize))) - 1) * instPageSize,
@@ -419,7 +419,7 @@ export function DebtTrackerClient({
                         <div className="flex items-center gap-1">
                           <button
                             onClick={() => { setEditInstallment(installment); setFormAmount(String(installment.amount)); setFormDate(installment.dueDate); }}
-                            className="p-1 text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 hover:bg-stone-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
+                            className="p-1 text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
                             title="Edit"
                           >
                             <Pencil className="w-3.5 h-3.5" />
@@ -454,7 +454,7 @@ export function DebtTrackerClient({
 
       {/* Add Installment Dialog */}
       <Dialog open={!!showAddInstallment} onOpenChange={(open) => { if (!open) setShowAddInstallment(null); }}>
-        <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-6">
+        <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-6">
           <DialogHeader>
             <DialogTitle className="font-bold text-base text-zinc-900 dark:text-white">
               Tambah Jadwal Angsuran
@@ -468,7 +468,7 @@ export function DebtTrackerClient({
                 value={formAmount}
                 onChange={e => setFormAmount(e.target.value.replace(/[^0-9]/g, ''))}
                 inputMode="numeric"
-                className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-stone-200/80 dark:border-zinc-700 rounded-xl font-sans font-bold text-base sm:text-sm text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 tabular-nums touch-manipulation"
+                className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 rounded-xl font-sans font-bold text-base sm:text-sm text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 tabular-nums touch-manipulation"
               />
             </div>
             <div className="space-y-1">
@@ -477,14 +477,14 @@ export function DebtTrackerClient({
                 type="date"
                 value={formDate}
                 onChange={e => setFormDate(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-stone-200/80 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 touch-manipulation"
+                className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 touch-manipulation"
               />
             </div>
           </div>
           <DialogFooter className="pt-3 flex gap-2 sm:justify-end">
             <button
               onClick={() => setShowAddInstallment(null)}
-              className="px-3.5 py-1.5 border border-stone-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-stone-50 dark:hover:bg-zinc-800 text-xs touch-manipulation"
+              className="px-3.5 py-1.5 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs touch-manipulation"
             >
               Batal
             </button>
@@ -501,7 +501,7 @@ export function DebtTrackerClient({
 
       {/* Edit Installment Dialog */}
       <Dialog open={!!editInstallment} onOpenChange={(open) => { if (!open) setEditInstallment(null); }}>
-        <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-6">
+        <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-6">
           <DialogHeader>
             <DialogTitle className="font-bold text-base text-zinc-900 dark:text-white">
               Ubah Jadwal Angsuran
@@ -514,7 +514,7 @@ export function DebtTrackerClient({
                 value={formAmount}
                 onChange={e => setFormAmount(e.target.value.replace(/[^0-9]/g, ''))}
                 inputMode="numeric"
-                className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-stone-200/80 dark:border-zinc-700 rounded-xl font-sans font-bold text-base sm:text-sm text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 tabular-nums touch-manipulation"
+                className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 rounded-xl font-sans font-bold text-base sm:text-sm text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 tabular-nums touch-manipulation"
               />
             </div>
             <div className="space-y-1">
@@ -523,14 +523,14 @@ export function DebtTrackerClient({
                 type="date"
                 value={formDate}
                 onChange={e => setFormDate(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-stone-200/80 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 touch-manipulation"
+                className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 touch-manipulation"
               />
             </div>
           </div>
           <DialogFooter className="pt-3 flex gap-2 sm:justify-end">
             <button
               onClick={() => setEditInstallment(null)}
-              className="px-3.5 py-1.5 border border-stone-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-stone-50 dark:hover:bg-zinc-800 text-xs touch-manipulation"
+              className="px-3.5 py-1.5 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs touch-manipulation"
             >
               Batal
             </button>
@@ -547,7 +547,7 @@ export function DebtTrackerClient({
 
       {/* Add / Edit Debt Dialog */}
       <Dialog open={showDebtModal} onOpenChange={(open) => { if (!open) { setShowDebtModal(false); setEditingDebt(null); } }}>
-        <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-6">
+        <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-6">
           <DialogHeader>
             <DialogTitle className="font-bold text-base text-zinc-900 dark:text-white">
               {editingDebt ? 'Ubah Data Utang / Cicilan' : 'Tambah Utang / Cicilan Baru'}
@@ -560,7 +560,7 @@ export function DebtTrackerClient({
                 placeholder="Contoh: Cicilan Laptop, PayLater, Pinjaman Teman"
                 value={debtName}
                 onChange={e => setDebtName(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-stone-200/80 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white touch-manipulation"
+                className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white touch-manipulation"
               />
             </div>
             <div className="space-y-1">
@@ -570,7 +570,7 @@ export function DebtTrackerClient({
                 value={debtTotal ? Number(debtTotal.replace(/[^0-9]/g, '')).toLocaleString('id-ID') : ''}
                 onChange={e => setDebtTotal(e.target.value.replace(/[^0-9]/g, ''))}
                 inputMode="numeric"
-                className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-stone-200/80 dark:border-zinc-700 rounded-xl font-sans font-bold text-base sm:text-sm text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white tabular-nums touch-manipulation"
+                className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 rounded-xl font-sans font-bold text-base sm:text-sm text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white tabular-nums touch-manipulation"
               />
             </div>
           </div>
@@ -578,7 +578,7 @@ export function DebtTrackerClient({
             <button
               type="button"
               onClick={() => { setShowDebtModal(false); setEditingDebt(null); }}
-              className="px-3.5 py-1.5 border border-stone-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-stone-50 dark:hover:bg-zinc-800 text-xs touch-manipulation"
+              className="px-3.5 py-1.5 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs touch-manipulation"
             >
               Batal
             </button>
@@ -596,7 +596,7 @@ export function DebtTrackerClient({
 
       {/* Delete Debt Confirmation */}
       <Dialog open={!!deleteDebtId} onOpenChange={(open) => { if (!open) setDeleteDebtId(null); }}>
-        <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-6">
+        <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-6">
           <DialogHeader>
             <DialogTitle className="font-bold text-base text-zinc-900 dark:text-white">
               Hapus Fasilitas Utang
@@ -609,7 +609,7 @@ export function DebtTrackerClient({
             <button
               type="button"
               onClick={() => setDeleteDebtId(null)}
-              className="px-3.5 py-1.5 border border-stone-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-stone-50 dark:hover:bg-zinc-800 text-xs"
+              className="px-3.5 py-1.5 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs"
             >
               Batal
             </button>
@@ -627,7 +627,7 @@ export function DebtTrackerClient({
 
       {/* Delete Confirmation */}
       <Dialog open={!!deleteInstallmentId} onOpenChange={(open) => { if (!open) setDeleteInstallmentId(null); }}>
-        <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-6">
+        <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-6">
           <DialogHeader>
             <DialogTitle className="font-bold text-base text-zinc-900 dark:text-white">
               Hapus Angsuran
@@ -637,7 +637,7 @@ export function DebtTrackerClient({
           <DialogFooter className="pt-3 flex gap-2 sm:justify-end">
             <button
               onClick={() => setDeleteInstallmentId(null)}
-              className="px-3.5 py-1.5 border border-stone-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-stone-50 dark:hover:bg-zinc-800 text-xs"
+              className="px-3.5 py-1.5 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs"
             >
               Batal
             </button>

@@ -120,7 +120,7 @@ export function BudgetClient({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="font-bold text-2xl sm:text-3xl text-zinc-900 dark:text-white tracking-tight">
+          <h1 className="font-extrabold text-xl sm:text-2xl text-zinc-900 dark:text-white tracking-tight leading-tight">
             Anggaran Bulanan
           </h1>
           <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
@@ -148,7 +148,7 @@ export function BudgetClient({
       )}
 
       {/* Overview Card */}
-      <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200/80 dark:border-zinc-800 p-5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] space-y-3.5 transition-colors">
+      <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 p-5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] space-y-3.5 transition-colors">
         <div className="flex justify-between items-baseline text-xs">
           <span className="font-medium text-zinc-500 dark:text-zinc-400">
             Pemakaian Anggaran ({cycleLabel || formatMonth(month, year)})
@@ -157,7 +157,7 @@ export function BudgetClient({
         </div>
 
         {/* Progress Bar */}
-        <div className="w-full bg-stone-100 dark:bg-zinc-800 h-2.5 rounded-full overflow-hidden">
+        <div className="w-full bg-zinc-100 dark:bg-zinc-800 h-2.5 rounded-full overflow-hidden">
           <div
             className={cn('h-full rounded-full transition-all', overallPct < 70 ? 'bg-emerald-500' : overallPct <= 90 ? 'bg-amber-500' : 'bg-rose-500')}
             style={{ width: `${Math.min(overallPct, 100)}%` }}
@@ -165,19 +165,19 @@ export function BudgetClient({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 text-xs">
-          <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-zinc-800/70 border border-stone-200/60 dark:border-zinc-700/60">
+          <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/70 border border-zinc-200/60 dark:border-zinc-700/60">
             <span className="text-[11px] text-zinc-500 dark:text-zinc-400 block">Total Jatah Anggaran</span>
             <span className="font-bold text-sm text-zinc-900 dark:text-white tabular-nums">
               {formatCurrency(totalBudget)}
             </span>
           </div>
-          <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-zinc-800/70 border border-stone-200/60 dark:border-zinc-700/60">
+          <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/70 border border-zinc-200/60 dark:border-zinc-700/60">
             <span className="text-[11px] text-zinc-500 dark:text-zinc-400 block">Total Terpakai Siklus Ini</span>
             <span className="font-bold text-sm text-rose-600 dark:text-rose-400 tabular-nums">
               -{formatCurrency(totalSpent)}
             </span>
           </div>
-          <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-zinc-800/70 border border-stone-200/60 dark:border-zinc-700/60">
+          <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/70 border border-zinc-200/60 dark:border-zinc-700/60">
             <span className="text-[11px] text-zinc-500 dark:text-zinc-400 block">
               {totalRemaining >= 0 ? 'Sisa Uang Pos Budgeting' : 'Lewat Batas (Overbudget)'}
             </span>
@@ -194,7 +194,7 @@ export function BudgetClient({
         </div>
 
         {budgets.length > 0 && (
-          <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-stone-100 dark:border-zinc-800 text-[11px] font-semibold">
+          <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-zinc-100 dark:border-zinc-800 text-[11px] font-semibold">
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/60">
               <CheckCircle2 className="w-3.5 h-3.5" />
               <span>{safeCount} Pos Aman</span>
@@ -217,7 +217,7 @@ export function BudgetClient({
 
       {/* Budget list */}
       {budgets.length === 0 ? (
-        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200/80 dark:border-zinc-800 p-8 text-center shadow-[0_1px_3px_rgba(0,0,0,0.02)] space-y-2.5 transition-colors">
+        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 p-8 text-center shadow-[0_1px_3px_rgba(0,0,0,0.02)] space-y-2.5 transition-colors">
           <PieChart className="w-8 h-8 text-zinc-400 dark:text-zinc-500 mx-auto" />
           <p className="font-semibold text-sm text-zinc-900 dark:text-white">Belum Ada Anggaran Tercatat</p>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">Atur alokasi anggaran per kategori belanja untuk mengontrol pengeluaran.</p>
@@ -229,8 +229,8 @@ export function BudgetClient({
           </button>
         </div>
       ) : (
-        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200/80 dark:border-zinc-800 shadow-[0_1px_3px_rgba(0,0,0,0.02)] overflow-hidden transition-colors">
-          <div className="divide-y divide-stone-100 dark:divide-zinc-800">
+        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 shadow-[0_1px_3px_rgba(0,0,0,0.02)] overflow-hidden transition-colors">
+          <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
           {budgets
             .slice((currentPage - 1) * pageSize, currentPage * pageSize)
             .map(budget => {
@@ -239,7 +239,7 @@ export function BudgetClient({
             const isWarning = budget.percentage >= 70 && budget.percentage <= 90;
 
             return (
-              <div key={budget.id} className="p-4 sm:p-5 hover:bg-stone-50/60 dark:hover:bg-zinc-800/40 transition-colors space-y-2.5">
+              <div key={budget.id} className="p-4 sm:p-5 hover:bg-zinc-50/60 dark:hover:bg-zinc-800/40 transition-colors space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="font-semibold text-sm text-zinc-900 dark:text-white">
                     {budget.category?.name}
@@ -247,7 +247,7 @@ export function BudgetClient({
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => openEdit(budget)}
-                      className="p-1.5 text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 hover:bg-stone-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
+                      className="p-1.5 text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
                       title="Edit"
                     >
                       <Pencil className="w-3.5 h-3.5" />
@@ -267,7 +267,7 @@ export function BudgetClient({
                   <span className="text-zinc-400 dark:text-zinc-500 tabular-nums">/ {formatCurrency(budget.amount)}</span>
                 </div>
 
-                <div className="w-full bg-stone-100 dark:bg-zinc-800 h-2 rounded-full overflow-hidden">
+                <div className="w-full bg-zinc-100 dark:bg-zinc-800 h-2 rounded-full overflow-hidden">
                   <div
                     className={cn('h-full rounded-full transition-all', isDanger ? 'bg-rose-500' : isWarning ? 'bg-amber-500' : 'bg-emerald-500')}
                     style={{ width: `${pct}%` }}
@@ -301,7 +301,7 @@ export function BudgetClient({
 
       {/* Modernized Form Dialog (No Horizontal Scroll, No Native Select) */}
       <Dialog open={showForm} onOpenChange={(open) => { if (!open) { setShowForm(false); resetForm(); } }}>
-        <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-5 sm:p-6 overflow-x-hidden">
+        <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-5 sm:p-6 overflow-x-hidden">
           <DialogHeader>
             <DialogTitle className="font-bold text-base text-zinc-900 dark:text-white">
               {editBudget ? 'Ubah Alokasi Anggaran' : 'Tetapkan Anggaran Baru'}
@@ -325,8 +325,8 @@ export function BudgetClient({
                       className={cn(
                         'p-2.5 rounded-xl border text-left font-bold text-xs flex items-center gap-2 transition-all touch-manipulation',
                         isSelected
-                          ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white shadow-2xs'
-                          : 'bg-stone-50 dark:bg-zinc-800/80 text-zinc-700 dark:text-zinc-300 border-stone-200 dark:border-zinc-700 hover:border-zinc-400',
+                          ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white shadow-sm'
+                          : 'bg-zinc-50 dark:bg-zinc-800/80 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700 hover:border-zinc-400',
                         editBudget && !isSelected && 'opacity-40 cursor-not-allowed'
                       )}
                     >
@@ -346,7 +346,7 @@ export function BudgetClient({
               <label className="font-semibold text-zinc-700 dark:text-zinc-300 block">
                 Nominal Jatah Anggaran (Rp)
               </label>
-              <div className="relative flex items-center bg-stone-50 dark:bg-zinc-800/90 border border-stone-200 dark:border-zinc-700 rounded-2xl px-3.5 py-2.5 focus-within:ring-2 focus-within:ring-zinc-900 dark:focus-within:ring-white">
+              <div className="relative flex items-center bg-zinc-50 dark:bg-zinc-800/90 border border-zinc-200 dark:border-zinc-700 rounded-2xl px-3.5 py-2.5 focus-within:ring-2 focus-within:ring-zinc-900 dark:focus-within:ring-white">
                 <span className="text-sm font-extrabold text-zinc-400 dark:text-zinc-500 mr-2 select-none">
                   Rp
                 </span>
@@ -378,7 +378,7 @@ export function BudgetClient({
                       const cur = parseInt(formAmount.replace(/[^0-9]/g, '') || '0', 10);
                       setFormAmount(String(cur + amt));
                     }}
-                    className="py-1.5 px-2 bg-stone-100 dark:bg-zinc-800 hover:bg-stone-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 rounded-xl text-[11px] font-bold transition-colors touch-manipulation text-center"
+                    className="py-1.5 px-2 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 rounded-xl text-[11px] font-bold transition-colors touch-manipulation text-center"
                   >
                     +{amt >= 1000000 ? `${amt / 1000000}jt` : `${amt / 1000}rb`}
                   </button>
@@ -389,7 +389,7 @@ export function BudgetClient({
           <DialogFooter className="pt-3 flex gap-2">
             <button
               onClick={() => { setShowForm(false); resetForm(); }}
-              className="flex-1 py-2.5 border border-stone-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-bold hover:bg-stone-50 dark:hover:bg-zinc-800 text-xs touch-manipulation"
+              className="flex-1 py-2.5 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-bold hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs touch-manipulation"
             >
               Batal
             </button>
@@ -406,7 +406,7 @@ export function BudgetClient({
 
       {/* Delete Confirmation */}
       <Dialog open={!!deleteId} onOpenChange={(open) => { if (!open) setDeleteId(null); }}>
-        <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-6">
+        <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-6">
           <DialogHeader>
             <DialogTitle className="font-bold text-base text-zinc-900 dark:text-white">
               Hapus Anggaran
@@ -418,7 +418,7 @@ export function BudgetClient({
           <DialogFooter className="pt-3 flex gap-2 sm:justify-end">
             <button
               onClick={() => setDeleteId(null)}
-              className="px-3.5 py-1.5 border border-stone-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-stone-50 dark:hover:bg-zinc-800 text-xs"
+              className="px-3.5 py-1.5 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs"
             >
               Batal
             </button>

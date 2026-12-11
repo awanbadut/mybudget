@@ -185,9 +185,9 @@ export function RecurringManager({ recurringList, categories, currentMonth, curr
   const filteredCategories = categories.filter(c => c.type === type);
 
   return (
-    <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200/80 dark:border-zinc-800 shadow-[0_1px_3px_rgba(0,0,0,0.02)] p-4 sm:p-6 space-y-4 transition-colors">
+    <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 shadow-[0_1px_3px_rgba(0,0,0,0.02)] p-4 sm:p-6 space-y-4 transition-colors">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stone-100 dark:border-zinc-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-100 dark:border-zinc-800">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 flex items-center justify-center border border-purple-100 dark:border-purple-900/40">
             <Repeat className="w-4 h-4 stroke-[2.2]" />
@@ -251,12 +251,12 @@ export function RecurringManager({ recurringList, categories, currentMonth, curr
                 className={cn(
                   'flex items-center justify-between gap-3 p-3 rounded-xl border transition-all',
                   item.isActive
-                    ? 'border-stone-100 dark:border-zinc-800/80 bg-stone-50/50 dark:bg-zinc-800/30'
-                    : 'border-dashed border-stone-200 dark:border-zinc-800 opacity-60 bg-stone-50/20'
+                    ? 'border-zinc-100 dark:border-zinc-800/80 bg-zinc-50/50 dark:bg-zinc-800/30'
+                    : 'border-dashed border-zinc-200 dark:border-zinc-800 opacity-60 bg-zinc-50/20'
                 )}
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <div className="w-8 h-8 rounded-xl bg-white dark:bg-zinc-800 border border-stone-200/60 dark:border-zinc-700/60 flex items-center justify-center flex-shrink-0">
+                  <div className="w-8 h-8 rounded-xl bg-white dark:bg-zinc-800 border border-zinc-200/60 dark:border-zinc-700/60 flex items-center justify-center flex-shrink-0">
                     <span className="font-mono text-xs font-bold text-zinc-700 dark:text-zinc-300">
                       {item.dueDay}
                     </span>
@@ -267,7 +267,7 @@ export function RecurringManager({ recurringList, categories, currentMonth, curr
                       <p className="font-semibold text-xs sm:text-sm text-zinc-900 dark:text-zinc-100 truncate">
                         {item.name}
                       </p>
-                      <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-stone-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400">
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400">
                         {item.category?.name || 'Kategori'}
                       </span>
                       {isPosted ? (
@@ -309,7 +309,7 @@ export function RecurringManager({ recurringList, categories, currentMonth, curr
                         'p-1.5 rounded-lg transition-colors',
                         item.isActive
                           ? 'text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
-                          : 'text-zinc-400 hover:bg-stone-100 dark:hover:bg-zinc-800'
+                          : 'text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800'
                       )}
                     >
                       <Power className="w-3.5 h-3.5" />
@@ -317,7 +317,7 @@ export function RecurringManager({ recurringList, categories, currentMonth, curr
                     <button
                       type="button"
                       onClick={() => openEdit(item)}
-                      className="p-1.5 text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
+                      className="p-1.5 text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
                       title="Edit"
                     >
                       <Pencil className="w-3.5 h-3.5" />
@@ -348,7 +348,7 @@ export function RecurringManager({ recurringList, categories, currentMonth, curr
           }
         }}
       >
-        <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-5 sm:p-6 w-full">
+        <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-5 sm:p-6 w-full">
           <DialogHeader>
             <DialogTitle className="font-bold text-base sm:text-lg text-zinc-900 dark:text-white">
               {editingItem ? 'Edit Transaksi Berulang' : 'Tambah Transaksi Berulang Baru'}
@@ -357,7 +357,7 @@ export function RecurringManager({ recurringList, categories, currentMonth, curr
 
           <form onSubmit={handleSubmit} className="space-y-3.5 text-xs pt-1 sm:pt-2">
             {/* Type toggle */}
-            <div className="flex gap-2 p-1 bg-stone-100 dark:bg-zinc-800 rounded-xl">
+            <div className="flex gap-2 p-1 bg-zinc-100 dark:bg-zinc-800 rounded-xl">
               {(['expense', 'income'] as const).map(t => (
                 <button
                   key={t}
@@ -386,7 +386,7 @@ export function RecurringManager({ recurringList, categories, currentMonth, curr
                 placeholder="Contoh: Sewa Kos, WiFi Indihome, Spotify Premium"
                 value={name}
                 onChange={e => setName(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-stone-200/80 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-zinc-400"
+                className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-zinc-400"
               />
             </div>
 
@@ -398,7 +398,7 @@ export function RecurringManager({ recurringList, categories, currentMonth, curr
                 <select
                   value={categoryId}
                   onChange={e => setCategoryId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-stone-200/80 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900"
+                  className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900"
                 >
                   <option value="">Pilih Kategori</option>
                   {filteredCategories.map(cat => (
@@ -419,7 +419,7 @@ export function RecurringManager({ recurringList, categories, currentMonth, curr
                   max="31"
                   value={dueDay}
                   onChange={e => setDueDay(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-stone-200/80 dark:border-zinc-700 rounded-xl font-bold text-base sm:text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 tabular-nums"
+                  className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 rounded-xl font-bold text-base sm:text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 tabular-nums"
                 />
               </div>
             </div>
@@ -437,7 +437,7 @@ export function RecurringManager({ recurringList, categories, currentMonth, curr
                   value={amount ? Number(amount.replace(/[^0-9]/g, '')).toLocaleString('id-ID') : ''}
                   onChange={e => setAmount(e.target.value.replace(/[^0-9]/g, ''))}
                   inputMode="numeric"
-                  className="w-full pl-9 pr-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-stone-200/80 dark:border-zinc-700 rounded-xl font-sans font-bold text-base sm:text-base text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 tabular-nums"
+                  className="w-full pl-9 pr-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 rounded-xl font-sans font-bold text-base sm:text-base text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 tabular-nums"
                 />
               </div>
             </div>
@@ -450,7 +450,7 @@ export function RecurringManager({ recurringList, categories, currentMonth, curr
                 placeholder="Contoh: Pembayaran auto-debet via m-banking"
                 value={note}
                 onChange={e => setNote(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-stone-200/80 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900"
+                className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900"
               />
             </div>
 
@@ -467,7 +467,7 @@ export function RecurringManager({ recurringList, categories, currentMonth, curr
                   setShowForm(false);
                   resetForm();
                 }}
-                className="flex-1 sm:flex-initial px-4 py-2 border border-stone-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-stone-50 dark:hover:bg-zinc-800"
+                className="flex-1 sm:flex-initial px-4 py-2 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800"
               >
                 Batal
               </button>
@@ -490,7 +490,7 @@ export function RecurringManager({ recurringList, categories, currentMonth, curr
           if (!open) setDeleteId(null);
         }}
       >
-        <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-5 sm:p-6 w-full">
+        <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-5 sm:p-6 w-full">
           <DialogHeader>
             <DialogTitle className="font-bold text-base text-zinc-900 dark:text-white">
               Hapus Transaksi Berulang
@@ -502,7 +502,7 @@ export function RecurringManager({ recurringList, categories, currentMonth, curr
           <DialogFooter className="pt-3 flex flex-row gap-2 justify-end">
             <button
               onClick={() => setDeleteId(null)}
-              className="flex-1 sm:flex-initial px-3.5 py-1.5 border border-stone-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-stone-50 dark:hover:bg-zinc-800 text-xs"
+              className="flex-1 sm:flex-initial px-3.5 py-1.5 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs"
             >
               Batal
             </button>

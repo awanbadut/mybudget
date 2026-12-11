@@ -50,7 +50,7 @@ export function ExpenseChart({ data = {}, total = 0 }: ExpenseChartProps) {
         <h3 className="font-semibold text-xs sm:text-sm text-zinc-900 dark:text-white truncate">
           Pengeluaran per Kategori
         </h3>
-        <span className="text-[11px] sm:text-xs font-semibold text-zinc-900 dark:text-white tabular-nums bg-stone-100 dark:bg-zinc-800 px-2.5 py-1 rounded-full flex-shrink-0">
+        <span className="text-[11px] sm:text-xs font-semibold text-zinc-900 dark:text-white tabular-nums bg-zinc-100 dark:bg-zinc-800 px-2.5 py-1 rounded-full flex-shrink-0">
           Total: {formatCurrency(total)}
         </span>
       </div>
@@ -79,7 +79,7 @@ export function ExpenseChart({ data = {}, total = 0 }: ExpenseChartProps) {
                   return (
                     <div className="bg-zinc-900 dark:bg-zinc-800 text-white p-2.5 text-xs rounded-xl shadow-lg border border-zinc-800 dark:border-zinc-700">
                       <p className="font-medium">{item.name}</p>
-                      <p className="font-semibold text-stone-200 dark:text-zinc-200 mt-0.5">{formatCurrency(Number(item.value))}</p>
+                      <p className="font-semibold text-zinc-200 dark:text-zinc-200 mt-0.5">{formatCurrency(Number(item.value))}</p>
                     </div>
                   );
                 }
@@ -91,7 +91,7 @@ export function ExpenseChart({ data = {}, total = 0 }: ExpenseChartProps) {
       </div>
 
       {/* Legend list */}
-      <div className="space-y-2 pt-2 border-t border-stone-100 dark:border-zinc-800 min-w-0">
+      <div className="space-y-2 pt-2 border-t border-zinc-100 dark:border-zinc-800 min-w-0">
         {chartData.slice(0, 5).map((item, i) => (
           <div key={item.name} className="flex items-center justify-between text-xs gap-2 min-w-0">
             <div className="flex items-center gap-2 min-w-0">

@@ -32,7 +32,7 @@ export function DatabaseErrorRetry({ error }: DatabaseErrorRetryProps) {
       </div>
 
       {error && (
-        <div className="bg-stone-50 dark:bg-zinc-800/80 border border-stone-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 p-3 rounded-xl text-[11px] font-mono text-left break-all max-h-32 overflow-y-auto">
+        <div className="bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 p-3 rounded-xl text-[11px] font-mono text-left break-all max-h-32 overflow-y-auto">
           {error}
         </div>
       )}

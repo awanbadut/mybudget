@@ -217,7 +217,7 @@ export function CycleCalendarHeatmap({
   const activeDayObj = daysList.find(d => d.dateStr === selectedDate) || null;
 
   return (
-    <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200/80 dark:border-zinc-800 p-4 sm:p-5 shadow-xs space-y-3.5 transition-colors">
+    <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 p-4 sm:p-5 shadow-sm space-y-3.5 transition-colors">
       {/* Header & Animated Fire Streak Badge */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5">
@@ -239,8 +239,8 @@ export function CycleCalendarHeatmap({
           className={cn(
             'inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl border text-xs font-extrabold self-start sm:self-auto transition-all',
             isFlameActive
-              ? 'bg-gradient-to-r from-orange-500/15 via-amber-500/15 to-emerald-500/10 dark:from-orange-950/70 dark:via-amber-950/60 dark:to-emerald-950/40 border-orange-300/80 dark:border-orange-700/70 text-orange-950 dark:text-amber-200 shadow-2xs'
-              : 'bg-stone-100 dark:bg-zinc-800 border-stone-200 dark:border-zinc-700 text-zinc-500 dark:text-zinc-400'
+              ? 'bg-gradient-to-r from-orange-500/15 via-amber-500/15 to-emerald-500/10 dark:from-orange-950/70 dark:via-amber-950/60 dark:to-emerald-950/40 border-orange-300/80 dark:border-orange-700/70 text-orange-950 dark:text-amber-200 shadow-sm'
+              : 'bg-zinc-100 dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700 text-zinc-500 dark:text-zinc-400'
           )}
         >
           <AnimatedStreakFlame active={isFlameActive} isSuper={isSuperStreak} />
@@ -272,7 +272,7 @@ export function CycleCalendarHeatmap({
           <span>Melebihi Target (&gt; {formatCurrency(threshold)})</span>
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-sm bg-stone-200 dark:bg-zinc-700 inline-block" />
+          <span className="w-2.5 h-2.5 rounded-sm bg-zinc-200 dark:bg-zinc-700 inline-block" />
           <span>Belum Tiba</span>
         </span>
       </div>
@@ -293,12 +293,12 @@ export function CycleCalendarHeatmap({
                 'p-1.5 rounded-xl border text-center transition-all active:scale-95 touch-manipulation flex flex-col items-center justify-center min-h-[46px] relative',
                 isSelected && 'ring-2 ring-zinc-900 dark:ring-white',
                 d.isFuture
-                  ? 'bg-stone-50/50 dark:bg-zinc-800/30 border-stone-100 dark:border-zinc-800/60 text-zinc-400 dark:text-zinc-600'
+                  ? 'bg-zinc-50/50 dark:bg-zinc-800/30 border-zinc-100 dark:border-zinc-800/60 text-zinc-400 dark:text-zinc-600'
                   : isOnTarget
                   ? 'bg-emerald-50/90 dark:bg-emerald-950/40 border-emerald-200/80 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-200'
                   : isOverTarget
                   ? 'bg-rose-50/90 dark:bg-rose-950/40 border-rose-200/80 dark:border-rose-800/60 text-rose-800 dark:text-rose-200'
-                  : 'bg-stone-50 dark:bg-zinc-800 border-stone-200 dark:border-zinc-700'
+                  : 'bg-zinc-50 dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700'
               )}
             >
               <span className="text-[11px] font-extrabold leading-none">
@@ -323,7 +323,7 @@ export function CycleCalendarHeatmap({
 
       {/* Selected Date Detail Drawer */}
       {activeDayObj && (
-        <div className="p-3 rounded-xl bg-stone-50 dark:bg-zinc-800/70 border border-stone-200/70 dark:border-zinc-700/70 space-y-2 text-xs animate-in fade-in-50">
+        <div className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-800/70 border border-zinc-200/70 dark:border-zinc-700/70 space-y-2 text-xs animate-in fade-in-50">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <span className="font-bold text-zinc-900 dark:text-white">
               Tanggal {activeDayObj.dayNum} {activeDayObj.monthShort} ({activeDayObj.dateStr})
@@ -360,7 +360,7 @@ export function CycleCalendarHeatmap({
               <span>Tidak ada pengeluaran pada tanggal ini — hemat maksimal sesuai target!</span>
             </p>
           ) : (
-            <div className="divide-y divide-stone-200/60 dark:divide-zinc-700/60">
+            <div className="divide-y divide-zinc-200/60 dark:divide-zinc-700/60">
               {activeDayObj.items.map((it, idx) => (
                 <div key={it.id || idx} className="py-1.5 flex items-center justify-between gap-2 text-[11px]">
                   <span className="text-zinc-700 dark:text-zinc-200 font-medium truncate">

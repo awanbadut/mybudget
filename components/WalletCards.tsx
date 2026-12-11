@@ -81,7 +81,7 @@ export function WalletCards({
           <h2 className="text-[15px] sm:text-base font-bold text-zinc-900 dark:text-white tracking-tight truncate">
             Dompet &amp; Rekening
           </h2>
-          <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-stone-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400">
+          <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400">
             {accounts.length}
           </span>
         </div>
@@ -109,7 +109,7 @@ export function WalletCards({
           <button
             type="button"
             onClick={() => { setSelectedAccount(null); setShowAddAccount(true); }}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-stone-100 hover:bg-stone-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 rounded-xl text-[11px] font-bold transition-all active:scale-95 touch-manipulation"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 rounded-xl text-[11px] font-bold transition-all active:scale-95 touch-manipulation"
           >
             <Plus className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Dompet</span>
@@ -122,7 +122,7 @@ export function WalletCards({
         {accounts.map((acc) => {
           const isSavingsAcc = acc.type === 'savings' || /tabungan|simpanan|celengan|saving/i.test(acc.name);
           const Icon = isSavingsAcc ? PiggyBank : (ICON_MAP[acc.icon || 'Wallet'] || (acc.type === 'bank' ? Building2 : acc.type === 'ewallet' ? Smartphone : Coins));
-          const accentColor = isSavingsAcc ? '#16a34a' : (acc.color || '#2563eb');
+          const accentColor = isSavingsAcc ? '#10b981' : (acc.color || '#2563eb');
           const typeLabel = isSavingsAcc
             ? 'Tabungan'
             : acc.type === 'bank'
@@ -137,21 +137,30 @@ export function WalletCards({
             <div
               key={acc.id}
               onClick={() => { setHistoryAccountId(acc.id); setShowHistory(true); }}
-              className="group relative bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200/80 dark:border-zinc-800 p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] hover:border-zinc-400 dark:hover:border-zinc-600 transition-all cursor-pointer active:scale-[0.98] touch-manipulation flex flex-col justify-between gap-2.5 min-w-0"
+              className="group relative overflow-hidden bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] hover:shadow-[0_8px_20px_-8px_rgba(0,0,0,0.10)] dark:hover:shadow-[0_8px_24px_-8px_rgba(0,0,0,0.5)] hover:border-zinc-300 dark:hover:border-zinc-700 transition-all cursor-pointer active:scale-[0.98] touch-manipulation flex flex-col justify-between gap-2.5 min-w-0"
               title="Ketuk untuk riwayat & penyesuaian saldo"
             >
+              {/* Subtle top wallet brand accent bar */}
+              <div
+                className="absolute inset-x-0 top-0 h-[2.5px] opacity-85"
+                style={{ backgroundColor: accentColor }}
+              />
+
               {/* Top Row: Icon & Edit Button */}
-              <div className="flex items-start justify-between gap-1.5">
+              <div className="flex items-start justify-between gap-1.5 pt-0.5">
                 <div
-                  className="w-8 h-8 rounded-xl flex items-center justify-center text-white shadow-xs flex-shrink-0"
-                  style={{ backgroundColor: accentColor }}
+                  className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-105"
+                  style={{
+                    backgroundColor: `${accentColor}18`,
+                    color: accentColor,
+                  }}
                 >
-                  <Icon className="w-4 h-4" />
+                  <Icon className="w-4 h-4" strokeWidth={2.2} />
                 </div>
 
                 <div className="flex items-center gap-1">
                   {acc.isDefault && (
-                    <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded-md bg-stone-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400">
+                    <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">
                       Utama
                     </span>
                   )}
@@ -162,7 +171,7 @@ export function WalletCards({
                       setSelectedAccount(acc);
                       setShowAddAccount(true);
                     }}
-                    className="p-1 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-zinc-800 transition-colors"
+                    className="p-1 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
                     title="Edit Dompet"
                   >
                     <Pencil className="w-3 h-3" />
@@ -173,7 +182,7 @@ export function WalletCards({
               {/* Bottom Row: Name & Balance */}
               <div className="min-w-0">
                 <div className="flex items-center gap-1 min-w-0">
-                  <p className="font-bold text-xs sm:text-[13px] text-zinc-900 dark:text-white truncate">
+                  <p className="font-bold text-xs sm:text-[13px] text-zinc-800 dark:text-zinc-200 truncate">
                     {acc.name}
                   </p>
                   <span className="text-[10px] text-zinc-400 dark:text-zinc-500 flex-shrink-0">
@@ -182,8 +191,8 @@ export function WalletCards({
                 </div>
                 <p
                   className={cn(
-                    'text-sm sm:text-[15px] font-extrabold tabular-nums tracking-tight truncate mt-0.5',
-                    acc.balance >= 0 ? 'text-zinc-900 dark:text-white' : 'text-rose-600 dark:text-rose-400'
+                    'text-[14.5px] sm:text-[15.5px] font-extrabold tabular-nums tracking-tight truncate mt-0.5',
+                    acc.balance >= 0 ? 'text-zinc-950 dark:text-white' : 'text-rose-600 dark:text-rose-400'
                   )}
                 >
                   {formatMasked(acc.balance)}

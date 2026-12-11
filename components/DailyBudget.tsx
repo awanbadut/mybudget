@@ -1,7 +1,7 @@
 'use client';
 
 import { formatCurrency } from '@/lib/currency';
-import { ForkKnife, Clock, Warning, CheckCircle } from '@phosphor-icons/react';
+import { UtensilsCrossed, Clock, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { getCycleByOffset } from '@/lib/dates';
 import { cn } from '@/lib/utils';
 
@@ -37,9 +37,9 @@ export function DailyBudget({
       {/* Header */}
       <div className="flex items-start justify-between gap-2 min-w-0">
         <div className="flex items-center gap-2.5 min-w-0">
-          {/* Solid amber icon bg */}
-          <div className="w-8 h-8 rounded-[10px] bg-amber-500 text-white flex items-center justify-center flex-shrink-0">
-            <ForkKnife size={15} weight="fill" />
+          {/* Soft-tinted amber icon */}
+          <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center flex-shrink-0">
+            <UtensilsCrossed className="w-4 h-4" strokeWidth={2} />
           </div>
           <div className="min-w-0">
             <h3 className="font-semibold text-[13.5px] sm:text-[14.5px] text-zinc-900 dark:text-white leading-none">
@@ -48,9 +48,8 @@ export function DailyBudget({
             <p className="text-[11px] text-zinc-400 dark:text-zinc-500 mt-1 truncate">{label}</p>
           </div>
         </div>
-        {/* Solid badge — no washed-out pastel */}
         <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 flex-shrink-0">
-          <Clock size={11} weight="regular" />
+          <Clock className="w-3 h-3" strokeWidth={2} />
           <span>{isHistorical ? `${totalDays} hari (Selesai)` : `${daysRemaining}h lagi`}</span>
         </div>
       </div>
@@ -79,16 +78,16 @@ export function DailyBudget({
             Target ideal: <strong className="text-zinc-700 dark:text-zinc-300 font-semibold">{formatCurrency(dailyTarget)}/hari</strong>
           </p>
         </div>
-        {/* Status badge — solid */}
+        {/* Status badge */}
         <span className={cn(
-          'inline-flex items-center gap-1 text-[11px] font-bold px-3 py-1.5 rounded-full flex-shrink-0',
+          'inline-flex items-center gap-1 text-[11px] font-bold px-3 py-1 rounded-full flex-shrink-0',
           isOverBudget
-            ? 'bg-red-600 text-white'
-            : 'bg-green-600 text-white'
+            ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
+            : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
         )}>
           {isOverBudget
-            ? <><Warning size={11} weight="fill" /><span>{isHistorical ? 'Lewat' : 'Hemat'}</span></>
-            : <><CheckCircle size={11} weight="fill" /><span>Aman</span></>}
+            ? <><AlertTriangle className="w-3 h-3" strokeWidth={2.5} /><span>{isHistorical ? 'Lewat' : 'Hemat'}</span></>
+            : <><CheckCircle2 className="w-3 h-3" strokeWidth={2.5} /><span>Aman</span></>}
         </span>
       </div>
 
@@ -100,15 +99,15 @@ export function DailyBudget({
           </span>
           <span className="text-zinc-400 dark:text-zinc-500 flex-shrink-0">
             Sisa{' '}
-            <strong className={cn('tabular-nums', budgetRemaining >= 0 ? 'text-green-600 dark:text-green-500' : 'text-red-600 dark:text-red-500')}>
+            <strong className={cn('tabular-nums', budgetRemaining >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400')}>
               {formatCurrency(budgetRemaining)}
             </strong>
           </span>
         </div>
 
-        <div className="w-full bg-zinc-100 dark:bg-zinc-800 h-[4px] rounded-full overflow-hidden">
+        <div className="w-full bg-zinc-100 dark:bg-zinc-800 h-[5px] rounded-full overflow-hidden">
           <div
-            className={cn('h-full rounded-full transition-all duration-500', isOverBudget ? 'bg-red-600' : 'bg-green-600')}
+            className={cn('h-full rounded-full transition-all duration-500', isOverBudget ? 'bg-rose-500' : 'bg-emerald-500')}
             style={{ width: `${percentageSpent}%` }}
           />
         </div>

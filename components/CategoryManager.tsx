@@ -106,10 +106,10 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
   }
 
   return (
-    <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200/80 dark:border-zinc-800 shadow-[0_1px_3px_rgba(0,0,0,0.02)] p-5 sm:p-6 space-y-4 transition-colors">
+    <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 shadow-[0_1px_3px_rgba(0,0,0,0.02)] p-5 sm:p-6 space-y-4 transition-colors">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-stone-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 flex items-center justify-center">
+          <div className="w-8 h-8 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 flex items-center justify-center">
             <Tag className="w-4 h-4" />
           </div>
           <h2 className="font-semibold text-base text-zinc-900 dark:text-white">Manajemen Kategori</h2>
@@ -124,7 +124,7 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 p-1 bg-stone-100 dark:bg-zinc-800 rounded-xl">
+      <div className="flex gap-1 p-1 bg-zinc-100 dark:bg-zinc-800 rounded-xl">
         {(['expense', 'income'] as const).map(t => (
           <button
             key={t}
@@ -148,7 +148,7 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
             const safeColor = cat.color || '#94a3b8';
             const CatIcon = (cat.icon && ICON_COMPONENTS[cat.icon]) || Tag;
             return (
-            <div key={cat.id} className="flex items-center justify-between px-3 py-2.5 rounded-xl border border-stone-100 dark:border-zinc-800 hover:bg-stone-50 dark:hover:bg-zinc-800/50 transition-colors">
+            <div key={cat.id} className="flex items-center justify-between px-3 py-2.5 rounded-xl border border-zinc-100 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
               <div className="flex items-center gap-2.5">
                 <div
                   className="w-7 h-7 rounded-lg flex-shrink-0 flex items-center justify-center text-white"
@@ -164,7 +164,7 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
                   onClick={() => openEdit(cat)}
                   aria-label={`Edit kategori ${cat.name}`}
                   title="Edit kategori"
-                  className="p-1.5 text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
+                  className="p-1.5 text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
                 >
                   <Pencil className="w-3.5 h-3.5" />
                 </button>
@@ -186,7 +186,7 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
 
       {/* Add/Edit Dialog */}
       <Dialog open={showForm} onOpenChange={open => { if (!open) setShowForm(false); }}>
-        <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-6">
+        <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-6">
           <DialogHeader>
             <DialogTitle className="font-bold text-base text-zinc-900 dark:text-white">
               {editCat ? 'Edit Kategori' : 'Kategori Baru'}
@@ -196,7 +196,7 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
             {!editCat && (
               <div className="space-y-1">
                 <label className="font-semibold text-zinc-700 dark:text-zinc-300">Tipe</label>
-                <div className="flex gap-2 p-1 bg-stone-100 dark:bg-zinc-800 rounded-xl">
+                <div className="flex gap-2 p-1 bg-zinc-100 dark:bg-zinc-800 rounded-xl">
                   {(['expense', 'income'] as const).map(t => (
                     <button
                       key={t}
@@ -219,7 +219,7 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
                 placeholder="Contoh: Parkir, Investasi, dll"
                 value={formName}
                 onChange={e => setFormName(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-stone-200/80 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white"
+                className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white"
               />
             </div>
             <div className="space-y-1">
@@ -255,7 +255,7 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
                         'h-8 rounded-lg flex items-center justify-center border transition-all',
                         active
                           ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white'
-                          : 'bg-stone-50 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border-stone-200 dark:border-zinc-700 hover:border-zinc-400'
+                          : 'bg-zinc-50 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700 hover:border-zinc-400'
                       )}
                     >
                       <IconComp className="w-4 h-4" />
@@ -269,7 +269,7 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
           <DialogFooter className="pt-3 flex gap-2 sm:justify-end">
             <button
               onClick={() => setShowForm(false)}
-              className="flex-1 sm:flex-initial px-3.5 py-1.5 border border-stone-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-stone-50 dark:hover:bg-zinc-800 text-xs"
+              className="flex-1 sm:flex-initial px-3.5 py-1.5 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs"
             >
               Batal
             </button>
@@ -286,7 +286,7 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
 
       {/* Delete Confirmation */}
       <Dialog open={!!deleteCatId} onOpenChange={open => { if (!open) setDeleteCatId(null); }}>
-        <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-6">
+        <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-6">
           <DialogHeader>
             <DialogTitle className="font-bold text-base text-zinc-900 dark:text-white">Hapus Kategori</DialogTitle>
           </DialogHeader>
@@ -294,7 +294,7 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
           <DialogFooter className="pt-3 flex gap-2 sm:justify-end">
             <button
               onClick={() => setDeleteCatId(null)}
-              className="px-3.5 py-1.5 border border-stone-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-stone-50 dark:hover:bg-zinc-800 text-xs"
+              className="px-3.5 py-1.5 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs"
             >
               Batal
             </button>

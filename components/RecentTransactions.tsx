@@ -1,26 +1,26 @@
 import { formatCurrency } from '@/lib/currency';
 import { formatDateShort } from '@/lib/dates';
 import {
-  House, ForkKnife, CreditCard, MusicNotes, Bag, Car,
-  ShoppingCart, FileText, Heart, DotsThree, TrendUp, Money, Gift, Laptop, ArrowsLeftRight,
-} from '@phosphor-icons/react/dist/ssr';
-import { PiggyBank, Scale, Plus } from 'lucide-react';
+  Home, UtensilsCrossed, CreditCard, Music, ShoppingBag, Car,
+  ShoppingCart, FileText, Heart, MoreHorizontal, TrendingUp, Banknote, Gift, Laptop, ArrowLeftRight,
+  PiggyBank, Scale, Plus,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 
 const ICON_MAP: Record<string, React.ElementType> = {
-  Home: House,
-  UtensilsCrossed: ForkKnife,
+  Home,
+  UtensilsCrossed,
   CreditCard,
-  Music: MusicNotes,
-  ShoppingBag: Bag,
+  Music,
+  ShoppingBag,
   Car,
   ShoppingCart,
   FileText,
   Heart,
-  MoreHorizontal: DotsThree,
-  TrendingUp: TrendUp,
-  Banknote: Money,
+  MoreHorizontal,
+  TrendingUp,
+  Banknote,
   Gift,
   Laptop,
 };
@@ -47,7 +47,7 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
     return (
       <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-8 sm:p-10 text-center space-y-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-colors">
         <div className="w-12 h-12 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-400 flex items-center justify-center mx-auto">
-          <DotsThree size={22} weight="bold" />
+          <MoreHorizontal className="w-5 h-5" />
         </div>
         <div className="space-y-1">
           <p className="font-semibold text-[14px] text-zinc-900 dark:text-white">Belum ada transaksi di siklus ini</p>
@@ -77,7 +77,7 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
           tx.name.startsWith('Setor Tabungan')
         ));
         const iconName = tx.category?.icon || 'MoreHorizontal';
-        const PhosphorIcon = isTransfer ? ArrowsLeftRight : (ICON_MAP[iconName] || DotsThree);
+        const CategoryIcon = isTransfer ? ArrowLeftRight : (ICON_MAP[iconName] || MoreHorizontal);
         const isLast = index === transactions.length - 1;
 
         return (
@@ -85,30 +85,30 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
             key={tx.id}
             href="/transactions"
             className={cn(
-              'flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 hover:bg-zinc-50 dark:hover:bg-zinc-800 active:bg-zinc-100 dark:active:bg-zinc-800 transition-colors group',
+              'flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 hover:bg-zinc-50 dark:hover:bg-zinc-800/60 active:bg-zinc-100 dark:active:bg-zinc-800 transition-colors group',
               !isLast && 'border-b border-zinc-100 dark:border-zinc-800'
             )}
           >
             {/* Icon + details */}
             <div className="flex items-center gap-3 min-w-0">
               <div className={cn(
-                'w-9 h-9 rounded-[11px] flex items-center justify-center flex-shrink-0',
+                'w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0',
                 isAdjustment
-                  ? 'bg-amber-500 text-white'
+                  ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400'
                   : isSavingsTransfer
-                  ? 'bg-emerald-600 text-white'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400'
                   : isTransfer
-                  ? 'bg-blue-600 text-white'
+                  ? 'bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400'
                   : isIncome
-                  ? 'bg-green-600 text-white'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400'
                   : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300'
               )}>
                 {isAdjustment ? (
-                  <Scale className="w-4 h-4" />
+                  <Scale className="w-4 h-4" strokeWidth={2} />
                 ) : isSavingsTransfer ? (
-                  <PiggyBank className="w-4 h-4" />
+                  <PiggyBank className="w-4 h-4" strokeWidth={2} />
                 ) : (
-                  <PhosphorIcon size={16} weight={isTransfer || isIncome ? 'bold' : 'regular'} />
+                  <CategoryIcon className="w-4 h-4" strokeWidth={2} />
                 )}
               </div>
               <div className="min-w-0">
@@ -149,7 +149,7 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
                   : isTransfer
                   ? 'text-blue-600 dark:text-blue-400'
                   : isIncome
-                  ? 'text-green-600 dark:text-green-500'
+                  ? 'text-emerald-600 dark:text-emerald-400'
                   : 'text-zinc-900 dark:text-white'
               )}>
                 {isSavingsTransfer ? '→ ' : isTransfer ? '⇄ ' : isIncome ? '+' : '-'}{formatCurrency(tx.amount)}
@@ -161,7 +161,7 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
                   : isTransfer
                   ? 'text-blue-600 dark:text-blue-400'
                   : isIncome
-                  ? 'text-green-600 dark:text-green-500'
+                  ? 'text-emerald-600 dark:text-emerald-400'
                   : 'text-zinc-400 dark:text-zinc-500'
               )}>
                 {isSavingsTransfer ? 'Tabungan' : isTransfer ? 'Transfer' : isIncome ? 'Masuk' : 'Keluar'}
