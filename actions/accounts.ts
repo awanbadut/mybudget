@@ -134,41 +134,46 @@ export async function getAccounts(): Promise<{ success: boolean; data: AccountWi
       });
     }
 
-    // Fetch minimal transaction columns needed strictly for account balance calculations
-    const allUserTx = await db.query.transactions.findMany({
-      where: (t, { eq: eqFn }) => eqFn(t.userId, userId),
-      columns: {
-        id: true,
-        amount: true,
-        type: true,
-        accountId: true,
-        toAccountId: true,
-      },
-    });
+    // Aggregate income/expense/transfer per account directly in PostgreSQL
+    // instead of streaming every user transaction row into Node.js memory.
+    const aggResult: any = await db.execute(sql`
+      SELECT
+        acc_id,
+        COALESCE(SUM(inc), 0)::text AS total_income,
+        COALESCE(SUM(exp), 0)::text AS total_expense
+      FROM (
+        SELECT
+          account_id AS acc_id,
+          CASE WHEN type = 'income' THEN amount ELSE 0 END AS inc,
+          CASE WHEN type IN ('expense', 'transfer') THEN amount ELSE 0 END AS exp
+        FROM transactions
+        WHERE user_id = ${userId} AND account_id IS NOT NULL
+        UNION ALL
+        SELECT
+          to_account_id AS acc_id,
+          amount AS inc,
+          0 AS exp
+        FROM transactions
+        WHERE user_id = ${userId} AND type = 'transfer' AND to_account_id IS NOT NULL
+      ) agg
+      GROUP BY acc_id
+    `);
+
+    const aggRows: Array<{ acc_id: string; total_income: string; total_expense: string }> =
+      aggResult?.rows || (Array.isArray(aggResult) ? aggResult : []);
+    const totalsByAccount = new Map<string, { totalIncome: number; totalExpense: number }>();
+    for (const row of aggRows) {
+      totalsByAccount.set(String(row.acc_id), {
+        totalIncome: Number(row.total_income) || 0,
+        totalExpense: Number(row.total_expense) || 0,
+      });
+    }
 
     const result: AccountWithBalance[] = userAccounts.map((acc) => {
-      let balance = acc.initialBalance;
-      let totalIncome = 0;
-      let totalExpense = 0;
-
-      for (const tx of allUserTx) {
-        if (tx.accountId === acc.id) {
-          if (tx.type === 'income') {
-            balance += tx.amount;
-            totalIncome += tx.amount;
-          } else if (tx.type === 'expense') {
-            balance -= tx.amount;
-            totalExpense += tx.amount;
-          } else if (tx.type === 'transfer') {
-            balance -= tx.amount; // outgoing transfer from this account
-            totalExpense += tx.amount;
-          }
-        }
-        if (tx.type === 'transfer' && tx.toAccountId === acc.id) {
-          balance += tx.amount; // incoming transfer to this account
-          totalIncome += tx.amount;
-        }
-      }
+      const totals = totalsByAccount.get(acc.id);
+      const totalIncome = totals?.totalIncome || 0;
+      const totalExpense = totals?.totalExpense || 0;
+      const balance = acc.initialBalance + totalIncome - totalExpense;
 
       return {
         ...acc,

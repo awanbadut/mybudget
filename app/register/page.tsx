@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Eye, EyeOff, Loader2, CheckCircle2, BriefcaseBusiness, GraduationCap } from 'lucide-react';
 import { registerAction } from '@/actions/auth';
@@ -9,9 +10,10 @@ import { Logo } from '@/components/Logo';
 type UserType = 'employee' | 'student';
 
 const INPUT_CLS =
-  'w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-base sm:text-sm text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white touch-manipulation';
+  'w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-base sm:text-sm text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-white/20 focus:border-zinc-400 dark:focus:border-zinc-500 transition-colors touch-manipulation';
 
 export default function RegisterPage() {
+  const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -37,16 +39,17 @@ export default function RegisterPage() {
       } else if (result?.success) {
         setSuccess(true);
         setTimeout(() => {
-          window.location.href = '/';
-        }, 1200);
+          router.push('/');
+          router.refresh();
+        }, 1000);
       }
     });
   }
 
   if (success) {
     return (
-      <div className="min-h-screen bg-[#FAFAF9] dark:bg-zinc-950 flex items-center justify-center p-4 font-sans text-zinc-900 dark:text-zinc-100 transition-colors">
-        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-8 text-center max-w-md w-full space-y-4 transition-colors">
+      <div className="min-h-[100dvh] bg-[#F8F8F8] dark:bg-[#0F0F0F] flex items-center justify-center p-5 font-sans text-zinc-900 dark:text-zinc-100 transition-colors">
+        <div className="bg-white dark:bg-[#1c1c1e] rounded-2xl border border-zinc-200/80 dark:border-zinc-700/50 shadow-[0_4px_24px_rgba(0,0,0,0.06),_inset_0_1px_0_rgba(255,255,255,0.80)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.24),_inset_0_1px_0_rgba(255,255,255,0.04)] p-8 text-center max-w-md w-full space-y-4 transition-colors">
           <div className="w-12 h-12 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/50 text-emerald-600 dark:text-emerald-400 rounded-full flex items-center justify-center mx-auto">
             <CheckCircle2 className="w-6 h-6" />
           </div>
@@ -55,7 +58,7 @@ export default function RegisterPage() {
             Selamat datang di My Budget. Membuka dashboard pribadi Anda...
           </p>
           <button
-            onClick={() => { window.location.href = '/'; }}
+            onClick={() => { router.push('/'); router.refresh(); }}
             className="w-full bg-zinc-900 dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-100 text-white dark:text-zinc-900 py-2.5 rounded-xl text-xs font-semibold shadow-sm transition-all"
           >
             Buka Dashboard Sekarang
@@ -66,26 +69,26 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAFAF9] dark:bg-zinc-950 flex items-center justify-center p-4 font-sans text-zinc-900 dark:text-zinc-100 transition-colors">
+    <div className="min-h-[100dvh] bg-[#F8F8F8] dark:bg-[#0F0F0F] flex items-center justify-center p-5 font-sans text-zinc-900 dark:text-zinc-100 transition-colors">
       <div className="w-full max-w-md space-y-6">
 
         {/* Brand Header */}
-        <div className="text-center space-y-3">
+        <div className="text-center space-y-3.5">
           <div className="flex items-center justify-center">
-            <Logo className="w-12 h-12" />
+            <Logo className="w-14 h-14" />
           </div>
           <div className="space-y-1">
-            <h1 className="font-bold text-2xl sm:text-3xl text-zinc-900 dark:text-white tracking-tight">
+            <h1 className="font-bold text-[1.6rem] text-zinc-900 dark:text-white tracking-tight">
               Daftar Akun Baru
             </h1>
-            <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400">
+            <p className="text-[13.5px] text-zinc-400 dark:text-zinc-500">
               Mulai kelola keuangan pribadi Anda
             </p>
           </div>
         </div>
 
         {/* Card */}
-        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 p-6 sm:p-8 shadow-[0_4px_20px_rgba(0,0,0,0.03)] space-y-5 transition-colors">
+        <div className="bg-white dark:bg-[#1c1c1e] rounded-2xl border border-zinc-200/80 dark:border-zinc-700/50 p-6 sm:p-7 shadow-[0_4px_24px_rgba(0,0,0,0.06),_inset_0_1px_0_rgba(255,255,255,0.80)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.24),_inset_0_1px_0_rgba(255,255,255,0.04)] space-y-5 transition-colors">
           <form onSubmit={handleSubmit} className="space-y-4 text-xs">
 
             {/* ── User type toggle ── */}
@@ -242,8 +245,11 @@ export default function RegisterPage() {
 
             {/* ── Mahasiswa: info kiriman ── */}
             {userType === 'student' && (
-              <div className="rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/40 p-3.5 text-[11px] text-blue-700 dark:text-blue-300 space-y-1">
-                <p className="font-semibold">Mode Mahasiswa / Uang Kiriman 🎓</p>
+              <div className="rounded-xl bg-blue-50/80 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/40 p-3.5 text-[11px] text-blue-700 dark:text-blue-300 space-y-1">
+                <p className="font-semibold flex items-center gap-1.5">
+                  <GraduationCap className="w-3.5 h-3.5 flex-shrink-0" />
+                  <span>Mode Mahasiswa / Uang Kiriman</span>
+                </p>
                 <p className="text-blue-600/80 dark:text-blue-400/80 leading-relaxed">
                   Anda tidak perlu mengisi gaji bulanan atau tanggal gajian. Cukup catat setiap kiriman
                   masuk sebagai pemasukan, dan pantau pengeluarannya dari dashboard.

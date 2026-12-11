@@ -22,51 +22,51 @@ const APP_MENU_ITEMS = [
   {
     href: '/',
     label: 'Beranda',
-    desc: 'Ringkasan saldo, kartu ATM & siklus',
+    desc: 'Saldo & siklus',
     icon: Home,
-    color: 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900',
-  },
-  {
-    href: '/savings',
-    label: 'Tabungan',
-    desc: 'Simpanan & rencana dana masa depan',
-    icon: PiggyBank,
-    color: 'bg-blue-600 text-white',
-  },
-  {
-    href: '/budget',
-    label: 'Anggaran',
-    desc: 'Jatah belanja per pos kategori',
-    icon: PieChart,
-    color: 'bg-emerald-600 text-white',
+    color: 'bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white',
   },
   {
     href: '/transactions',
     label: 'Transaksi',
-    desc: 'Arus kas masuk, keluar & tagihan',
+    desc: 'Masuk & keluar',
     icon: ArrowLeftRight,
-    color: 'bg-indigo-600 text-white',
+    color: 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400',
+  },
+  {
+    href: '/budget',
+    label: 'Anggaran',
+    desc: 'Pos belanja',
+    icon: PieChart,
+    color: 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400',
+  },
+  {
+    href: '/savings',
+    label: 'Tabungan',
+    desc: 'Target simpanan',
+    icon: PiggyBank,
+    color: 'bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400',
   },
   {
     href: '/debts',
     label: 'Utang & Cicilan',
-    desc: 'Jadwal angsuran & pelunasan',
+    desc: 'Jadwal angsuran',
     icon: CreditCard,
-    color: 'bg-amber-500 text-white',
+    color: 'bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400',
   },
   {
     href: '/reports',
     label: 'Laporan',
-    desc: 'Riwayat siklus & ekspor laporan',
+    desc: 'Riwayat & ekspor',
     icon: BarChart3,
-    color: 'bg-rose-600 text-white',
+    color: 'bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400',
   },
   {
     href: '/settings',
     label: 'Pengaturan',
-    desc: 'Gaji, tanggal siklus & kategori pos',
+    desc: 'Profil & siklus',
     icon: Settings,
-    color: 'bg-zinc-700 text-white',
+    color: 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300',
   },
 ];
 
@@ -191,14 +191,15 @@ export function MobileNav({ userRole, isImpersonating }: MobileNavProps = {}) {
             </p>
           </DialogHeader>
 
-          <div className="p-4 space-y-2 overflow-y-auto">
-            <div className="grid grid-cols-1 gap-2">
-              {APP_MENU_ITEMS.map(item => {
+          <div className="p-4 overflow-y-auto">
+            <div className="grid grid-cols-2 gap-2.5">
+              {APP_MENU_ITEMS.map((item, idx) => {
                 const Icon = item.icon;
                 const active =
                   item.href === '/'
                     ? pathname === '/'
                     : pathname.startsWith(item.href);
+                const isLastOdd = idx === APP_MENU_ITEMS.length - 1 && APP_MENU_ITEMS.length % 2 === 1;
 
                 return (
                   <Link
@@ -207,43 +208,42 @@ export function MobileNav({ userRole, isImpersonating }: MobileNavProps = {}) {
                     prefetch={true}
                     onClick={() => setMenuOpen(false)}
                     className={cn(
-                      'flex items-center justify-between gap-3 p-3 rounded-2xl border transition-all active:scale-[0.99] touch-manipulation',
+                      'relative flex items-center gap-3 p-3 rounded-2xl border transition-all active:scale-[0.98] touch-manipulation min-w-0',
+                      isLastOdd && 'col-span-2',
                       active
                         ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white shadow-sm'
-                        : 'bg-zinc-50/80 dark:bg-zinc-800/60 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-900 dark:text-white border-zinc-200/70 dark:border-zinc-800'
+                        : 'bg-zinc-50/80 dark:bg-zinc-800/50 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-900 dark:text-white border-zinc-200/70 dark:border-zinc-800'
                     )}
                   >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div
+                    <div
+                      className={cn(
+                        'w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0',
+                        active
+                          ? 'bg-white/15 dark:bg-zinc-900/10 text-white dark:text-zinc-900'
+                          : item.color
+                      )}
+                    >
+                      <Icon className="w-4 h-4" strokeWidth={2.2} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-bold text-xs sm:text-[13px] truncate leading-tight">
+                        {item.label}
+                      </p>
+                      <p
                         className={cn(
-                          'w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 shadow-sm',
+                          'text-[10.5px] truncate mt-0.5',
                           active
-                            ? 'bg-white/15 dark:bg-zinc-900/10 text-white dark:text-zinc-900'
-                            : item.color
+                            ? 'text-zinc-300 dark:text-zinc-600'
+                            : 'text-zinc-500 dark:text-zinc-400'
                         )}
                       >
-                        <Icon className="w-5 h-5" strokeWidth={2.2} />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="font-bold text-xs sm:text-sm truncate">
-                          {item.label}
-                        </p>
-                        <p
-                          className={cn(
-                            'text-[11px] truncate mt-0.5',
-                            active
-                              ? 'text-zinc-300 dark:text-zinc-600'
-                              : 'text-zinc-500 dark:text-zinc-400'
-                          )}
-                        >
-                          {item.desc}
-                        </p>
-                      </div>
+                        {item.desc}
+                      </p>
                     </div>
 
                     {active && (
-                      <span className="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center flex-shrink-0">
-                        <Check className="w-3.5 h-3.5 stroke-[3]" />
+                      <span className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center flex-shrink-0">
+                        <Check className="w-3 h-3 stroke-[3]" />
                       </span>
                     )}
                   </Link>

@@ -91,7 +91,7 @@ export const transactions = pgTable('transactions', {
 export const budgets = pgTable('budgets', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  categoryId: uuid('category_id').notNull().references(() => categories.id),
+  categoryId: uuid('category_id').notNull().references(() => categories.id, { onDelete: 'cascade' }),
   month: integer('month').notNull(),
   year: integer('year').notNull(),
   amount: bigint('amount', { mode: 'number' }).notNull(),

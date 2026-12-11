@@ -1,8 +1,20 @@
 'use server';
 
 import { db } from '@/db';
-import { users } from '@/db/schema';
-import { eq, sql } from 'drizzle-orm';
+import {
+  users,
+  settings,
+  categories,
+  accounts,
+  transactions,
+  budgets,
+  debts,
+  debtInstallments,
+  savingsGoals,
+  savingsTransactions,
+  recurringTransactions,
+} from '@/db/schema';
+import { eq, inArray, sql } from 'drizzle-orm';
 import { getSession, hashPassword, signToken, requireAdmin } from '@/lib/auth';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -141,7 +153,42 @@ export async function adminDeleteUser(userId: string) {
       return { success: false, error: 'Pengguna tidak ditemukan.' };
     }
 
-    // PostgreSQL schema has ON DELETE CASCADE for all user relations
+    // Explicitly delete dependent child rows in topological order so deletion
+    // succeeds even when live PostgreSQL foreign keys use ON DELETE NO ACTION.
+    const userGoals = await db
+      .select({ id: savingsGoals.id })
+      .from(savingsGoals)
+      .where(eq(savingsGoals.userId, userId));
+    if (userGoals.length > 0) {
+      await db
+        .delete(savingsTransactions)
+        .where(inArray(savingsTransactions.savingsGoalId, userGoals.map((g) => g.id)));
+    }
+
+    const userDebts = await db
+      .select({ id: debts.id })
+      .from(debts)
+      .where(eq(debts.userId, userId));
+    if (userDebts.length > 0) {
+      await db
+        .delete(debtInstallments)
+        .where(inArray(debtInstallments.debtId, userDebts.map((d) => d.id)));
+    }
+
+    // recurring_transactions table may not exist in older DB instances
+    try {
+      await db.delete(recurringTransactions).where(eq(recurringTransactions.userId, userId));
+    } catch {
+      // Ignore if table does not exist yet
+    }
+
+    await db.delete(budgets).where(eq(budgets.userId, userId));
+    await db.delete(transactions).where(eq(transactions.userId, userId));
+    await db.delete(debts).where(eq(debts.userId, userId));
+    await db.delete(savingsGoals).where(eq(savingsGoals.userId, userId));
+    await db.delete(accounts).where(eq(accounts.userId, userId));
+    await db.delete(categories).where(eq(categories.userId, userId));
+    await db.delete(settings).where(eq(settings.userId, userId));
     await db.delete(users).where(eq(users.id, userId));
 
     safeRevalidate('/admin');
