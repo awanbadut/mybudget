@@ -4,6 +4,7 @@ import { db } from '@/db';
 import { accounts, transactions, users, categories } from '@/db/schema';
 import { AccountSchema, TransferSchema } from '@/lib/validation';
 import { safeRevalidate, getUserId } from '@/lib/server-utils';
+import { syncPrimaryGoalWithSavingsWallet } from '@/lib/savings-sync';
 import { eq, and, sql, or } from 'drizzle-orm';
 
 // Internal-only table check (not exported as a public Server Action)
@@ -364,8 +365,14 @@ export async function transferBetweenAccounts(data: unknown) {
       note: validated.note || txName,
     }).returning();
 
+    // If either source or destination is a savings wallet, auto-sync primary savings goal
+    if (fromAcc.type === 'savings' || toAcc.type === 'savings') {
+      await syncPrimaryGoalWithSavingsWallet(userId);
+    }
+
     safeRevalidate('/');
     safeRevalidate('/transactions');
+    safeRevalidate('/savings');
     safeRevalidate('/budget');
     safeRevalidate('/reports');
     safeRevalidate('/admin');

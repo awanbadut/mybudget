@@ -7,7 +7,7 @@ import { createSavingsGoal, updateSavingsGoal, deleteSavingsGoal, addSavings, de
 import { AccountWithBalance } from '@/actions/accounts';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import { Target, Plus, Pencil, Trash2, PiggyBank, ChevronDown, ChevronUp, Wallet, RefreshCw, CheckCircle2, X, Sparkles, CalendarClock } from 'lucide-react';
+import { Target, Plus, Pencil, Trash2, PiggyBank, ChevronDown, ChevronUp, Wallet, RefreshCw, CheckCircle2, X, Sparkles, CalendarClock, ArrowDownLeft, ArrowUpRight, History } from 'lucide-react';
 import { calculateProgress } from '@/lib/calculations';
 import { PaginationBar } from '@/components/PaginationBar';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -31,12 +31,27 @@ interface SavingsGoal {
   transactions: SavingsTransaction[];
 }
 
+interface WalletSavingsTx {
+  id: string;
+  name: string;
+  type: string;
+  amount: number;
+  transactionDate: string;
+  note: string | null;
+  accountId: string | null;
+  toAccountId: string | null;
+  account?: { id: string; name: string; type: string } | null;
+  toAccount?: { id: string; name: string; type: string } | null;
+}
+
 export function SavingsClient({
   goals,
   accounts = [],
+  walletHistory = [],
 }: {
   goals: SavingsGoal[];
   accounts?: AccountWithBalance[];
+  walletHistory?: WalletSavingsTx[];
 }) {
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
@@ -44,6 +59,9 @@ export function SavingsClient({
   const operationalAccounts = accounts.filter(a => a.type !== 'savings');
   const defaultAccount = operationalAccounts.find(a => a.isDefault) || operationalAccounts[0];
   const totalGoalsSaved = goals.reduce((s, g) => s + (g.currentAmount || 0), 0);
+  const [walletFilter, setWalletFilter] = useState<'all' | 'in' | 'out'>('all');
+  const [walletPage, setWalletPage] = useState(1);
+  const [walletPageSize, setWalletPageSize] = useState(10);
 
   const [showAddGoal, setShowAddGoal] = useState(false);
   const [editGoal, setEditGoal] = useState<SavingsGoal | null>(null);
@@ -503,6 +521,209 @@ export function SavingsClient({
           })}
         </div>
       )}
+
+      {/* Automatic Savings Wallet Mutation History (Krom Bank / Dompet Tabungan) */}
+      {savingsWallet && (() => {
+        const linkedTxIds = new Set(
+          goals.flatMap(g => g.transactions.map(t => t.transactionId).filter(Boolean) as string[])
+        );
+
+        const normalizedHistory = walletHistory.map(tx => {
+          const isIncoming =
+            (tx.type === 'transfer' && tx.toAccountId === savingsWallet.id) ||
+            (tx.type === 'income' && tx.accountId === savingsWallet.id);
+          const sourceOrDestName = isIncoming
+            ? (tx.account && tx.account.id !== savingsWallet.id ? `Dari ${tx.account.name}` : 'Masuk langsung')
+            : (tx.toAccount && tx.toAccount.id !== savingsWallet.id ? `Ke ${tx.toAccount.name}` : 'Keluar');
+
+          return {
+            ...tx,
+            isIncoming,
+            sourceOrDestName,
+            isGoalLinked: linkedTxIds.has(tx.id),
+          };
+        });
+
+        const filteredWalletHistory = normalizedHistory.filter(item => {
+          if (walletFilter === 'in') return item.isIncoming;
+          if (walletFilter === 'out') return !item.isIncoming;
+          return true;
+        });
+
+        const totalWalletIn = normalizedHistory
+          .filter(i => i.isIncoming)
+          .reduce((s, i) => s + i.amount, 0) + Math.max(0, savingsWallet.initialBalance || 0);
+        const totalWalletOut = normalizedHistory
+          .filter(i => !i.isIncoming)
+          .reduce((s, i) => s + i.amount, 0);
+
+        const safePageCount = Math.max(1, Math.ceil(filteredWalletHistory.length / walletPageSize));
+        const safePage = Math.min(walletPage, safePageCount);
+        const pagedItems = filteredWalletHistory.slice(
+          (safePage - 1) * walletPageSize,
+          safePage * walletPageSize
+        );
+
+        return (
+          <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 shadow-[0_1px_3px_rgba(0,0,0,0.02)] overflow-hidden transition-colors">
+            <div className="p-4 sm:p-5 border-b border-zinc-100 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
+                  <History className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <h2 className="font-bold text-sm sm:text-base text-zinc-900 dark:text-white truncate">
+                    Riwayat Nabung ({savingsWallet.name})
+                  </h2>
+                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                    Semua transfer masuk &amp; mutasi ke {savingsWallet.name} otomatis tercatat di sini
+                  </p>
+                </div>
+              </div>
+
+              {/* Filter pills */}
+              <div className="flex items-center gap-1 p-1 rounded-xl bg-zinc-100 dark:bg-zinc-800 w-fit flex-shrink-0">
+                {([
+                  { key: 'all', label: `Semua (${normalizedHistory.length})` },
+                  { key: 'in', label: 'Masuk' },
+                  { key: 'out', label: 'Keluar' },
+                ] as const).map(tab => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => { setWalletFilter(tab.key); setWalletPage(1); }}
+                    className={cn(
+                      'px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all touch-manipulation',
+                      walletFilter === tab.key
+                        ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-sm'
+                        : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
+                    )}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Summary Strip */}
+            <div className="grid grid-cols-3 divide-x divide-zinc-100 dark:divide-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/40 border-b border-zinc-100 dark:border-zinc-800 text-center py-2.5 px-2">
+              <div>
+                <span className="text-[10px] font-medium text-zinc-400 dark:text-zinc-500 block">Total Masuk</span>
+                <span className="text-xs font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                  +{formatCurrency(totalWalletIn)}
+                </span>
+              </div>
+              <div>
+                <span className="text-[10px] font-medium text-zinc-400 dark:text-zinc-500 block">Total Keluar</span>
+                <span className="text-xs font-extrabold text-rose-600 dark:text-rose-400 tabular-nums">
+                  -{formatCurrency(totalWalletOut)}
+                </span>
+              </div>
+              <div>
+                <span className="text-[10px] font-medium text-zinc-400 dark:text-zinc-500 block">Saldo Akhir</span>
+                <span className="text-xs font-extrabold text-zinc-900 dark:text-white tabular-nums">
+                  {formatCurrency(savingsWallet.balance)}
+                </span>
+              </div>
+            </div>
+
+            {pagedItems.length === 0 ? (
+              <div className="p-6 text-center text-xs text-zinc-400 dark:text-zinc-500">
+                Belum ada riwayat mutasi pada filter ini.
+              </div>
+            ) : (
+              <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                {pagedItems.map(tx => (
+                  <div
+                    key={tx.id}
+                    className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40 transition-colors"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div
+                        className={cn(
+                          'w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0',
+                          tx.isIncoming
+                            ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400'
+                            : 'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400'
+                        )}
+                      >
+                        {tx.isIncoming ? (
+                          <ArrowDownLeft className="w-4 h-4" />
+                        ) : (
+                          <ArrowUpRight className="w-4 h-4" />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <p className="font-semibold text-xs sm:text-[13px] text-zinc-900 dark:text-white truncate">
+                            {tx.name}
+                          </p>
+                          {tx.isGoalLinked && (
+                            <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300">
+                              Setoran Target
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-zinc-400 dark:text-zinc-500 truncate mt-0.5">
+                          {formatDateShort(tx.transactionDate)} · {tx.sourceOrDestName}
+                          {tx.note && tx.note !== tx.name ? ` · ${tx.note}` : ''}
+                        </p>
+                      </div>
+                    </div>
+
+                    <span
+                      className={cn(
+                        'font-bold text-xs sm:text-sm tabular-nums flex-shrink-0',
+                        tx.isIncoming
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-rose-600 dark:text-rose-400'
+                      )}
+                    >
+                      {tx.isIncoming ? '+' : '-'}{formatCurrency(tx.amount)}
+                    </span>
+                  </div>
+                ))}
+
+                {/* Initial balance row on last page when showing all or incoming */}
+                {safePage === safePageCount &&
+                  walletFilter !== 'out' &&
+                  (savingsWallet.initialBalance || 0) > 0 && (
+                    <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 bg-zinc-50/50 dark:bg-zinc-800/30">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-8 h-8 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 flex items-center justify-center flex-shrink-0">
+                          <Wallet className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="font-semibold text-xs sm:text-[13px] text-zinc-700 dark:text-zinc-200 truncate">
+                            Saldo Awal {savingsWallet.name}
+                          </p>
+                          <p className="text-[11px] text-zinc-400 dark:text-zinc-500">
+                            Modal tabungan awal dompet
+                          </p>
+                        </div>
+                      </div>
+                      <span className="font-bold text-xs sm:text-sm tabular-nums text-emerald-600 dark:text-emerald-400 flex-shrink-0">
+                        +{formatCurrency(savingsWallet.initialBalance)}
+                      </span>
+                    </div>
+                  )}
+              </div>
+            )}
+
+            <div className="px-4 py-2 border-t border-zinc-100 dark:border-zinc-800">
+              <PaginationBar
+                currentPage={safePage}
+                totalItems={filteredWalletHistory.length}
+                pageSize={walletPageSize}
+                onPageChange={setWalletPage}
+                onPageSizeChange={setWalletPageSize}
+                pageSizeOptions={[10, 20, 50]}
+                itemLabel="mutasi"
+              />
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Add Savings Deposit Dialog */}
       <Dialog open={!!addSavingsGoalId} onOpenChange={(open) => { if (!open) setAddSavingsGoalId(null); }}>

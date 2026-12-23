@@ -289,6 +289,8 @@ export default async function DashboardPage({
     .reduce((sum: number, i: any) => sum + (i?.amount || 0), 0);
 
   // Pre-calculate last 6 months savings chart data
+  // Includes real savings wallet mutations (e.g. transfers into Krom Bank + initialBalance)
+  // plus external savingsTransactions (without linked cash transactionId) so chart matches totalSavings.
   const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   const months: { month: number; year: number; label: string }[] = [];
   for (let i = 5; i >= 0; i--) {
@@ -298,17 +300,66 @@ export default async function DashboardPage({
     months.push({ month: m, year: y, label: MONTH_NAMES[m - 1] });
   }
 
+  const savingsWalletIdSet = new Set(savingsWallets.map((a: any) => a.id));
+  const externalSavingsTxs = savingsGoalsList
+    .flatMap((g: any) => g?.transactions || [])
+    .filter((t: any) => t && !t.transactionId);
+
+  const calcWalletSavingsDelta = (tx: any): number => {
+    if (savingsWalletIdSet.size === 0) return 0;
+    let delta = 0;
+    if (tx.type === 'transfer') {
+      if (tx.toAccountId && savingsWalletIdSet.has(tx.toAccountId)) delta += tx.amount;
+      if (tx.accountId && savingsWalletIdSet.has(tx.accountId)) delta -= tx.amount;
+    } else if (tx.accountId && savingsWalletIdSet.has(tx.accountId)) {
+      if (tx.type === 'income') delta += tx.amount;
+      else if (tx.type === 'expense') delta -= tx.amount;
+    }
+    return delta;
+  };
+
+  const firstChartDateStr = months.length > 0
+    ? `${months[0].year}-${String(months[0].month).padStart(2, '0')}-01`
+    : '9999-12-31';
+
   let cumulativeSavings = 0;
+  if (savingsWalletIdSet.size > 0) {
+    const initialTotal = savingsWallets.reduce((sum: number, a: any) => sum + (a.initialBalance || 0), 0);
+    const priorWalletNet = allTransactions
+      .filter((t: any) => t.transactionDate < firstChartDateStr)
+      .reduce((sum: number, t: any) => sum + calcWalletSavingsDelta(t), 0);
+    const priorExternal = externalSavingsTxs
+      .filter((t: any) => t.transactionDate < firstChartDateStr)
+      .reduce((sum: number, t: any) => sum + (t.amount || 0), 0);
+    cumulativeSavings = initialTotal + priorWalletNet + priorExternal;
+  } else {
+    cumulativeSavings = savingsGoalsList
+      .flatMap((g: any) => g?.transactions || [])
+      .filter((t: any) => t && t.transactionDate < firstChartDateStr)
+      .reduce((sum: number, t: any) => sum + (t?.amount || 0), 0);
+  }
+
   const savingsChartData = months.map(({ month, year, label }) => {
     const sDate = `${year}-${String(month).padStart(2, '0')}-01`;
     const eDate = `${year}-${String(month).padStart(2, '0')}-31`;
 
-    const monthSavings = savingsGoalsList.flatMap((g: any) => g?.transactions || [])
-      .filter((t: any) => t && t.transactionDate >= sDate && t.transactionDate <= eDate)
-      .reduce((sum: number, t: any) => sum + (t?.amount || 0), 0);
+    let monthSavings = 0;
+    if (savingsWalletIdSet.size > 0) {
+      const walletMonthNet = allTransactions
+        .filter((t: any) => t.transactionDate >= sDate && t.transactionDate <= eDate)
+        .reduce((sum: number, t: any) => sum + calcWalletSavingsDelta(t), 0);
+      const externalMonth = externalSavingsTxs
+        .filter((t: any) => t.transactionDate >= sDate && t.transactionDate <= eDate)
+        .reduce((sum: number, t: any) => sum + (t?.amount || 0), 0);
+      monthSavings = walletMonthNet + externalMonth;
+    } else {
+      monthSavings = savingsGoalsList.flatMap((g: any) => g?.transactions || [])
+        .filter((t: any) => t && t.transactionDate >= sDate && t.transactionDate <= eDate)
+        .reduce((sum: number, t: any) => sum + (t?.amount || 0), 0);
+    }
 
     cumulativeSavings += monthSavings;
-    return { label, amount: cumulativeSavings, monthly: monthSavings };
+    return { label, amount: Math.max(0, cumulativeSavings), monthly: monthSavings };
   });
 
   const remainingDaysInCycle = Math.max(1, payrollCycle.daysRemaining);

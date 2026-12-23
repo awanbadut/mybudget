@@ -4,6 +4,7 @@ import { db } from '@/db';
 import { transactions, savingsTransactions, savingsGoals, debtInstallments, debts } from '@/db/schema';
 import { TransactionSchema } from '@/lib/validation';
 import { safeRevalidate, getUserId } from '@/lib/server-utils';
+import { syncPrimaryGoalWithSavingsWallet } from '@/lib/savings-sync';
 import { eq, and } from 'drizzle-orm';
 
 async function validateOwnership(
@@ -68,8 +69,11 @@ export async function createTransaction(data: unknown) {
       toAccountId: normalizedToAccountId,
     }).returning();
 
+    await syncPrimaryGoalWithSavingsWallet(userId);
+
     safeRevalidate('/');
     safeRevalidate('/transactions');
+    safeRevalidate('/savings');
     safeRevalidate('/budget');
     safeRevalidate('/reports');
     safeRevalidate('/admin');
@@ -153,8 +157,13 @@ export async function updateTransaction(id: string, data: unknown) {
       }
     }
 
+    if (!linkedSavTx) {
+      await syncPrimaryGoalWithSavingsWallet(userId);
+    }
+
     safeRevalidate('/');
     safeRevalidate('/transactions');
+    safeRevalidate('/savings');
     safeRevalidate('/budget');
     safeRevalidate('/reports');
     safeRevalidate('/admin');
@@ -222,8 +231,11 @@ export async function deleteTransaction(id: string) {
     await db.delete(transactions)
       .where(and(eq(transactions.id, id), eq(transactions.userId, userId)));
 
+    await syncPrimaryGoalWithSavingsWallet(userId);
+
     safeRevalidate('/');
     safeRevalidate('/transactions');
+    safeRevalidate('/savings');
     safeRevalidate('/budget');
     safeRevalidate('/reports');
     safeRevalidate('/admin');
