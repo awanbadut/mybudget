@@ -3,11 +3,36 @@
 import { useState, useTransition } from 'react';
 import { formatCurrency } from '@/lib/currency';
 import { formatDateShort, getJakartaTodayString } from '@/lib/dates';
-import { createSavingsGoal, updateSavingsGoal, deleteSavingsGoal, addSavings, deleteSavingsTransaction, syncSavingsWithWallet } from '@/actions/savings';
+import {
+  createSavingsGoal,
+  updateSavingsGoal,
+  deleteSavingsGoal,
+  addSavings,
+  deleteSavingsTransaction,
+  syncSavingsWithWallet,
+} from '@/actions/savings';
 import { AccountWithBalance } from '@/actions/accounts';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import { Target, Plus, Pencil, Trash2, PiggyBank, ChevronDown, ChevronUp, Wallet, RefreshCw, CheckCircle2, X, Sparkles, CalendarClock, ArrowDownLeft, ArrowUpRight, History } from 'lucide-react';
+import {
+  Target,
+  Plus,
+  Pencil,
+  Trash2,
+  PiggyBank,
+  ChevronDown,
+  ChevronUp,
+  Wallet,
+  RefreshCw,
+  CheckCircle2,
+  X,
+  Sparkles,
+  CalendarClock,
+  ArrowDownLeft,
+  ArrowUpRight,
+  TrendingUp,
+  SlidersHorizontal,
+} from 'lucide-react';
 import { calculateProgress } from '@/lib/calculations';
 import { PaginationBar } from '@/components/PaginationBar';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -44,6 +69,72 @@ interface WalletSavingsTx {
   toAccount?: { id: string; name: string; type: string } | null;
 }
 
+interface UnifiedHistoryItem {
+  key: string;
+  kind: 'goal' | 'wallet' | 'initial';
+  goalTxId?: string;
+  title: string;
+  subtitle?: string | null;
+  date: string;
+  amount: number;
+  isIncoming: boolean;
+  badge?: string;
+}
+
+function CircularProgress({ percent, completed }: { percent: number; completed: boolean }) {
+  const clamped = Math.min(100, Math.max(0, percent));
+  const size = 52;
+  const stroke = 5;
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (clamped / 100) * circumference;
+
+  return (
+    <div className="relative flex-shrink-0 flex items-center justify-center" style={{ width: size, height: size }}>
+      <svg width={size} height={size} className="-rotate-90">
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          strokeWidth={stroke}
+          className="stroke-zinc-100 dark:stroke-zinc-800"
+        />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          className={cn(
+            'transition-all duration-700',
+            completed ? 'stroke-emerald-500' : 'stroke-emerald-500 dark:stroke-emerald-400'
+          )}
+        />
+      </svg>
+      <span
+        className={cn(
+          'absolute text-[11px] font-extrabold tabular-nums',
+          completed ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-900 dark:text-white'
+        )}
+      >
+        {clamped}%
+      </span>
+    </div>
+  );
+}
+
+function getMilestoneBadge(progress: number) {
+  if (progress >= 100) return { label: 'Target Tercapai!', cls: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/25' };
+  if (progress >= 75) return { label: 'Hampir Sampai!', cls: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/60' };
+  if (progress >= 50) return { label: 'Setengah Jalan', cls: 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-200/80 dark:border-blue-800/60' };
+  if (progress >= 25) return { label: 'Konsisten 25%+', cls: 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/60' };
+  return { label: 'Langkah Awal', cls: 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border-zinc-200/80 dark:border-zinc-700' };
+}
+
 export function SavingsClient({
   goals,
   accounts = [],
@@ -58,11 +149,8 @@ export function SavingsClient({
   const savingsWallet = accounts.find(a => a.type === 'savings');
   const operationalAccounts = accounts.filter(a => a.type !== 'savings');
   const defaultAccount = operationalAccounts.find(a => a.isDefault) || operationalAccounts[0];
-  const totalGoalsSaved = goals.reduce((s, g) => s + (g.currentAmount || 0), 0);
-  const [walletFilter, setWalletFilter] = useState<'all' | 'in' | 'out'>('all');
-  const [walletPage, setWalletPage] = useState(1);
-  const [walletPageSize, setWalletPageSize] = useState(10);
 
+  const [showWalletConfig, setShowWalletConfig] = useState(false);
   const [showAddGoal, setShowAddGoal] = useState(false);
   const [editGoal, setEditGoal] = useState<SavingsGoal | null>(null);
   const [deleteGoalId, setDeleteGoalId] = useState<string | null>(null);
@@ -77,15 +165,40 @@ export function SavingsClient({
   const [goalTarget, setGoalTarget] = useState('');
   const [goalDeadline, setGoalDeadline] = useState('');
 
-  // Savings form
+  // Add savings form
   const [savingsAmount, setSavingsAmount] = useState('');
-  const [savingsDate, setSavingsDate] = useState(getJakartaTodayString());
   const [savingsNote, setSavingsNote] = useState('');
-  const [deductFromCash, setDeductFromCash] = useState(true);
+  const [savingsDate, setSavingsDate] = useState(getJakartaTodayString());
   const [selectedAccountId, setSelectedAccountId] = useState(defaultAccount?.id || '');
+  const [deductFromCash, setDeductFromCash] = useState(true);
+
+  const totalGoalsSaved = goals.reduce((s, g) => s + (g.currentAmount || 0), 0);
+  const totalTargetAll = goals.reduce((s, g) => s + (g.targetAmount || 0), 0);
+  const totalSavedHero = savingsWallet ? Math.max(savingsWallet.balance, totalGoalsSaved) : totalGoalsSaved;
+  const totalRemainingHero = Math.max(0, totalTargetAll - totalSavedHero);
+  const overallProgress = totalTargetAll > 0 ? Math.min(100, Math.round((totalSavedHero / totalTargetAll) * 100)) : 0;
+
+  // This month's savings inflow
+  const currentMonthPrefix = getJakartaTodayString().slice(0, 7);
+  const monthSavingsIn = savingsWallet
+    ? walletHistory
+        .filter(tx => {
+          const isIncoming =
+            (tx.type === 'transfer' && tx.toAccountId === savingsWallet.id) ||
+            (tx.type === 'income' && tx.accountId === savingsWallet.id);
+          return isIncoming && tx.transactionDate.startsWith(currentMonthPrefix);
+        })
+        .reduce((sum, tx) => sum + tx.amount, 0)
+    : goals
+        .flatMap(g => g.transactions)
+        .filter(t => t.transactionDate.startsWith(currentMonthPrefix))
+        .reduce((sum, t) => sum + t.amount, 0);
 
   function resetGoalForm() {
-    setGoalName(''); setGoalTarget(''); setGoalDeadline('');
+    setGoalName('');
+    setGoalTarget('');
+    setGoalDeadline('');
+    setEditGoal(null);
   }
 
   function openEditGoal(goal: SavingsGoal) {
@@ -95,92 +208,90 @@ export function SavingsClient({
     setGoalDeadline(goal.deadline || '');
   }
 
-  async function handleCreateGoal() {
-    const amount = parseInt(goalTarget.replace(/[^0-9]/g, ''), 10);
-    if (!goalName.trim() || !amount || amount <= 0) {
-      toast({ title: 'Nama target dan nominal harus diisi', variant: 'destructive' });
+  function handleCreateGoal() {
+    const targetAmount = parseInt(goalTarget.replace(/[^0-9]/g, ''), 10);
+    if (!goalName.trim() || !targetAmount || targetAmount <= 0) {
+      toast({ title: 'Nama target dan nominal target wajib diisi', variant: 'destructive' });
       return;
     }
+
     startTransition(async () => {
-      const result = await createSavingsGoal({
-        name: goalName.trim(), targetAmount: amount, deadline: goalDeadline || null,
+      const res = await createSavingsGoal({
+        name: goalName.trim(),
+        targetAmount,
+        deadline: goalDeadline || null,
       });
-      if (result.success) {
-        toast({ title: 'Target tabungan dibuat ✓' });
-        setShowAddGoal(false); resetGoalForm();
+      if (res.success) {
+        toast({ title: 'Target tabungan berhasil dibuat ✓' });
+        setShowAddGoal(false);
+        resetGoalForm();
       } else {
-        toast({ title: result.error || 'Gagal membuat target tabungan', variant: 'destructive' });
+        toast({ title: res.error || 'Gagal membuat target', variant: 'destructive' });
       }
     });
   }
 
-  async function handleUpdateGoal() {
+  function handleUpdateGoal() {
     if (!editGoal) return;
-    const amount = parseInt(goalTarget.replace(/[^0-9]/g, ''), 10);
-    if (!goalName.trim()) {
-      toast({ title: 'Nama target harus diisi', variant: 'destructive' });
+    const targetAmount = parseInt(goalTarget.replace(/[^0-9]/g, ''), 10);
+    if (!goalName.trim() || !targetAmount || targetAmount <= 0) {
+      toast({ title: 'Nama target dan nominal target wajib diisi', variant: 'destructive' });
       return;
     }
+
     startTransition(async () => {
-      const result = await updateSavingsGoal(editGoal.id, {
-        name: goalName.trim(), targetAmount: amount || editGoal.targetAmount,
-        currentAmount: editGoal.currentAmount, deadline: goalDeadline || null,
+      const res = await updateSavingsGoal(editGoal.id, {
+        name: goalName.trim(),
+        targetAmount,
+        deadline: goalDeadline || null,
       });
-      if (result.success) {
-        toast({ title: 'Target diperbarui ✓' });
-        setEditGoal(null); resetGoalForm();
+      if (res.success) {
+        toast({ title: 'Target tabungan diperbarui ✓' });
+        setEditGoal(null);
+        resetGoalForm();
       } else {
-        toast({ title: result.error || 'Gagal memperbarui target', variant: 'destructive' });
+        toast({ title: res.error || 'Gagal memperbarui target', variant: 'destructive' });
       }
     });
   }
 
-  async function handleDeleteGoal() {
+  function handleDeleteGoal() {
     if (!deleteGoalId) return;
     startTransition(async () => {
-      const result = await deleteSavingsGoal(deleteGoalId);
-      if (result.success) {
+      const res = await deleteSavingsGoal(deleteGoalId);
+      if (res.success) {
         toast({ title: 'Target tabungan dihapus ✓' });
         setDeleteGoalId(null);
       } else {
-        toast({ title: result.error || 'Gagal menghapus target', variant: 'destructive' });
+        toast({ title: res.error || 'Gagal menghapus target', variant: 'destructive' });
       }
     });
   }
 
-  async function handleAddSavings() {
+  function handleAddSavings() {
     if (!addSavingsGoalId) return;
     const amount = parseInt(savingsAmount.replace(/[^0-9]/g, ''), 10);
     if (!amount || amount <= 0) {
-      toast({ title: 'Nominal setoran harus lebih dari 0', variant: 'destructive' });
+      toast({ title: 'Masukkan nominal setoran yang valid', variant: 'destructive' });
       return;
     }
-    const validAccountId = operationalAccounts.some(a => a.id === selectedAccountId)
-      ? selectedAccountId
-      : (defaultAccount?.id || '');
 
     startTransition(async () => {
-      const result = await addSavings({
+      const res = await addSavings({
         savingsGoalId: addSavingsGoalId,
         amount,
         transactionDate: savingsDate || getJakartaTodayString(),
-        note: savingsNote || null,
-        deductFromCash: deductFromCash && Boolean(validAccountId),
-        accountId: deductFromCash ? (validAccountId || null) : null,
+        note: savingsNote.trim() || null,
+        accountId: deductFromCash ? selectedAccountId || null : null,
+        deductFromCash,
       });
-      if (result.success) {
-        const accName = operationalAccounts.find(a => a.id === validAccountId)?.name;
-        toast({
-          title: 'Tabungan ditambahkan! ✓',
-          description: deductFromCash && accName
-            ? `+${formatCurrency(amount)} (Dipotong dari ${accName})`
-            : `+${formatCurrency(amount)}`,
-        });
+      if (res.success) {
+        toast({ title: 'Setoran tabungan berhasil dicatat ✓' });
         setAddSavingsGoalId(null);
         setSavingsAmount('');
         setSavingsNote('');
       } else {
-        toast({ title: result.error || 'Gagal menambahkan tabungan', variant: 'destructive' });
+        toast({ title: res.error || 'Gagal mencatat setoran', variant: 'destructive' });
       }
     });
   }
@@ -191,143 +302,293 @@ export function SavingsClient({
 
   function confirmDeleteSavingsEntry() {
     if (!deleteEntry) return;
-    const { txId, goalId } = deleteEntry;
     startTransition(async () => {
-      const result = await deleteSavingsTransaction(txId, goalId);
-      setDeleteEntry(null);
-      if (result.success) {
-        toast({ title: 'Setoran tabungan dihapus & saldo kas dikembalikan ✓' });
+      const res = await deleteSavingsTransaction(deleteEntry.txId, deleteEntry.goalId);
+      if (res.success) {
+        toast({ title: 'Setoran dihapus & saldo disesuaikan ✓' });
+        setDeleteEntry(null);
       } else {
-        toast({ title: result.error || 'Gagal menghapus setoran', variant: 'destructive' });
+        toast({ title: res.error || 'Gagal menghapus setoran', variant: 'destructive' });
       }
     });
   }
 
-  function handleSyncWallet(accId: string) {
+  function handleSyncWallet(accountId: string) {
     startTransition(async () => {
-      const res = await syncSavingsWithWallet(accId);
+      const res = await syncSavingsWithWallet(accountId);
       if (res.success) {
-        toast({
-          title: 'Dompet Tabungan Tersinkron! ✓',
-          description: `Saldo tabungan disamakan dengan dompet (${formatCurrency(res.syncedBalance || 0)}) tanpa dihitung dobel.`,
-        });
+        toast({ title: 'Dompet tabungan tersinkronisasi ✓' });
       } else {
         toast({ title: res.error || 'Gagal menyinkronkan dompet', variant: 'destructive' });
       }
     });
   }
 
+  // Build unified history items for a goal (includes Krom Bank mutations when connected)
+  function buildGoalHistory(goal: SavingsGoal, includeWalletHistory: boolean): UnifiedHistoryItem[] {
+    const items: UnifiedHistoryItem[] = [];
+    const linkedTxIds = new Set<string>();
+
+    for (const st of goal.transactions) {
+      if (st.transactionId) linkedTxIds.add(st.transactionId);
+      const acc = st.accountId ? accounts.find(a => a.id === st.accountId) : null;
+      items.push({
+        key: `goal-${st.id}`,
+        kind: 'goal',
+        goalTxId: st.id,
+        title: acc ? acc.name : 'Setoran Langsung',
+        subtitle: st.note || 'Setor Tabungan',
+        date: st.transactionDate,
+        amount: st.amount,
+        isIncoming: true,
+        badge: 'Setoran Target',
+      });
+    }
+
+    if (includeWalletHistory && savingsWallet) {
+      for (const tx of walletHistory) {
+        if (linkedTxIds.has(tx.id)) continue;
+        const isIncoming =
+          (tx.type === 'transfer' && tx.toAccountId === savingsWallet.id) ||
+          (tx.type === 'income' && tx.accountId === savingsWallet.id);
+        const sourceOrDest = isIncoming
+          ? (tx.account && tx.account.id !== savingsWallet.id ? `Dari ${tx.account.name}` : savingsWallet.name)
+          : (tx.toAccount && tx.toAccount.id !== savingsWallet.id ? `Ke ${tx.toAccount.name}` : savingsWallet.name);
+
+        items.push({
+          key: `wallet-${tx.id}`,
+          kind: 'wallet',
+          title: tx.name,
+          subtitle: `${sourceOrDest}${tx.note && tx.note !== tx.name ? ` · ${tx.note}` : ''}`,
+          date: tx.transactionDate,
+          amount: tx.amount,
+          isIncoming,
+          badge: isIncoming ? 'Masuk Otomatis' : 'Penarikan',
+        });
+      }
+
+      if ((savingsWallet.initialBalance || 0) > 0) {
+        items.push({
+          key: `initial-${savingsWallet.id}`,
+          kind: 'initial',
+          title: `Saldo Awal ${savingsWallet.name}`,
+          subtitle: 'Modal awal dompet tabungan',
+          date: '0000-00-00',
+          amount: savingsWallet.initialBalance,
+          isIncoming: true,
+          badge: 'Saldo Awal',
+        });
+      }
+    }
+
+    return items.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  }
+
   return (
-    <div className="space-y-6 font-sans">
+    <div className="space-y-5 font-sans">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
           <h1 className="font-extrabold text-xl sm:text-2xl text-zinc-900 dark:text-white tracking-tight leading-tight">
-            Target Tabungan
+            Tabungan &amp; Target
           </h1>
-          <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
-            Akumulasi simpanan dan rencana dana masa depan
+          <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5 truncate">
+            Wujudkan rencana masa depan dengan progres nyata
           </p>
         </div>
 
         <button
           onClick={() => { resetGoalForm(); setShowAddGoal(true); }}
-          className="inline-flex items-center justify-center gap-2 bg-zinc-900 dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-100 text-white dark:text-zinc-900 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition-all active:scale-[0.98]"
+          className="inline-flex items-center justify-center gap-1.5 bg-zinc-900 dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-100 text-white dark:text-zinc-900 px-3.5 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition-all active:scale-[0.98] flex-shrink-0 touch-manipulation"
         >
           <Plus className="w-4 h-4" />
-          <span>Buat Target Baru</span>
+          <span>Target Baru</span>
         </button>
       </div>
 
-      {/* Dompet Tempat Tabungan Sync Card (Anti Saldo Dobel) */}
-      {accounts.length > 0 && (
-        <div className="bg-emerald-50/70 dark:bg-emerald-950/30 rounded-2xl border border-emerald-200/80 dark:border-emerald-800/60 p-4 sm:p-5 space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-start gap-3">
-              <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center flex-shrink-0 mt-0.5">
-                <Wallet className="w-4 h-4" />
+      {/* ═══════════ Signature Obsidian Savings Hero Card ═══════════ */}
+      <div className="rounded-3xl overflow-hidden border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-[0_12px_32px_-12px_rgba(9,9,11,0.12)] dark:shadow-[0_16px_36px_-12px_rgba(0,0,0,0.55)]">
+        <div className="hero-obsidian px-4 pt-4 pb-5 sm:px-6 sm:pt-5 sm:pb-6 text-white space-y-4">
+          {/* Top Bar */}
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-2">
+              <div className="w-7 h-7 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 flex items-center justify-center">
+                <PiggyBank className="w-4 h-4" />
               </div>
-              <div className="space-y-0.5">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="font-bold text-xs sm:text-sm text-zinc-900 dark:text-white">
-                    {savingsWallet
-                      ? `Terhubung dengan Dompet Tabungan: ${savingsWallet.name}`
-                      : 'Pilih Dompet Tempat Menyimpan Tabungan'}
-                  </h3>
-                  {savingsWallet && (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white">
-                      <CheckCircle2 className="w-3 h-3" />
-                      <span>Anti Saldo Dobel Aktif</span>
-                    </span>
-                  )}
-                </div>
-                <p className="text-[11px] text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                  {savingsWallet
-                    ? `Saldo di dompet "${savingsWallet.name}" (${formatCurrency(savingsWallet.balance)}) diakui sebagai tabungan yang sama dengan menu ini, sehingga tidak dihitung ganda pada Kekayaan Bersih.`
-                    : 'Jika Anda menggunakan 1 dompet khusus untuk menyimpan tabungan, pilih dompet tersebut di bawah agar saldonya sinkron dan tidak terhitung dobel.'}
-                </p>
-              </div>
+              <span className="text-xs font-semibold text-zinc-300">
+                Total Tabungan Terkumpul
+              </span>
             </div>
 
-            {savingsWallet && totalGoalsSaved !== savingsWallet.balance && (
+            {accounts.length > 0 && (
               <button
                 type="button"
-                disabled={isPending}
-                onClick={() => handleSyncWallet(savingsWallet.id)}
-                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-all flex-shrink-0"
+                onClick={() => setShowWalletConfig(v => !v)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 text-[11px] font-semibold text-zinc-200 transition-all active:scale-95 touch-manipulation"
               >
-                <RefreshCw className={cn('w-3.5 h-3.5', isPending && 'animate-spin')} />
-                <span>Samakan Saldo ({formatCurrency(savingsWallet.balance)})</span>
+                <Wallet className="w-3 h-3 text-emerald-400" />
+                <span>{savingsWallet ? savingsWallet.name : 'Hubungkan Dompet'}</span>
+                <SlidersHorizontal className="w-3 h-3 text-zinc-400" />
               </button>
             )}
           </div>
 
-          <div className="flex items-center gap-1.5 flex-wrap pt-1">
-            <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mr-1">
-              Dompet Tabungan:
+          {/* Big Savings Number + Overall Target */}
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div>
+              <p className="font-extrabold text-[clamp(1.85rem,6vw,2.85rem)] text-white tracking-[-0.03em] tabular-nums leading-none">
+                {formatCurrency(totalSavedHero)}
+              </p>
+              {totalTargetAll > 0 && (
+                <p className="text-xs text-zinc-400 mt-2 tabular-nums">
+                  dari total target <strong className="text-zinc-200">{formatCurrency(totalTargetAll)}</strong>
+                </p>
+              )}
+            </div>
+
+            {totalTargetAll > 0 && (
+              <span className="inline-flex items-center gap-1.5 self-start sm:self-end px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-extrabold tabular-nums">
+                <TrendingUp className="w-3.5 h-3.5" />
+                <span>{overallProgress}% Tercapai</span>
+              </span>
+            )}
+          </div>
+
+          {/* Milestone Progress Bar (25%, 50%, 75%, 100%) */}
+          {totalTargetAll > 0 && (
+            <div className="space-y-1.5 pt-1">
+              <div className="relative w-full h-2.5 bg-white/10 rounded-full overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-300 transition-all duration-700"
+                  style={{ width: `${overallProgress}%` }}
+                />
+              </div>
+              <div className="flex items-center justify-between text-[10px] font-bold tabular-nums">
+                {[0, 25, 50, 75, 100].map(m => (
+                  <span
+                    key={m}
+                    className={cn(
+                      'transition-colors',
+                      overallProgress >= m ? 'text-emerald-400' : 'text-zinc-500'
+                    )}
+                  >
+                    {m}%
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Lower Stat Strip */}
+        <div className="p-3.5 sm:px-6 sm:py-4 grid grid-cols-3 gap-2 bg-white dark:bg-zinc-900">
+          <div className="bg-zinc-50/90 dark:bg-zinc-800/50 rounded-2xl px-3 py-2.5 border border-zinc-100 dark:border-zinc-800 min-w-0">
+            <span className="text-[10.5px] font-medium text-zinc-500 dark:text-zinc-400 block truncate">
+              Masuk Bulan Ini
             </span>
-            {accounts.map(acc => {
-              const isSelected = savingsWallet?.id === acc.id;
-              return (
-                <button
-                  key={acc.id}
-                  type="button"
-                  disabled={isPending}
-                  onClick={() => handleSyncWallet(acc.id)}
-                  className={cn(
-                    'px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all touch-manipulation',
-                    isSelected
-                      ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
-                      : 'bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700 hover:border-emerald-400'
-                  )}
-                >
-                  {acc.name} ({formatCurrency(acc.balance)})
-                </button>
-              );
-            })}
+            <p className="font-extrabold text-xs sm:text-sm text-emerald-600 dark:text-emerald-400 tabular-nums truncate mt-0.5">
+              +{formatCurrency(monthSavingsIn)}
+            </p>
+          </div>
+          <div className="bg-zinc-50/90 dark:bg-zinc-800/50 rounded-2xl px-3 py-2.5 border border-zinc-100 dark:border-zinc-800 min-w-0">
+            <span className="text-[10.5px] font-medium text-zinc-500 dark:text-zinc-400 block truncate">
+              Sisa ke Target
+            </span>
+            <p className="font-extrabold text-xs sm:text-sm text-zinc-900 dark:text-white tabular-nums truncate mt-0.5">
+              {formatCurrency(totalRemainingHero)}
+            </p>
+          </div>
+          <div className="bg-zinc-50/90 dark:bg-zinc-800/50 rounded-2xl px-3 py-2.5 border border-zinc-100 dark:border-zinc-800 min-w-0">
+            <span className="text-[10.5px] font-medium text-zinc-500 dark:text-zinc-400 block truncate">
+              Dompet Terhubung
+            </span>
+            <p className="font-extrabold text-xs sm:text-sm text-zinc-900 dark:text-white truncate mt-0.5 flex items-center gap-1">
+              {savingsWallet ? (
+                <>
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
+                  <span className="truncate">{savingsWallet.name}</span>
+                </>
+              ) : (
+                <span className="text-zinc-400">Belum dipilih</span>
+              )}
+            </p>
           </div>
         </div>
-      )}
 
+        {/* Collapsible Wallet Selector & Sync Bar */}
+        {(showWalletConfig || !savingsWallet) && accounts.length > 0 && (
+          <div className="px-4 py-3.5 sm:px-6 bg-zinc-50 dark:bg-zinc-950/60 border-t border-zinc-100 dark:border-zinc-800 space-y-2.5">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <p className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-300">
+                Pilih dompet khusus tabungan (anti saldo dobel &amp; riwayat transfer masuk otomatis tercatat):
+              </p>
+              {savingsWallet && totalGoalsSaved !== savingsWallet.balance && (
+                <button
+                  type="button"
+                  disabled={isPending}
+                  onClick={() => handleSyncWallet(savingsWallet.id)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-sm transition-all"
+                >
+                  <RefreshCw className={cn('w-3 h-3', isPending && 'animate-spin')} />
+                  <span>Samakan ({formatCurrency(savingsWallet.balance)})</span>
+                </button>
+              )}
+            </div>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {accounts.map(acc => {
+                const isSelected = savingsWallet?.id === acc.id;
+                return (
+                  <button
+                    key={acc.id}
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => handleSyncWallet(acc.id)}
+                    className={cn(
+                      'px-2.5 py-1 rounded-xl text-[11px] font-bold border transition-all touch-manipulation',
+                      isSelected
+                        ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white shadow-sm'
+                        : 'bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700 hover:border-zinc-400'
+                    )}
+                  >
+                    {acc.name} ({formatCurrency(acc.balance)})
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* ═══════════ Goals Grid ═══════════ */}
       {goals.length === 0 ? (
-        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 p-8 text-center shadow-[0_1px_3px_rgba(0,0,0,0.02)] space-y-2.5 transition-colors">
-          <PiggyBank className="w-8 h-8 text-zinc-400 dark:text-zinc-500 mx-auto" />
-          <p className="font-semibold text-sm text-zinc-900 dark:text-white">Belum Ada Target Tabungan</p>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">Rencanakan target tabungan untuk mencapai tujuan finansialmu.</p>
+        <div className="bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200/80 dark:border-zinc-800 p-8 text-center shadow-sm space-y-3 transition-colors">
+          <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto">
+            <PiggyBank className="w-6 h-6" />
+          </div>
+          <div className="space-y-1">
+            <p className="font-bold text-sm text-zinc-900 dark:text-white">Belum Ada Target Tabungan</p>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 max-w-xs mx-auto">
+              Buat target pertamamu agar setiap setoran ke {savingsWallet?.name || 'dompet tabungan'} langsung terasa progresnya.
+            </p>
+          </div>
           <button
-            className="mt-2 text-xs font-semibold text-white dark:text-zinc-900 bg-zinc-900 dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-100 px-4 py-2 rounded-xl transition-all shadow-sm"
+            className="mt-1 inline-flex items-center gap-1.5 text-xs font-bold text-white dark:text-zinc-900 bg-zinc-900 dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-100 px-4 py-2.5 rounded-xl transition-all shadow-sm"
             onClick={() => { resetGoalForm(); setShowAddGoal(true); }}
           >
-            + Buat Target Sekarang
+            <Plus className="w-4 h-4" />
+            <span>Buat Target Sekarang</span>
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {goals.map(goal => {
+        <div className={cn('grid gap-4', goals.length === 1 ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2')}>
+          {goals.map((goal, idx) => {
             const progress = calculateProgress(goal.currentAmount, goal.targetAmount);
             const remaining = Math.max(0, goal.targetAmount - goal.currentAmount);
             const isExpanded = expandedGoal === goal.id;
             const isCompleted = progress >= 100;
+            const milestone = getMilestoneBadge(progress);
+            // Attach Krom Bank wallet history to primary goal (index 0)
+            const unifiedHistory = buildGoalHistory(goal, idx === 0);
 
             let smartHint: string | null = null;
             if (!isCompleted && remaining > 0) {
@@ -340,7 +601,7 @@ export function SavingsClient({
                 } else {
                   const monthsLeft = Math.max(1, Math.ceil(diffMs / (1000 * 60 * 60 * 24 * 30)));
                   const monthlyNeeded = Math.ceil(remaining / monthsLeft);
-                  smartHint = `Rekomendasi: ${formatCurrency(monthlyNeeded)} / bln (${monthsLeft} bln tersisa)`;
+                  smartHint = `Target nabung: ${formatCurrency(monthlyNeeded)}/bln (${monthsLeft} bln lagi)`;
                 }
               } else if (goal.transactions.length > 0) {
                 const avgDeposit = Math.round(
@@ -353,90 +614,92 @@ export function SavingsClient({
               }
             }
 
+            const totalPages = Math.max(1, Math.ceil(unifiedHistory.length / txPageSize));
+            const safeTxPage = Math.min(txPage, totalPages);
+            const pagedHistory = unifiedHistory.slice((safeTxPage - 1) * txPageSize, safeTxPage * txPageSize);
+
             return (
-              <div key={goal.id} className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 shadow-[0_1px_3px_rgba(0,0,0,0.02)] p-5 sm:p-6 flex flex-col justify-between space-y-4 transition-colors">
-                {/* Header */}
-                <div>
-                  <div className="flex items-start justify-between gap-2 mb-3">
-                    <div className="flex items-center gap-2.5">
-                      <div className={cn(
-                        "w-8 h-8 rounded-xl flex items-center justify-center border",
-                        isCompleted
-                          ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border-emerald-200/70 dark:border-emerald-800/60"
-                          : "bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border-indigo-100/70 dark:border-indigo-800/60"
-                      )}>
-                        {isCompleted ? <Sparkles className="w-4 h-4" /> : <Target className="w-4 h-4" />}
-                      </div>
-                      <div>
+              <div
+                key={goal.id}
+                className="bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200/80 dark:border-zinc-800 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.04)] p-5 sm:p-6 flex flex-col justify-between space-y-4 transition-colors"
+              >
+                {/* Header with Circular Progress Ring */}
+                <div className="space-y-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <CircularProgress percent={progress} completed={isCompleted} />
+                      <div className="min-w-0 space-y-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <h2 className="font-bold text-base text-zinc-900 dark:text-white leading-tight">{goal.name}</h2>
-                          {isCompleted && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200/70 dark:border-emerald-800/60">
-                              🎉 Tercapai!
-                            </span>
-                          )}
+                          <h2 className="font-extrabold text-base sm:text-lg text-zinc-900 dark:text-white leading-tight truncate">
+                            {goal.name}
+                          </h2>
+                          <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border', milestone.cls)}>
+                            {isCompleted ? <Sparkles className="w-3 h-3" /> : <Target className="w-3 h-3" />}
+                            <span>{milestone.label}</span>
+                          </span>
                         </div>
                         {goal.deadline && (
-                          <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-0.5">Tenggat: {formatDateShort(goal.deadline)}</p>
+                          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                            Tenggat: <strong className="text-zinc-700 dark:text-zinc-300">{formatDateShort(goal.deadline)}</strong>
+                          </p>
                         )}
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1 flex-shrink-0">
                       <button
                         onClick={() => openEditGoal(goal)}
-                        className="p-1.5 text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
-                        title="Edit"
+                        className="p-1.5 text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-xl transition-colors"
+                        title="Edit Target"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
                       <button
                         onClick={() => setDeleteGoalId(goal.id)}
-                        className="p-1.5 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors"
-                        title="Hapus"
+                        className="p-1.5 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl transition-colors"
+                        title="Hapus Target"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
 
-                  {/* Amounts */}
-                  <div className="flex justify-between text-xs mb-1.5">
-                    <span className="text-zinc-900 dark:text-white font-bold tabular-nums">{formatCurrency(goal.currentAmount)}</span>
-                    <span className="text-zinc-400 dark:text-zinc-500 tabular-nums">Target: {formatCurrency(goal.targetAmount)}</span>
-                  </div>
+                  {/* Amounts + Progress Bar */}
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-baseline gap-2">
+                      <span className="font-extrabold text-lg sm:text-xl text-zinc-900 dark:text-white tabular-nums">
+                        {formatCurrency(goal.currentAmount)}
+                      </span>
+                      <span className="text-xs text-zinc-400 dark:text-zinc-500 tabular-nums">
+                        Target {formatCurrency(goal.targetAmount)}
+                      </span>
+                    </div>
 
-                  {/* Progress Bar */}
-                  <div className="w-full bg-zinc-100 dark:bg-zinc-800 h-2 rounded-full overflow-hidden mb-1.5">
-                    <div
-                      className={cn(
-                        "h-full rounded-full transition-all",
-                        isCompleted ? "bg-emerald-500" : "bg-indigo-600 dark:bg-indigo-500"
-                      )}
-                      style={{ width: `${progress}%` }}
-                    />
-                  </div>
+                    <div className="w-full bg-zinc-100 dark:bg-zinc-800 h-2.5 rounded-full overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-700"
+                        style={{ width: `${progress}%` }}
+                      />
+                    </div>
 
-                  <div className="flex justify-between text-xs text-zinc-500 dark:text-zinc-400">
-                    <span className={cn(
-                      "font-semibold",
-                      isCompleted ? "text-emerald-600 dark:text-emerald-400" : "text-indigo-600 dark:text-indigo-400"
-                    )}>
-                      {progress}% Tercapai
-                    </span>
-                    <span className="tabular-nums">Sisa: {formatCurrency(remaining)}</span>
+                    <div className="flex justify-between text-xs text-zinc-500 dark:text-zinc-400">
+                      <span className="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                        {progress}% Tercapai
+                      </span>
+                      <span className="tabular-nums">Sisa {formatCurrency(remaining)}</span>
+                    </div>
                   </div>
 
                   {smartHint && (
-                    <div className="mt-2.5 flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/60 dark:border-zinc-800 text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
-                      <CalendarClock className="w-3.5 h-3.5 text-indigo-500 flex-shrink-0" />
+                    <div className="flex items-center gap-2 px-3 py-2 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/50 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+                      <CalendarClock className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
                       <span className="truncate">{smartHint}</span>
                     </div>
                   )}
                 </div>
 
-                {/* Actions & History */}
-                <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800 space-y-2.5">
+                {/* Actions & Integrated History Dropdown */}
+                <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800 space-y-3">
                   <div className="flex gap-2 text-xs">
                     <button
                       onClick={() => {
@@ -446,73 +709,112 @@ export function SavingsClient({
                         setSavingsDate(getJakartaTodayString());
                         setSelectedAccountId(defaultAccount?.id || '');
                       }}
-                      className="flex-1 py-2 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-900 dark:text-white rounded-xl font-semibold transition-colors flex items-center justify-center gap-1.5"
+                      className="flex-1 py-2.5 bg-zinc-900 dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-100 text-white dark:text-zinc-900 rounded-xl font-bold shadow-sm transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 touch-manipulation"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Setor Tabungan</span>
                     </button>
-                    {goal.transactions.length > 0 && (
+
+                    {unifiedHistory.length > 0 && (
                       <button
                         onClick={() => {
                           setExpandedGoal(isExpanded ? null : goal.id);
                           setTxPage(1);
                         }}
-                        className="px-3 py-2 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors flex items-center justify-center"
-                        title="Riwayat Setoran"
+                        className={cn(
+                          'px-3.5 py-2.5 rounded-xl font-bold transition-all flex items-center justify-center gap-1.5 border touch-manipulation',
+                          isExpanded
+                            ? 'bg-zinc-100 dark:bg-zinc-800 border-zinc-300 dark:border-zinc-700 text-zinc-900 dark:text-white'
+                            : 'border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800'
+                        )}
+                        title="Lihat semua riwayat setoran & transfer dompet tabungan"
                       >
+                        <span>Riwayat ({unifiedHistory.length})</span>
                         {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                       </button>
                     )}
                   </div>
 
-                  {/* Expanded history (Paginated per 10 items) */}
-                  {isExpanded && goal.transactions.length > 0 && (
-                    <div className="rounded-xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-800/50 overflow-hidden text-xs">
-                      <div className="divide-y divide-zinc-100 dark:divide-zinc-800 p-2">
-                      {goal.transactions
-                        .slice(
-                          (Math.min(txPage, Math.max(1, Math.ceil(goal.transactions.length / txPageSize))) - 1) * txPageSize,
-                          Math.min(txPage, Math.max(1, Math.ceil(goal.transactions.length / txPageSize))) * txPageSize
-                        )
-                        .map(tx => {
-                        const acc = tx.accountId ? accounts.find(a => a.id === tx.accountId) : null;
-                        return (
-                          <div key={tx.id} className="flex justify-between items-center py-2 px-2.5">
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="text-zinc-600 dark:text-zinc-300 font-medium">{formatDateShort(tx.transactionDate)}</span>
-                                {acc && (
-                                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-zinc-200 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-200">
-                                    {acc.name}
-                                  </span>
+                  {/* Unified History inside Goal Card */}
+                  {isExpanded && unifiedHistory.length > 0 && (
+                    <div className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-950/40 overflow-hidden text-xs">
+                      <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                        {pagedHistory.map(item => (
+                          <div key={item.key} className="flex justify-between items-center gap-3 py-2.5 px-3.5">
+                            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                              <div
+                                className={cn(
+                                  'w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0',
+                                  item.kind === 'initial'
+                                    ? 'bg-zinc-200/80 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300'
+                                    : item.isIncoming
+                                    ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400'
+                                    : 'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400'
+                                )}
+                              >
+                                {item.kind === 'initial' ? (
+                                  <Wallet className="w-3.5 h-3.5" />
+                                ) : item.isIncoming ? (
+                                  <ArrowDownLeft className="w-3.5 h-3.5" />
+                                ) : (
+                                  <ArrowUpRight className="w-3.5 h-3.5" />
                                 )}
                               </div>
-                              {tx.note && <p className="text-[11px] text-zinc-400 dark:text-zinc-500 truncate mt-0.5">{tx.note}</p>}
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <span className="text-zinc-900 dark:text-white font-semibold truncate">
+                                    {item.title}
+                                  </span>
+                                  {item.date !== '0000-00-00' && (
+                                    <span className="text-[10.5px] text-zinc-400 dark:text-zinc-500 flex-shrink-0">
+                                      · {formatDateShort(item.date)}
+                                    </span>
+                                  )}
+                                </div>
+                                {item.subtitle && (
+                                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate mt-0.5">
+                                    {item.subtitle}
+                                  </p>
+                                )}
+                              </div>
                             </div>
+
                             <div className="flex items-center gap-2 flex-shrink-0">
-                              <span className="font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">+{formatCurrency(tx.amount)}</span>
-                              <button
-                                onClick={() => handleDeleteSavingsEntry(tx.id, goal.id)}
-                                className="p-1 text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors"
-                                title="Hapus setoran ini"
+                              <span
+                                className={cn(
+                                  'font-bold tabular-nums',
+                                  item.isIncoming
+                                    ? 'text-emerald-600 dark:text-emerald-400'
+                                    : 'text-rose-600 dark:text-rose-400'
+                                )}
                               >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
+                                {item.isIncoming ? '+' : '-'}{formatCurrency(item.amount)}
+                              </span>
+                              {item.kind === 'goal' && item.goalTxId && (
+                                <button
+                                  onClick={() => handleDeleteSavingsEntry(item.goalTxId!, goal.id)}
+                                  className="p-1 text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors"
+                                  title="Hapus setoran ini"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
                             </div>
                           </div>
-                        );
-                      })}
+                        ))}
                       </div>
 
-                      <PaginationBar
-                        currentPage={txPage}
-                        totalItems={goal.transactions.length}
-                        pageSize={txPageSize}
-                        onPageChange={setTxPage}
-                        onPageSizeChange={setTxPageSize}
-                        pageSizeOptions={[10, 20, 50]}
-                        itemLabel="setoran"
-                      />
+                      <div className="px-2 border-t border-zinc-100 dark:border-zinc-800">
+                        <PaginationBar
+                          currentPage={safeTxPage}
+                          totalItems={unifiedHistory.length}
+                          pageSize={txPageSize}
+                          onPageChange={setTxPage}
+                          onPageSizeChange={setTxPageSize}
+                          pageSizeOptions={[10, 20, 50]}
+                          itemLabel="riwayat"
+                        />
+                      </div>
                     </div>
                   )}
                 </div>
@@ -521,209 +823,6 @@ export function SavingsClient({
           })}
         </div>
       )}
-
-      {/* Automatic Savings Wallet Mutation History (Krom Bank / Dompet Tabungan) */}
-      {savingsWallet && (() => {
-        const linkedTxIds = new Set(
-          goals.flatMap(g => g.transactions.map(t => t.transactionId).filter(Boolean) as string[])
-        );
-
-        const normalizedHistory = walletHistory.map(tx => {
-          const isIncoming =
-            (tx.type === 'transfer' && tx.toAccountId === savingsWallet.id) ||
-            (tx.type === 'income' && tx.accountId === savingsWallet.id);
-          const sourceOrDestName = isIncoming
-            ? (tx.account && tx.account.id !== savingsWallet.id ? `Dari ${tx.account.name}` : 'Masuk langsung')
-            : (tx.toAccount && tx.toAccount.id !== savingsWallet.id ? `Ke ${tx.toAccount.name}` : 'Keluar');
-
-          return {
-            ...tx,
-            isIncoming,
-            sourceOrDestName,
-            isGoalLinked: linkedTxIds.has(tx.id),
-          };
-        });
-
-        const filteredWalletHistory = normalizedHistory.filter(item => {
-          if (walletFilter === 'in') return item.isIncoming;
-          if (walletFilter === 'out') return !item.isIncoming;
-          return true;
-        });
-
-        const totalWalletIn = normalizedHistory
-          .filter(i => i.isIncoming)
-          .reduce((s, i) => s + i.amount, 0) + Math.max(0, savingsWallet.initialBalance || 0);
-        const totalWalletOut = normalizedHistory
-          .filter(i => !i.isIncoming)
-          .reduce((s, i) => s + i.amount, 0);
-
-        const safePageCount = Math.max(1, Math.ceil(filteredWalletHistory.length / walletPageSize));
-        const safePage = Math.min(walletPage, safePageCount);
-        const pagedItems = filteredWalletHistory.slice(
-          (safePage - 1) * walletPageSize,
-          safePage * walletPageSize
-        );
-
-        return (
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 shadow-[0_1px_3px_rgba(0,0,0,0.02)] overflow-hidden transition-colors">
-            <div className="p-4 sm:p-5 border-b border-zinc-100 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
-                  <History className="w-4 h-4" />
-                </div>
-                <div className="min-w-0">
-                  <h2 className="font-bold text-sm sm:text-base text-zinc-900 dark:text-white truncate">
-                    Riwayat Nabung ({savingsWallet.name})
-                  </h2>
-                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                    Semua transfer masuk &amp; mutasi ke {savingsWallet.name} otomatis tercatat di sini
-                  </p>
-                </div>
-              </div>
-
-              {/* Filter pills */}
-              <div className="flex items-center gap-1 p-1 rounded-xl bg-zinc-100 dark:bg-zinc-800 w-fit flex-shrink-0">
-                {([
-                  { key: 'all', label: `Semua (${normalizedHistory.length})` },
-                  { key: 'in', label: 'Masuk' },
-                  { key: 'out', label: 'Keluar' },
-                ] as const).map(tab => (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    onClick={() => { setWalletFilter(tab.key); setWalletPage(1); }}
-                    className={cn(
-                      'px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all touch-manipulation',
-                      walletFilter === tab.key
-                        ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-sm'
-                        : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
-                    )}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Summary Strip */}
-            <div className="grid grid-cols-3 divide-x divide-zinc-100 dark:divide-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/40 border-b border-zinc-100 dark:border-zinc-800 text-center py-2.5 px-2">
-              <div>
-                <span className="text-[10px] font-medium text-zinc-400 dark:text-zinc-500 block">Total Masuk</span>
-                <span className="text-xs font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                  +{formatCurrency(totalWalletIn)}
-                </span>
-              </div>
-              <div>
-                <span className="text-[10px] font-medium text-zinc-400 dark:text-zinc-500 block">Total Keluar</span>
-                <span className="text-xs font-extrabold text-rose-600 dark:text-rose-400 tabular-nums">
-                  -{formatCurrency(totalWalletOut)}
-                </span>
-              </div>
-              <div>
-                <span className="text-[10px] font-medium text-zinc-400 dark:text-zinc-500 block">Saldo Akhir</span>
-                <span className="text-xs font-extrabold text-zinc-900 dark:text-white tabular-nums">
-                  {formatCurrency(savingsWallet.balance)}
-                </span>
-              </div>
-            </div>
-
-            {pagedItems.length === 0 ? (
-              <div className="p-6 text-center text-xs text-zinc-400 dark:text-zinc-500">
-                Belum ada riwayat mutasi pada filter ini.
-              </div>
-            ) : (
-              <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
-                {pagedItems.map(tx => (
-                  <div
-                    key={tx.id}
-                    className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40 transition-colors"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div
-                        className={cn(
-                          'w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0',
-                          tx.isIncoming
-                            ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400'
-                            : 'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400'
-                        )}
-                      >
-                        {tx.isIncoming ? (
-                          <ArrowDownLeft className="w-4 h-4" />
-                        ) : (
-                          <ArrowUpRight className="w-4 h-4" />
-                        )}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <p className="font-semibold text-xs sm:text-[13px] text-zinc-900 dark:text-white truncate">
-                            {tx.name}
-                          </p>
-                          {tx.isGoalLinked && (
-                            <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300">
-                              Setoran Target
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-[11px] text-zinc-400 dark:text-zinc-500 truncate mt-0.5">
-                          {formatDateShort(tx.transactionDate)} · {tx.sourceOrDestName}
-                          {tx.note && tx.note !== tx.name ? ` · ${tx.note}` : ''}
-                        </p>
-                      </div>
-                    </div>
-
-                    <span
-                      className={cn(
-                        'font-bold text-xs sm:text-sm tabular-nums flex-shrink-0',
-                        tx.isIncoming
-                          ? 'text-emerald-600 dark:text-emerald-400'
-                          : 'text-rose-600 dark:text-rose-400'
-                      )}
-                    >
-                      {tx.isIncoming ? '+' : '-'}{formatCurrency(tx.amount)}
-                    </span>
-                  </div>
-                ))}
-
-                {/* Initial balance row on last page when showing all or incoming */}
-                {safePage === safePageCount &&
-                  walletFilter !== 'out' &&
-                  (savingsWallet.initialBalance || 0) > 0 && (
-                    <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 bg-zinc-50/50 dark:bg-zinc-800/30">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-8 h-8 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 flex items-center justify-center flex-shrink-0">
-                          <Wallet className="w-4 h-4" />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="font-semibold text-xs sm:text-[13px] text-zinc-700 dark:text-zinc-200 truncate">
-                            Saldo Awal {savingsWallet.name}
-                          </p>
-                          <p className="text-[11px] text-zinc-400 dark:text-zinc-500">
-                            Modal tabungan awal dompet
-                          </p>
-                        </div>
-                      </div>
-                      <span className="font-bold text-xs sm:text-sm tabular-nums text-emerald-600 dark:text-emerald-400 flex-shrink-0">
-                        +{formatCurrency(savingsWallet.initialBalance)}
-                      </span>
-                    </div>
-                  )}
-              </div>
-            )}
-
-            <div className="px-4 py-2 border-t border-zinc-100 dark:border-zinc-800">
-              <PaginationBar
-                currentPage={safePage}
-                totalItems={filteredWalletHistory.length}
-                pageSize={walletPageSize}
-                onPageChange={setWalletPage}
-                onPageSizeChange={setWalletPageSize}
-                pageSizeOptions={[10, 20, 50]}
-                itemLabel="mutasi"
-              />
-            </div>
-          </div>
-        );
-      })()}
 
       {/* Add Savings Deposit Dialog */}
       <Dialog open={!!addSavingsGoalId} onOpenChange={(open) => { if (!open) setAddSavingsGoalId(null); }}>
@@ -758,7 +857,7 @@ export function SavingsClient({
                 )}
               </div>
 
-              {/* Quick Preset Chips (Grid 3 cols, no horizontal scroll) */}
+              {/* Quick Preset Chips */}
               <div className="grid grid-cols-3 gap-1.5 pt-0.5">
                 {[
                   { label: '+50rb', val: 50000 },
