@@ -21,6 +21,7 @@ import { OnlineStatusIndicator } from '@/components/OnlineStatusIndicator';
 import { SidebarProvider } from '@/components/SidebarProvider';
 import { AppMainContent } from '@/components/AppMainContent';
 import { FeatureReleaseTour } from '@/components/FeatureReleaseTour';
+import { CommandPalette } from '@/components/CommandPalette';
 import { Suspense } from 'react';
 import { headers } from 'next/headers';
 
@@ -185,13 +186,19 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 />
               )}
 
-              {/* Step-by-Step New Feature Release Tour (Auto-opens once per user per release) */}
+              {/* Step-by-Step New Feature Release Tour & Desktop Quick Command (Ctrl+K) */}
               {session && (
-                <FeatureReleaseTour
-                  userId={session.userId}
-                  userRole={session.role}
-                  isImpersonating={Boolean(session.impersonatorAdminId)}
-                />
+                <>
+                  <FeatureReleaseTour
+                    userId={session.userId}
+                    userRole={session.role}
+                    isImpersonating={Boolean(session.impersonatorAdminId)}
+                  />
+                  <CommandPalette
+                    userRole={session.role}
+                    isImpersonating={Boolean(session.impersonatorAdminId)}
+                  />
+                </>
               )}
 
               {/* PWA Components */}

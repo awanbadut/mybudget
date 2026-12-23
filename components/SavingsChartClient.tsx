@@ -2,12 +2,14 @@
 
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { formatCurrency } from '@/lib/currency';
+import { useBalanceVisibility } from '@/context/BalanceVisibilityContext';
 
 interface SavingsChartClientProps {
   data: { label: string; amount: number; monthly: number }[];
 }
 
 export function SavingsChartClient({ data = [] }: SavingsChartClientProps) {
+  const { showBalance } = useBalanceVisibility();
   const safeData = Array.isArray(data) ? data : [];
   return (
     <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-4 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.02)] space-y-4 w-full min-w-0 overflow-hidden transition-colors">
@@ -29,23 +31,36 @@ export function SavingsChartClient({ data = [] }: SavingsChartClientProps) {
               tick={{ fontSize: 10, fill: '#71717A' }}
               axisLine={false}
               tickLine={false}
-              tickFormatter={(v) => `${(v/1000000).toFixed(0)}jt`}
+              tickFormatter={(v) => (showBalance ? `${(v / 1000000).toFixed(0)}jt` : '••')}
             />
             <Tooltip
               content={({ active, payload }) => {
                 if (active && payload && payload.length) {
                   const item = payload[0];
+                  const monthly = Number(item.payload.monthly || 0);
                   return (
-                    <div className="bg-zinc-900 dark:bg-zinc-800 text-white p-2.5 text-xs rounded-xl shadow-lg border border-zinc-800 dark:border-zinc-700">
-                      <p className="font-medium text-zinc-300 dark:text-zinc-300">{item.payload.label}</p>
-                      <p className="font-semibold text-emerald-400 mt-0.5">{formatCurrency(Number(item.value))}</p>
+                    <div className="bg-zinc-900 dark:bg-zinc-800 text-white p-2.5 text-xs rounded-xl shadow-lg border border-zinc-800 dark:border-zinc-700 space-y-1">
+                      <p className="font-semibold text-zinc-300">{item.payload.label}</p>
+                      <p className="font-bold text-white tabular-nums">
+                        Total: {showBalance ? formatCurrency(Number(item.value)) : '••••••'}
+                      </p>
+                      <p
+                        className={`text-[11px] font-semibold tabular-nums ${
+                          monthly >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                        }`}
+                      >
+                        Bulan ini:{' '}
+                        {showBalance
+                          ? `${monthly >= 0 ? '+' : '-'}${formatCurrency(Math.abs(monthly))}`
+                          : '••••••'}
+                      </p>
                     </div>
                   );
                 }
                 return null;
               }}
             />
-            <Bar dataKey="amount" fill="#10B981" radius={[4, 4, 0, 0]} name="Kumulatif" />
+            <Bar dataKey="amount" fill="#10B981" radius={[6, 6, 0, 0]} name="Kumulatif" />
           </BarChart>
         </ResponsiveContainer>
       </div>

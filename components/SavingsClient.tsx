@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState, useTransition, useMemo } from 'react';
 import { formatCurrency } from '@/lib/currency';
 import { formatDateShort, getJakartaTodayString } from '@/lib/dates';
 import {
@@ -10,8 +10,12 @@ import {
   addSavings,
   deleteSavingsTransaction,
   syncSavingsWithWallet,
+  recordSavingsInterest,
+  withdrawFromSavings,
+  allocateSavingsToGoal,
 } from '@/actions/savings';
 import { AccountWithBalance } from '@/actions/accounts';
+import { useBalanceVisibility } from '@/context/BalanceVisibilityContext';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -32,6 +36,11 @@ import {
   ArrowUpRight,
   TrendingUp,
   SlidersHorizontal,
+  Flame,
+  Percent,
+  ArrowRightLeft,
+  Calculator,
+  Split,
 } from 'lucide-react';
 import { calculateProgress } from '@/lib/calculations';
 import { PaginationBar } from '@/components/PaginationBar';
@@ -80,6 +89,8 @@ interface UnifiedHistoryItem {
   isIncoming: boolean;
   badge?: string;
 }
+
+const MONTH_LABELS_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
 function CircularProgress({ percent, completed }: { percent: number; completed: boolean }) {
   const clamped = Math.min(100, Math.max(0, percent));
@@ -145,6 +156,7 @@ export function SavingsClient({
   walletHistory?: WalletSavingsTx[];
 }) {
   const { toast } = useToast();
+  const { showBalance, formatMasked } = useBalanceVisibility();
   const [isPending, startTransition] = useTransition();
   const savingsWallet = accounts.find(a => a.type === 'savings');
   const operationalAccounts = accounts.filter(a => a.type !== 'savings');
@@ -157,8 +169,28 @@ export function SavingsClient({
   const [deleteEntry, setDeleteEntry] = useState<{ txId: string; goalId: string } | null>(null);
   const [addSavingsGoalId, setAddSavingsGoalId] = useState<string | null>(null);
   const [expandedGoal, setExpandedGoal] = useState<string | null>(null);
+  const [simGoalId, setSimGoalId] = useState<string | null>(null);
+  const [simMonthly, setSimMonthly] = useState<number>(1500000);
   const [txPage, setTxPage] = useState(1);
   const [txPageSize, setTxPageSize] = useState(10);
+
+  // Quick Interest Modal
+  const [showInterestModal, setShowInterestModal] = useState(false);
+  const [interestAmount, setInterestAmount] = useState('');
+  const [interestDate, setInterestDate] = useState(getJakartaTodayString());
+  const [interestNote, setInterestNote] = useState('');
+
+  // Quick Withdraw Modal
+  const [showWithdrawModal, setShowWithdrawModal] = useState(false);
+  const [withdrawAmount, setWithdrawAmount] = useState('');
+  const [withdrawToAccId, setWithdrawToAccId] = useState(defaultAccount?.id || '');
+  const [withdrawDate, setWithdrawDate] = useState(getJakartaTodayString());
+  const [withdrawNote, setWithdrawNote] = useState('');
+
+  // Multi-Target Allocation Modal
+  const [showAllocateModal, setShowAllocateModal] = useState(false);
+  const [allocateGoalId, setAllocateGoalId] = useState(goals[0]?.id || '');
+  const [allocateAmount, setAllocateAmount] = useState('');
 
   // Goal form
   const [goalName, setGoalName] = useState('');
@@ -177,22 +209,68 @@ export function SavingsClient({
   const totalSavedHero = savingsWallet ? Math.max(savingsWallet.balance, totalGoalsSaved) : totalGoalsSaved;
   const totalRemainingHero = Math.max(0, totalTargetAll - totalSavedHero);
   const overallProgress = totalTargetAll > 0 ? Math.min(100, Math.round((totalSavedHero / totalTargetAll) * 100)) : 0;
+  const unallocatedBalance = savingsWallet && goals.length > 1
+    ? Math.max(0, savingsWallet.balance - totalGoalsSaved)
+    : 0;
 
-  // This month's savings inflow
-  const currentMonthPrefix = getJakartaTodayString().slice(0, 7);
-  const monthSavingsIn = savingsWallet
-    ? walletHistory
-        .filter(tx => {
-          const isIncoming =
-            (tx.type === 'transfer' && tx.toAccountId === savingsWallet.id) ||
-            (tx.type === 'income' && tx.accountId === savingsWallet.id);
-          return isIncoming && tx.transactionDate.startsWith(currentMonthPrefix);
-        })
-        .reduce((sum, tx) => sum + tx.amount, 0)
-    : goals
-        .flatMap(g => g.transactions)
-        .filter(t => t.transactionDate.startsWith(currentMonthPrefix))
-        .reduce((sum, t) => sum + t.amount, 0);
+  const todayStr = getJakartaTodayString();
+  const currentMonthPrefix = todayStr.slice(0, 7);
+
+  // Compute monthly savings streak & average monthly inflow
+  const { monthSavingsIn, savingStreakMonths, avgMonthlySaving } = useMemo(() => {
+    const byMonth = new Map<string, number>();
+
+    if (savingsWallet) {
+      for (const tx of walletHistory) {
+        const isIncoming =
+          (tx.type === 'transfer' && tx.toAccountId === savingsWallet.id) ||
+          (tx.type === 'income' && tx.accountId === savingsWallet.id);
+        if (!isIncoming) continue;
+        const ym = tx.transactionDate.slice(0, 7);
+        byMonth.set(ym, (byMonth.get(ym) || 0) + tx.amount);
+      }
+    } else {
+      for (const g of goals) {
+        for (const t of g.transactions) {
+          const ym = t.transactionDate.slice(0, 7);
+          byMonth.set(ym, (byMonth.get(ym) || 0) + t.amount);
+        }
+      }
+    }
+
+    const thisMonthVal = byMonth.get(currentMonthPrefix) || 0;
+
+    // Count consecutive months with positive savings inflow ending at current month (or previous month if current month hasn't deposited yet)
+    const [curY, curM] = currentMonthPrefix.split('-').map(Number);
+    const getYm = (offsetBack: number) => {
+      let m = curM - offsetBack;
+      let y = curY;
+      while (m <= 0) {
+        m += 12;
+        y -= 1;
+      }
+      return `${y}-${String(m).padStart(2, '0')}`;
+    };
+
+    let streak = 0;
+    const startOffset = thisMonthVal > 0 ? 0 : 1;
+    for (let i = startOffset; i < 24; i++) {
+      const val = byMonth.get(getYm(i)) || 0;
+      if (val > 0) streak++;
+      else break;
+    }
+
+    const positiveMonths = Array.from(byMonth.values()).filter(v => v > 0);
+    const avg = positiveMonths.length > 0
+      ? Math.round(positiveMonths.reduce((s, v) => s + v, 0) / positiveMonths.length)
+      : 0;
+
+    return {
+      monthSavingsIn: thisMonthVal,
+      savingStreakMonths: streak,
+      avgMonthlySaving: avg,
+    };
+  }, [savingsWallet, walletHistory, goals, currentMonthPrefix]);
 
   function resetGoalForm() {
     setGoalName('');
@@ -296,6 +374,82 @@ export function SavingsClient({
     });
   }
 
+  function handleRecordInterest() {
+    const amount = parseInt(interestAmount.replace(/[^0-9]/g, ''), 10);
+    if (!amount || amount <= 0) {
+      toast({ title: 'Masukkan nominal bunga yang valid', variant: 'destructive' });
+      return;
+    }
+
+    startTransition(async () => {
+      const res = await recordSavingsInterest({
+        amount,
+        transactionDate: interestDate || getJakartaTodayString(),
+        note: interestNote.trim() || null,
+        goalId: goals.length === 1 ? goals[0].id : null,
+      });
+      if (res.success) {
+        toast({
+          title: 'Bunga tabungan berhasil dicatat ✓',
+          description: `Saldo ${savingsWallet?.name || 'dompet tabungan'} otomatis bertambah.`,
+        });
+        setShowInterestModal(false);
+        setInterestAmount('');
+        setInterestNote('');
+      } else {
+        toast({ title: res.error || 'Gagal mencatat bunga', variant: 'destructive' });
+      }
+    });
+  }
+
+  function handleWithdrawSavings() {
+    const amount = parseInt(withdrawAmount.replace(/[^0-9]/g, ''), 10);
+    if (!amount || amount <= 0 || !withdrawToAccId) {
+      toast({ title: 'Isi nominal penarikan dan pilih dompet tujuan', variant: 'destructive' });
+      return;
+    }
+
+    startTransition(async () => {
+      const res = await withdrawFromSavings({
+        amount,
+        toAccountId: withdrawToAccId,
+        transactionDate: withdrawDate || getJakartaTodayString(),
+        note: withdrawNote.trim() || null,
+        goalId: goals.length === 1 ? goals[0].id : null,
+      });
+      if (res.success) {
+        toast({
+          title: 'Penarikan dana tabungan dicatat ✓',
+          description: 'Dana dipindahkan ke dompet operasional tujuan.',
+        });
+        setShowWithdrawModal(false);
+        setWithdrawAmount('');
+        setWithdrawNote('');
+      } else {
+        toast({ title: res.error || 'Gagal menarik dana tabungan', variant: 'destructive' });
+      }
+    });
+  }
+
+  function handleAllocate() {
+    const amount = parseInt(allocateAmount.replace(/[^0-9]/g, ''), 10);
+    if (!allocateGoalId || !amount || amount <= 0) {
+      toast({ title: 'Pilih target dan isi nominal alokasi', variant: 'destructive' });
+      return;
+    }
+
+    startTransition(async () => {
+      const res = await allocateSavingsToGoal({ goalId: allocateGoalId, amount });
+      if (res.success) {
+        toast({ title: 'Alokasi dana ke target berhasil ✓' });
+        setShowAllocateModal(false);
+        setAllocateAmount('');
+      } else {
+        toast({ title: res.error || 'Gagal mengalokasikan dana', variant: 'destructive' });
+      }
+    });
+  }
+
   function handleDeleteSavingsEntry(txId: string, goalId: string) {
     setDeleteEntry({ txId, goalId });
   }
@@ -324,7 +478,7 @@ export function SavingsClient({
     });
   }
 
-  // Build unified history items for a goal (includes Krom Bank mutations when connected)
+  // Build unified history items for a goal (includes Krom Bank mutations on primary goal)
   function buildGoalHistory(goal: SavingsGoal, includeWalletHistory: boolean): UnifiedHistoryItem[] {
     const items: UnifiedHistoryItem[] = [];
     const linkedTxIds = new Set<string>();
@@ -420,30 +574,46 @@ export function SavingsClient({
               </span>
             </div>
 
-            {accounts.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setShowWalletConfig(v => !v)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 text-[11px] font-semibold text-zinc-200 transition-all active:scale-95 touch-manipulation"
-              >
-                <Wallet className="w-3 h-3 text-emerald-400" />
-                <span>{savingsWallet ? savingsWallet.name : 'Hubungkan Dompet'}</span>
-                <SlidersHorizontal className="w-3 h-3 text-zinc-400" />
-              </button>
-            )}
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {savingStreakMonths > 0 && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-[11px] font-bold tabular-nums">
+                  <Flame className="w-3 h-3" />
+                  <span>{savingStreakMonths} Bln Streak</span>
+                </span>
+              )}
+
+              {accounts.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowWalletConfig(v => !v)}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 text-[11px] font-semibold text-zinc-200 transition-all active:scale-95 touch-manipulation"
+                >
+                  <Wallet className="w-3 h-3 text-emerald-400" />
+                  <span>{savingsWallet ? savingsWallet.name : 'Hubungkan Dompet'}</span>
+                  <SlidersHorizontal className="w-3 h-3 text-zinc-400" />
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Big Savings Number + Overall Target */}
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
             <div>
               <p className="font-extrabold text-[clamp(1.85rem,6vw,2.85rem)] text-white tracking-[-0.03em] tabular-nums leading-none">
-                {formatCurrency(totalSavedHero)}
+                {formatMasked(totalSavedHero)}
               </p>
-              {totalTargetAll > 0 && (
-                <p className="text-xs text-zinc-400 mt-2 tabular-nums">
-                  dari total target <strong className="text-zinc-200">{formatCurrency(totalTargetAll)}</strong>
-                </p>
-              )}
+              <div className="flex items-center gap-2 flex-wrap mt-2 text-xs text-zinc-400">
+                {totalTargetAll > 0 && (
+                  <span className="tabular-nums">
+                    dari target <strong className="text-zinc-200">{formatMasked(totalTargetAll)}</strong>
+                  </span>
+                )}
+                {avgMonthlySaving > 0 && (
+                  <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-lg bg-white/[0.08] text-zinc-200 tabular-nums">
+                    Rata-rata {formatMasked(avgMonthlySaving)}/bln
+                  </span>
+                )}
+              </div>
             </div>
 
             {totalTargetAll > 0 && (
@@ -454,7 +624,7 @@ export function SavingsClient({
             )}
           </div>
 
-          {/* Milestone Progress Bar (25%, 50%, 75%, 100%) */}
+          {/* Milestone Progress Bar (0%, 25%, 50%, 75%, 100%) */}
           {totalTargetAll > 0 && (
             <div className="space-y-1.5 pt-1">
               <div className="relative w-full h-2.5 bg-white/10 rounded-full overflow-hidden">
@@ -480,40 +650,102 @@ export function SavingsClient({
           )}
         </div>
 
-        {/* Lower Stat Strip */}
-        <div className="p-3.5 sm:px-6 sm:py-4 grid grid-cols-3 gap-2 bg-white dark:bg-zinc-900">
-          <div className="bg-zinc-50/90 dark:bg-zinc-800/50 rounded-2xl px-3 py-2.5 border border-zinc-100 dark:border-zinc-800 min-w-0">
-            <span className="text-[10.5px] font-medium text-zinc-500 dark:text-zinc-400 block truncate">
-              Masuk Bulan Ini
-            </span>
-            <p className="font-extrabold text-xs sm:text-sm text-emerald-600 dark:text-emerald-400 tabular-nums truncate mt-0.5">
-              +{formatCurrency(monthSavingsIn)}
-            </p>
+        {/* Lower Stat Strip + Quick Bank Actions */}
+        <div className="p-3.5 sm:px-6 sm:py-4 space-y-3 bg-white dark:bg-zinc-900">
+          <div className="grid grid-cols-3 gap-2">
+            <div className="bg-zinc-50/90 dark:bg-zinc-800/50 rounded-2xl px-3 py-2.5 border border-zinc-100 dark:border-zinc-800 min-w-0">
+              <span className="text-[10.5px] font-medium text-zinc-500 dark:text-zinc-400 block truncate">
+                Masuk Bulan Ini
+              </span>
+              <p className="font-extrabold text-xs sm:text-sm text-emerald-600 dark:text-emerald-400 tabular-nums truncate mt-0.5">
+                {showBalance ? `+${formatCurrency(monthSavingsIn)}` : '••••••'}
+              </p>
+            </div>
+            <div className="bg-zinc-50/90 dark:bg-zinc-800/50 rounded-2xl px-3 py-2.5 border border-zinc-100 dark:border-zinc-800 min-w-0">
+              <span className="text-[10.5px] font-medium text-zinc-500 dark:text-zinc-400 block truncate">
+                Sisa ke Target
+              </span>
+              <p className="font-extrabold text-xs sm:text-sm text-zinc-900 dark:text-white tabular-nums truncate mt-0.5">
+                {formatMasked(totalRemainingHero)}
+              </p>
+            </div>
+            <div className="bg-zinc-50/90 dark:bg-zinc-800/50 rounded-2xl px-3 py-2.5 border border-zinc-100 dark:border-zinc-800 min-w-0">
+              <span className="text-[10.5px] font-medium text-zinc-500 dark:text-zinc-400 block truncate">
+                Dompet Tabungan
+              </span>
+              <p className="font-extrabold text-xs sm:text-sm text-zinc-900 dark:text-white truncate mt-0.5 flex items-center gap-1">
+                {savingsWallet ? (
+                  <>
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
+                    <span className="truncate">{savingsWallet.name}</span>
+                  </>
+                ) : (
+                  <span className="text-zinc-400">Belum dipilih</span>
+                )}
+              </p>
+            </div>
           </div>
-          <div className="bg-zinc-50/90 dark:bg-zinc-800/50 rounded-2xl px-3 py-2.5 border border-zinc-100 dark:border-zinc-800 min-w-0">
-            <span className="text-[10.5px] font-medium text-zinc-500 dark:text-zinc-400 block truncate">
-              Sisa ke Target
-            </span>
-            <p className="font-extrabold text-xs sm:text-sm text-zinc-900 dark:text-white tabular-nums truncate mt-0.5">
-              {formatCurrency(totalRemainingHero)}
-            </p>
-          </div>
-          <div className="bg-zinc-50/90 dark:bg-zinc-800/50 rounded-2xl px-3 py-2.5 border border-zinc-100 dark:border-zinc-800 min-w-0">
-            <span className="text-[10.5px] font-medium text-zinc-500 dark:text-zinc-400 block truncate">
-              Dompet Terhubung
-            </span>
-            <p className="font-extrabold text-xs sm:text-sm text-zinc-900 dark:text-white truncate mt-0.5 flex items-center gap-1">
-              {savingsWallet ? (
-                <>
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
-                  <span className="truncate">{savingsWallet.name}</span>
-                </>
-              ) : (
-                <span className="text-zinc-400">Belum dipilih</span>
+
+          {/* Quick Actions: Catat Bunga Bank & Tarik Dana */}
+          {savingsWallet && (
+            <div className="flex items-center gap-2 pt-1 flex-wrap">
+              <button
+                type="button"
+                onClick={() => {
+                  setInterestAmount('');
+                  setInterestDate(getJakartaTodayString());
+                  setInterestNote('');
+                  setShowInterestModal(true);
+                }}
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 text-xs font-bold transition-all active:scale-95 touch-manipulation"
+              >
+                <Percent className="w-3.5 h-3.5" />
+                <span>Catat Bunga {savingsWallet.name}</span>
+              </button>
+
+              {operationalAccounts.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWithdrawAmount('');
+                    setWithdrawToAccId(defaultAccount?.id || operationalAccounts[0]?.id || '');
+                    setWithdrawDate(getJakartaTodayString());
+                    setWithdrawNote('');
+                    setShowWithdrawModal(true);
+                  }}
+                  className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 text-xs font-bold transition-all active:scale-95 touch-manipulation"
+                >
+                  <ArrowRightLeft className="w-3.5 h-3.5" />
+                  <span>Tarik Dana</span>
+                </button>
               )}
-            </p>
-          </div>
+            </div>
+          )}
         </div>
+
+        {/* Multi-Target Unallocated Balance Banner */}
+        {unallocatedBalance > 0 && (
+          <div className="px-4 py-3 sm:px-6 bg-amber-50/80 dark:bg-amber-950/30 border-t border-amber-200/70 dark:border-amber-800/60 flex items-center justify-between gap-3 flex-wrap">
+            <div className="flex items-center gap-2 text-xs text-amber-900 dark:text-amber-200">
+              <Split className="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0" />
+              <span>
+                Saldo <strong>{savingsWallet?.name}</strong> belum dialokasikan ke target:{' '}
+                <strong className="tabular-nums">{formatMasked(unallocatedBalance)}</strong>
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setAllocateGoalId(goals[0]?.id || '');
+                setAllocateAmount(String(unallocatedBalance));
+                setShowAllocateModal(true);
+              }}
+              className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold shadow-sm transition-all active:scale-95 touch-manipulation"
+            >
+              Bagi ke Target
+            </button>
+          </div>
+        )}
 
         {/* Collapsible Wallet Selector & Sync Bar */}
         {(showWalletConfig || !savingsWallet) && accounts.length > 0 && (
@@ -530,7 +762,7 @@ export function SavingsClient({
                   className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-sm transition-all"
                 >
                   <RefreshCw className={cn('w-3 h-3', isPending && 'animate-spin')} />
-                  <span>Samakan ({formatCurrency(savingsWallet.balance)})</span>
+                  <span>Samakan ({formatMasked(savingsWallet.balance)})</span>
                 </button>
               )}
             </div>
@@ -550,7 +782,7 @@ export function SavingsClient({
                         : 'bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700 hover:border-zinc-400'
                     )}
                   >
-                    {acc.name} ({formatCurrency(acc.balance)})
+                    {acc.name} ({formatMasked(acc.balance)})
                   </button>
                 );
               })}
@@ -585,34 +817,37 @@ export function SavingsClient({
             const progress = calculateProgress(goal.currentAmount, goal.targetAmount);
             const remaining = Math.max(0, goal.targetAmount - goal.currentAmount);
             const isExpanded = expandedGoal === goal.id;
+            const isSimOpen = simGoalId === goal.id;
             const isCompleted = progress >= 100;
             const milestone = getMilestoneBadge(progress);
-            // Attach Krom Bank wallet history to primary goal (index 0)
             const unifiedHistory = buildGoalHistory(goal, idx === 0);
 
             let smartHint: string | null = null;
+            let monthlyNeededForDeadline = 0;
             if (!isCompleted && remaining > 0) {
               if (goal.deadline) {
                 const [dy, dm, dd] = goal.deadline.split('-').map(Number);
                 const deadlineLocal = new Date(dy, (dm || 1) - 1, dd || 1).getTime();
                 const diffMs = deadlineLocal - Date.now();
                 if (diffMs <= 0) {
-                  smartHint = `Tenggat terlewati · sisa ${formatCurrency(remaining)}`;
+                  smartHint = `Tenggat terlewati · sisa ${formatMasked(remaining)}`;
                 } else {
                   const monthsLeft = Math.max(1, Math.ceil(diffMs / (1000 * 60 * 60 * 24 * 30)));
-                  const monthlyNeeded = Math.ceil(remaining / monthsLeft);
-                  smartHint = `Target nabung: ${formatCurrency(monthlyNeeded)}/bln (${monthsLeft} bln lagi)`;
+                  monthlyNeededForDeadline = Math.ceil(remaining / monthsLeft);
+                  smartHint = `Target nabung: ${formatMasked(monthlyNeededForDeadline)}/bln (${monthsLeft} bln lagi)`;
                 }
-              } else if (goal.transactions.length > 0) {
-                const avgDeposit = Math.round(
-                  goal.transactions.reduce((s, t) => s + t.amount, 0) / goal.transactions.length
-                );
-                if (avgDeposit > 0) {
-                  const estDepositsLeft = Math.ceil(remaining / avgDeposit);
-                  smartHint = `Estimasi ~${estDepositsLeft}x setoran lagi (rata-rata ${formatCurrency(avgDeposit)})`;
-                }
+              } else if (avgMonthlySaving > 0) {
+                const estMonths = Math.ceil(remaining / avgMonthlySaving);
+                smartHint = `Dengan ritme saat ini, tercapai dalam ~${estMonths} bulan`;
               }
             }
+
+            // Interactive simulator calculation
+            const simMonthsNeeded = simMonthly > 0 && remaining > 0 ? Math.ceil(remaining / simMonthly) : 0;
+            const [nowY, nowM] = currentMonthPrefix.split('-').map(Number);
+            const targetMonthTotal = (nowM - 1) + simMonthsNeeded;
+            const projYear = nowY + Math.floor(targetMonthTotal / 12);
+            const projMonthLabel = MONTH_LABELS_ID[targetMonthTotal % 12];
 
             const totalPages = Math.max(1, Math.ceil(unifiedHistory.length / txPageSize));
             const safeTxPage = Math.min(txPage, totalPages);
@@ -668,10 +903,10 @@ export function SavingsClient({
                   <div className="space-y-2">
                     <div className="flex justify-between items-baseline gap-2">
                       <span className="font-extrabold text-lg sm:text-xl text-zinc-900 dark:text-white tabular-nums">
-                        {formatCurrency(goal.currentAmount)}
+                        {formatMasked(goal.currentAmount)}
                       </span>
                       <span className="text-xs text-zinc-400 dark:text-zinc-500 tabular-nums">
-                        Target {formatCurrency(goal.targetAmount)}
+                        Target {formatMasked(goal.targetAmount)}
                       </span>
                     </div>
 
@@ -686,14 +921,65 @@ export function SavingsClient({
                       <span className="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
                         {progress}% Tercapai
                       </span>
-                      <span className="tabular-nums">Sisa {formatCurrency(remaining)}</span>
+                      <span className="tabular-nums">Sisa {formatMasked(remaining)}</span>
                     </div>
                   </div>
 
                   {smartHint && (
-                    <div className="flex items-center gap-2 px-3 py-2 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/50 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-                      <CalendarClock className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
-                      <span className="truncate">{smartHint}</span>
+                    <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/50 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <CalendarClock className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
+                        <span className="truncate">{smartHint}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (isSimOpen) {
+                            setSimGoalId(null);
+                          } else {
+                            setSimMonthly(
+                              Math.min(
+                                10000000,
+                                Math.max(250000, Math.round((monthlyNeededForDeadline || avgMonthlySaving || 1500000) / 50000) * 50000)
+                              )
+                            );
+                            setSimGoalId(goal.id);
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/80 dark:bg-zinc-900/80 text-emerald-700 dark:text-emerald-300 text-[10.5px] font-bold flex-shrink-0 hover:bg-white transition-colors"
+                      >
+                        <Calculator className="w-3 h-3" />
+                        <span>{isSimOpen ? 'Tutup' : 'Simulasi'}</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Interactive "Kapan Target Tercapai?" Simulator */}
+                  {isSimOpen && !isCompleted && remaining > 0 && (
+                    <div className="p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/80 dark:border-zinc-700 space-y-2.5 animate-in fade-in-50">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold text-zinc-600 dark:text-zinc-300">
+                          Kalau nabung rutin per bulan:
+                        </span>
+                        <strong className="font-extrabold text-zinc-900 dark:text-white tabular-nums">
+                          {formatCurrency(simMonthly)}/bln
+                        </strong>
+                      </div>
+                      <input
+                        type="range"
+                        min={250000}
+                        max={10000000}
+                        step={50000}
+                        value={simMonthly}
+                        onChange={(e) => setSimMonthly(Number(e.target.value))}
+                        className="w-full accent-emerald-600 cursor-pointer"
+                      />
+                      <div className="flex items-center justify-between text-[11px] pt-0.5">
+                        <span className="text-zinc-500 dark:text-zinc-400">Estimasi tercapai:</span>
+                        <span className="font-extrabold text-emerald-600 dark:text-emerald-400">
+                          {projMonthLabel} {projYear} ({simMonthsNeeded} bulan lagi)
+                        </span>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -788,7 +1074,7 @@ export function SavingsClient({
                                     : 'text-rose-600 dark:text-rose-400'
                                 )}
                               >
-                                {item.isIncoming ? '+' : '-'}{formatCurrency(item.amount)}
+                                {showBalance ? `${item.isIncoming ? '+' : '-'}${formatCurrency(item.amount)}` : '••••••'}
                               </span>
                               {item.kind === 'goal' && item.goalTxId && (
                                 <button
@@ -823,6 +1109,207 @@ export function SavingsClient({
           })}
         </div>
       )}
+
+      {/* Modal: Catat Bunga Bank */}
+      <Dialog open={showInterestModal} onOpenChange={setShowInterestModal}>
+        <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 p-6">
+          <DialogHeader>
+            <DialogTitle className="font-bold text-base">
+              Catat Bunga {savingsWallet?.name || 'Tabungan'}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3.5 text-xs pt-1">
+            <p className="text-zinc-500 dark:text-zinc-400">
+              Bunga atau bagi hasil akan masuk langsung ke saldo <strong>{savingsWallet?.name}</strong> tanpa memotong dompet kas lainnya.
+            </p>
+            <div className="space-y-1">
+              <label className="font-semibold text-zinc-700 dark:text-zinc-300">Nominal Bunga (Rp)</label>
+              <input
+                placeholder="17500"
+                value={interestAmount ? Number(interestAmount).toLocaleString('id-ID') : ''}
+                onChange={(e) => setInterestAmount(e.target.value.replace(/[^0-9]/g, ''))}
+                inputMode="numeric"
+                className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl font-bold text-base tabular-nums text-zinc-900 dark:text-white focus:outline-none"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="font-semibold text-zinc-700 dark:text-zinc-300">Tanggal</label>
+              <input
+                type="date"
+                value={interestDate}
+                onChange={(e) => setInterestDate(e.target.value)}
+                className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-xs text-zinc-900 dark:text-white"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="font-semibold text-zinc-700 dark:text-zinc-300">Catatan (opsional)</label>
+              <input
+                placeholder="Bunga bulanan"
+                value={interestNote}
+                onChange={(e) => setInterestNote(e.target.value)}
+                className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-xs text-zinc-900 dark:text-white"
+              />
+            </div>
+          </div>
+          <DialogFooter className="pt-2">
+            <button
+              type="button"
+              onClick={() => setShowInterestModal(false)}
+              className="px-4 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 text-xs font-semibold text-zinc-600 dark:text-zinc-300"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={handleRecordInterest}
+              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm disabled:opacity-50"
+            >
+              {isPending ? 'Menyimpan...' : 'Simpan Bunga'}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal: Tarik Dana Tabungan */}
+      <Dialog open={showWithdrawModal} onOpenChange={setShowWithdrawModal}>
+        <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 p-6">
+          <DialogHeader>
+            <DialogTitle className="font-bold text-base">
+              Tarik Dana dari {savingsWallet?.name || 'Tabungan'}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3.5 text-xs pt-1">
+            <div className="space-y-1">
+              <label className="font-semibold text-zinc-700 dark:text-zinc-300">Nominal Penarikan (Rp)</label>
+              <input
+                placeholder="500000"
+                value={withdrawAmount ? Number(withdrawAmount).toLocaleString('id-ID') : ''}
+                onChange={(e) => setWithdrawAmount(e.target.value.replace(/[^0-9]/g, ''))}
+                inputMode="numeric"
+                className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl font-bold text-base tabular-nums text-zinc-900 dark:text-white focus:outline-none"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="font-semibold text-zinc-700 dark:text-zinc-300">Pindahkan ke Dompet</label>
+              <div className="flex flex-wrap gap-1.5">
+                {operationalAccounts.map(acc => (
+                  <button
+                    key={acc.id}
+                    type="button"
+                    onClick={() => setWithdrawToAccId(acc.id)}
+                    className={cn(
+                      'px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition-all',
+                      withdrawToAccId === acc.id
+                        ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white'
+                        : 'bg-zinc-50 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700'
+                    )}
+                  >
+                    {acc.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-1">
+              <label className="font-semibold text-zinc-700 dark:text-zinc-300">Tanggal</label>
+              <input
+                type="date"
+                value={withdrawDate}
+                onChange={(e) => setWithdrawDate(e.target.value)}
+                className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-xs text-zinc-900 dark:text-white"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="font-semibold text-zinc-700 dark:text-zinc-300">Keperluan (opsional)</label>
+              <input
+                placeholder="Mis: Dana darurat / kebutuhan mendadak"
+                value={withdrawNote}
+                onChange={(e) => setWithdrawNote(e.target.value)}
+                className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-xs text-zinc-900 dark:text-white"
+              />
+            </div>
+          </div>
+          <DialogFooter className="pt-2">
+            <button
+              type="button"
+              onClick={() => setShowWithdrawModal(false)}
+              className="px-4 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 text-xs font-semibold text-zinc-600 dark:text-zinc-300"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={handleWithdrawSavings}
+              className="px-4 py-2 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 text-xs font-bold shadow-sm disabled:opacity-50"
+            >
+              {isPending ? 'Memproses...' : 'Konfirmasi Tarik'}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal: Multi-Target Allocation */}
+      <Dialog open={showAllocateModal} onOpenChange={setShowAllocateModal}>
+        <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 p-6">
+          <DialogHeader>
+            <DialogTitle className="font-bold text-base">Bagi Saldo ke Target</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3.5 text-xs pt-1">
+            <div className="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/50 flex justify-between">
+              <span className="text-amber-800 dark:text-amber-300 font-medium">Tersedia dialokasikan</span>
+              <strong className="text-amber-700 dark:text-amber-300 tabular-nums">{formatCurrency(unallocatedBalance)}</strong>
+            </div>
+            <div className="space-y-1.5">
+              <label className="font-semibold text-zinc-700 dark:text-zinc-300">Pilih Target Tujuan</label>
+              <div className="space-y-1.5">
+                {goals.map(g => (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => setAllocateGoalId(g.id)}
+                    className={cn(
+                      'w-full flex items-center justify-between px-3 py-2 rounded-xl border text-left transition-all',
+                      allocateGoalId === g.id
+                        ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white'
+                        : 'bg-zinc-50 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700'
+                    )}
+                  >
+                    <span className="font-bold truncate">{g.name}</span>
+                    <span className="text-[11px] tabular-nums opacity-80">{formatCurrency(g.currentAmount)}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-1">
+              <label className="font-semibold text-zinc-700 dark:text-zinc-300">Nominal Alokasi (Rp)</label>
+              <input
+                value={allocateAmount ? Number(allocateAmount).toLocaleString('id-ID') : ''}
+                onChange={(e) => setAllocateAmount(e.target.value.replace(/[^0-9]/g, ''))}
+                inputMode="numeric"
+                className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl font-bold text-base tabular-nums text-zinc-900 dark:text-white"
+              />
+            </div>
+          </div>
+          <DialogFooter className="pt-2">
+            <button
+              type="button"
+              onClick={() => setShowAllocateModal(false)}
+              className="px-4 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 text-xs font-semibold text-zinc-600 dark:text-zinc-300"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={handleAllocate}
+              className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm disabled:opacity-50"
+            >
+              {isPending ? 'Membagi...' : 'Terapkan Alokasi'}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Add Savings Deposit Dialog */}
       <Dialog open={!!addSavingsGoalId} onOpenChange={(open) => { if (!open) setAddSavingsGoalId(null); }}>
@@ -941,7 +1428,7 @@ export function SavingsClient({
                             'text-[10px] font-semibold tabular-nums flex-shrink-0',
                             isSelected ? 'text-zinc-300 dark:text-zinc-600' : 'text-zinc-400 dark:text-zinc-500'
                           )}>
-                            {formatCurrency(acc.balance)}
+                            {formatMasked(acc.balance)}
                           </span>
                         </button>
                       );

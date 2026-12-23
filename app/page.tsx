@@ -1,7 +1,7 @@
 export const dynamic = 'force-dynamic';
 
 import { db } from '@/db';
-import { getCycleByOffset, getRecentCycles, getCurrentMonth, calculateProratedSalary } from '@/lib/dates';
+import { getCycleByOffset, getRecentCycles, getCurrentMonth, calculateProratedSalary, getJakartaNow, toDateString } from '@/lib/dates';
 import { calculateSavingRate } from '@/lib/calculations';
 import { getUserId, getSession } from '@/lib/auth';
 import { redirect } from 'next/navigation';
@@ -24,10 +24,12 @@ import { CycleHistoryRecap } from '@/components/CycleHistoryRecap';
 import { DashboardTabsClient } from '@/components/DashboardTabsClient';
 import { CycleCalendarHeatmap } from '@/components/CycleCalendarHeatmap';
 import { getAccounts } from '@/actions/accounts';
+import { getRecurringTransactions } from '@/actions/recurring';
+import { getReceivables } from '@/actions/receivables';
 import { withDbRetry } from '@/lib/db-resilience';
 import { DatabaseErrorRetry } from '@/components/DatabaseErrorRetry';
 import Link from 'next/link';
-import { Plus, ChevronRight, AlertTriangle, Calendar } from 'lucide-react';
+import { Plus, ChevronRight, AlertTriangle, Calendar, Bell, Repeat, HandCoins } from 'lucide-react';
 
 export default async function DashboardPage({
   searchParams,
@@ -57,10 +59,12 @@ export default async function DashboardPage({
   let savingsGoalsList: Array<any> = [];
   let activeDebts: Array<any> = [];
   let userAccounts: Array<any> = [];
+  let recurringList: Array<any> = [];
+  let receivablesList: Array<any> = [];
   let fetchError: string | null = null;
 
   try {
-    const [s, u, tx, cats, g, d, accRes] = await Promise.all([
+    const [s, u, tx, cats, g, d, accRes, recRes, rcvRes] = await Promise.all([
       withDbRetry(
         () => db.query.settings.findFirst({
           where: (s, { eq: eqFn }) => eqFn(s.userId, DEV_USER_ID),
@@ -106,6 +110,14 @@ export default async function DashboardPage({
         () => getAccounts(),
         { retries: 2, fallback: { success: true, data: [] }, tag: 'accounts' }
       ),
+      withDbRetry(
+        () => getRecurringTransactions(),
+        { retries: 1, fallback: { success: true, data: [] }, tag: 'recurring' }
+      ),
+      withDbRetry(
+        () => getReceivables(),
+        { retries: 1, fallback: { success: true, data: [] }, tag: 'receivables' }
+      ),
     ]);
 
     userSettings = s;
@@ -115,6 +127,8 @@ export default async function DashboardPage({
     savingsGoalsList = g || [];
     activeDebts = d || [];
     userAccounts = accRes?.data || [];
+    recurringList = recRes?.data || [];
+    receivablesList = rcvRes?.data || [];
   } catch (err: any) {
     console.error('Error fetching dashboard data:', err);
     fetchError = err?.message || String(err);
@@ -365,6 +379,29 @@ export default async function DashboardPage({
   const remainingDaysInCycle = Math.max(1, payrollCycle.daysRemaining);
   const safeDailySpend = Math.max(0, Math.round(realAvailableBalance / remainingDaysInCycle));
 
+  // Smart Reminder Strip computations (only shown on active cycle when urgent items exist)
+  const jakartaNow = getJakartaNow();
+  const todayStr = toDateString(jakartaNow);
+  const plus7Date = new Date(jakartaNow.getFullYear(), jakartaNow.getMonth(), jakartaNow.getDate() + 7);
+  const plus7Str = toDateString(plus7Date);
+  const plus3Date = new Date(jakartaNow.getFullYear(), jakartaNow.getMonth(), jakartaNow.getDate() + 3);
+  const plus3Str = toDateString(plus3Date);
+
+  const urgentInstallments = activeDebts.flatMap((d: any) =>
+    (d?.installments || []).filter((i: any) => i && i.status === 'pending' && i.dueDate <= plus7Str)
+  );
+  const dueRecurringCount = recurringList.filter((r: any) => {
+    if (!r?.isActive) return false;
+    const alreadyPosted = r.lastPostedMonth === currentMonth && r.lastPostedYear === currentYear;
+    return !alreadyPosted && r.dueDay <= jakartaNow.getDate();
+  }).length;
+  const dueReceivablesCount = receivablesList.filter(
+    (r: any) => r && r.status !== 'paid' && r.dueDate && r.dueDate <= plus3Str
+  ).length;
+  const hasSmartReminders =
+    !payrollCycle.isHistorical &&
+    (urgentInstallments.length > 0 || dueRecurringCount > 0 || dueReceivablesCount > 0);
+
   return (
     <div className="space-y-2.5 sm:space-y-4 w-full max-w-full min-w-0 overflow-x-clip">
       {/* ═══════════ Compact Mobile-First Header ═══════════ */}
@@ -413,6 +450,42 @@ export default async function DashboardPage({
             hasTransaction={allTransactions.length > 0}
             hasSavingsGoal={savingsGoalsList.length > 0}
           />
+        </div>
+      )}
+
+      {/* ═══════════ Smart Reminder Strip (Hanya muncul bila ada item mendesak) ═══════════ */}
+      {hasSmartReminders && (
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 reveal-up reveal-up-2">
+          {urgentInstallments.length > 0 && (
+            <Link
+              href="/debts"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 text-amber-800 dark:text-amber-300 text-[11px] font-bold whitespace-nowrap hover:bg-amber-100 dark:hover:bg-amber-950/70 transition-colors flex-shrink-0"
+            >
+              <Bell className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+              <span>{urgentInstallments.length} cicilan jatuh tempo ≤7 hari</span>
+              <ChevronRight className="w-3 h-3 opacity-70" />
+            </Link>
+          )}
+          {dueRecurringCount > 0 && (
+            <Link
+              href="/transactions"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-800/60 text-blue-800 dark:text-blue-300 text-[11px] font-bold whitespace-nowrap hover:bg-blue-100 dark:hover:bg-blue-950/70 transition-colors flex-shrink-0"
+            >
+              <Repeat className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+              <span>{dueRecurringCount} tagihan berulang jatuh tempo</span>
+              <ChevronRight className="w-3 h-3 opacity-70" />
+            </Link>
+          )}
+          {dueReceivablesCount > 0 && (
+            <Link
+              href="/debts?tab=receivables"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200/80 dark:border-rose-800/60 text-rose-800 dark:text-rose-300 text-[11px] font-bold whitespace-nowrap hover:bg-rose-100 dark:hover:bg-rose-950/70 transition-colors flex-shrink-0"
+            >
+              <HandCoins className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
+              <span>{dueReceivablesCount} piutang mendekati / lewat tenggat</span>
+              <ChevronRight className="w-3 h-3 opacity-70" />
+            </Link>
+          )}
         </div>
       )}
 

@@ -6,6 +6,7 @@ import { formatMonth } from '@/lib/dates';
 import { upsertBudget, deleteBudget, applyBudgetRollover } from '@/actions/budgets';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
+import { useBalanceVisibility } from '@/context/BalanceVisibilityContext';
 import { Plus, Pencil, Trash2, PieChart, CheckCircle2, AlertTriangle, AlertCircle, X, RotateCcw } from 'lucide-react';
 import { CycleSelector, CycleOption } from '@/components/CycleSelector';
 import { PaginationBar } from '@/components/PaginationBar';
@@ -64,6 +65,7 @@ export function BudgetClient({
   prevCycleSurplus = [],
 }: BudgetClientProps) {
   const { toast } = useToast();
+  const { showBalance, formatMasked } = useBalanceVisibility();
   const [isPending, startTransition] = useTransition();
   const [showForm, setShowForm] = useState(false);
   const [showRollover, setShowRollover] = useState(false);
@@ -216,72 +218,87 @@ export function BudgetClient({
         />
       )}
 
-      {/* Overview Card */}
-      <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 p-5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] space-y-3.5 transition-colors">
-        <div className="flex justify-between items-baseline text-xs">
-          <span className="font-medium text-zinc-500 dark:text-zinc-400">
-            Pemakaian Anggaran ({cycleLabel || formatMonth(month, year)})
-          </span>
-          <span className="font-bold text-zinc-900 dark:text-white tabular-nums">{overallPct}% Terpakai</span>
-        </div>
-
-        {/* Progress Bar */}
-        <div className="w-full bg-zinc-100 dark:bg-zinc-800 h-2.5 rounded-full overflow-hidden">
-          <div
-            className={cn('h-full rounded-full transition-all', overallPct < 70 ? 'bg-emerald-500' : overallPct <= 90 ? 'bg-amber-500' : 'bg-rose-500')}
-            style={{ width: `${Math.min(overallPct, 100)}%` }}
-          />
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 text-xs">
-          <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/70 border border-zinc-200/60 dark:border-zinc-700/60">
-            <span className="text-[11px] text-zinc-500 dark:text-zinc-400 block">Total Jatah Anggaran</span>
-            <span className="font-bold text-sm text-zinc-900 dark:text-white tabular-nums">
-              {formatCurrency(totalBudget)}
-            </span>
-          </div>
-          <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/70 border border-zinc-200/60 dark:border-zinc-700/60">
-            <span className="text-[11px] text-zinc-500 dark:text-zinc-400 block">Total Terpakai Siklus Ini</span>
-            <span className="font-bold text-sm text-rose-600 dark:text-rose-400 tabular-nums">
-              -{formatCurrency(totalSpent)}
-            </span>
-          </div>
-          <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/70 border border-zinc-200/60 dark:border-zinc-700/60">
-            <span className="text-[11px] text-zinc-500 dark:text-zinc-400 block">
-              {totalRemaining >= 0 ? 'Sisa Uang Pos Budgeting' : 'Lewat Batas (Overbudget)'}
+      {/* Signature Obsidian Budget Hero Card */}
+      <div className="rounded-3xl overflow-hidden border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-[0_12px_32px_-12px_rgba(9,9,11,0.12)] dark:shadow-[0_16px_36px_-12px_rgba(0,0,0,0.55)] transition-colors">
+        <div className="hero-obsidian px-4 pt-4 pb-5 sm:px-6 sm:pt-5 sm:pb-6 text-white space-y-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-zinc-300 truncate">
+              {totalRemaining >= 0 ? 'Sisa Pos Anggaran' : 'Melebihi Batas Anggaran'} · {cycleLabel || formatMonth(month, year)}
             </span>
             <span
               className={cn(
-                'font-extrabold text-sm tabular-nums',
-                totalRemaining >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
+                'inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full border flex-shrink-0 tabular-nums',
+                overallPct < 75
+                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/25'
+                  : overallPct <= 100
+                  ? 'bg-amber-500/15 text-amber-300 border-amber-400/25'
+                  : 'bg-rose-500/15 text-rose-300 border-rose-400/25'
               )}
             >
-              {totalRemaining < 0 ? '-' : '+'}
-              {formatCurrency(Math.abs(totalRemaining))}
+              {overallPct}% Terpakai
             </span>
+          </div>
+
+          <p className="font-extrabold text-[clamp(1.75rem,6vw,2.65rem)] text-white tracking-[-0.03em] tabular-nums leading-none">
+            {showBalance
+              ? `${totalRemaining < 0 ? '-' : ''}${formatCurrency(Math.abs(totalRemaining))}`
+              : '••••••'}
+          </p>
+
+          <div className="w-full bg-white/10 h-2 rounded-full overflow-hidden">
+            <div
+              className={cn(
+                'h-full rounded-full transition-all duration-500',
+                overallPct < 75 ? 'bg-emerald-400' : overallPct <= 95 ? 'bg-amber-400' : 'bg-rose-500'
+              )}
+              style={{ width: `${Math.min(overallPct, 100)}%` }}
+            />
           </div>
         </div>
 
-        {budgets.length > 0 && (
-          <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-zinc-100 dark:border-zinc-800 text-[11px] font-semibold">
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/60">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>{safeCount} Pos Aman</span>
-            </span>
-            {warningCount > 0 && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200/60 dark:border-amber-800/60">
-                <AlertTriangle className="w-3.5 h-3.5" />
-                <span>{warningCount} Pos Hampir Habis</span>
+        <div className="p-3.5 sm:px-6 sm:py-4 space-y-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+            <div className="p-2.5 rounded-2xl bg-zinc-50/90 dark:bg-zinc-800/50 border border-zinc-100 dark:border-zinc-800">
+              <span className="text-[10.5px] text-zinc-500 dark:text-zinc-400 block">Total Jatah</span>
+              <span className="font-extrabold text-sm text-zinc-900 dark:text-white tabular-nums">
+                {formatMasked(totalBudget)}
               </span>
-            )}
-            {overCount > 0 && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200/60 dark:border-rose-800/60">
-                <AlertCircle className="w-3.5 h-3.5" />
-                <span>{overCount} Pos Overbudget</span>
+            </div>
+            <div className="p-2.5 rounded-2xl bg-zinc-50/90 dark:bg-zinc-800/50 border border-zinc-100 dark:border-zinc-800">
+              <span className="text-[10.5px] text-zinc-500 dark:text-zinc-400 block">Terpakai Siklus Ini</span>
+              <span className="font-extrabold text-sm text-rose-600 dark:text-rose-400 tabular-nums">
+                {showBalance ? `-${formatCurrency(totalSpent)}` : '••••••'}
               </span>
-            )}
+            </div>
+            <div className="col-span-2 sm:col-span-1 p-2.5 rounded-2xl bg-zinc-50/90 dark:bg-zinc-800/50 border border-zinc-100 dark:border-zinc-800 flex items-center justify-between sm:flex-col sm:items-start">
+              <span className="text-[10.5px] text-zinc-500 dark:text-zinc-400">Status Pos</span>
+              <span className="font-bold text-xs text-zinc-900 dark:text-white">
+                {safeCount} Aman{warningCount > 0 ? ` · ${warningCount} Waspada` : ''}{overCount > 0 ? ` · ${overCount} Lewat` : ''}
+              </span>
+            </div>
           </div>
-        )}
+
+          {budgets.length > 0 && (
+            <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-zinc-100 dark:border-zinc-800 text-[11px] font-semibold">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/60">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>{safeCount} Pos Aman</span>
+              </span>
+              {warningCount > 0 && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200/60 dark:border-amber-800/60">
+                  <AlertTriangle className="w-3.5 h-3.5" />
+                  <span>{warningCount} Pos Hampir Habis</span>
+                </span>
+              )}
+              {overCount > 0 && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200/60 dark:border-rose-800/60">
+                  <AlertCircle className="w-3.5 h-3.5" />
+                  <span>{overCount} Pos Overbudget</span>
+                </span>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Budget list */}
@@ -332,8 +349,8 @@ export function BudgetClient({
                 </div>
 
                 <div className="flex justify-between text-xs">
-                  <span className="text-zinc-900 dark:text-white tabular-nums font-semibold">{formatCurrency(budget.spent)}</span>
-                  <span className="text-zinc-400 dark:text-zinc-500 tabular-nums">/ {formatCurrency(budget.amount)}</span>
+                  <span className="text-zinc-900 dark:text-white tabular-nums font-semibold">{formatMasked(budget.spent)}</span>
+                  <span className="text-zinc-400 dark:text-zinc-500 tabular-nums">/ {formatMasked(budget.amount)}</span>
                 </div>
 
                 <div className="w-full bg-zinc-100 dark:bg-zinc-800 h-2 rounded-full overflow-hidden">
@@ -348,7 +365,7 @@ export function BudgetClient({
                     {budget.percentage}% terpakai
                   </span>
                   <span className={cn(budget.remaining >= 0 ? 'text-zinc-500' : 'text-rose-600 font-medium')}>
-                    {budget.remaining >= 0 ? `Sisa: ${formatCurrency(budget.remaining)}` : `Lebih: ${formatCurrency(Math.abs(budget.remaining))}`}
+                    {budget.remaining >= 0 ? `Sisa: ${formatMasked(budget.remaining)}` : `Lebih: ${formatMasked(Math.abs(budget.remaining))}`}
                   </span>
                 </div>
               </div>

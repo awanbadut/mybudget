@@ -1,11 +1,11 @@
 {
-  "name": "My Budget - Kelola Keuangan Pribadi",
+  "name": "My Budget — Kelola Keuangan Pribadi",
   "short_name": "My Budget",
-  "description": "Aplikasi budgeting pribadi untuk mengelola keuangan Anda dengan mudah",
+  "description": "Aplikasi keuangan pribadi modern untuk melacak saldo, anggaran, tabungan, dan siklus gajian.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#2563eb",
+  "background_color": "#0F0F0F",
+  "theme_color": "#09090B",
   "orientation": "portrait",
   "scope": "/",
   "lang": "id",
@@ -38,13 +38,27 @@
   "categories": ["finance", "productivity"],
   "shortcuts": [
     {
-      "name": "Tambah Transaksi",
-      "url": "/transactions?action=new",
+      "name": "Catat Pengeluaran",
+      "short_name": "Keluar",
+      "url": "/transactions?action=new&type=expense",
       "icons": [{ "src": "/icons/icon-192x192.png", "sizes": "192x192" }]
     },
     {
-      "name": "Budget Bulanan",
-      "url": "/budget",
+      "name": "Tabungan & Target",
+      "short_name": "Tabungan",
+      "url": "/savings",
+      "icons": [{ "src": "/icons/icon-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Piutang & Talangan",
+      "short_name": "Piutang",
+      "url": "/debts?tab=receivables",
+      "icons": [{ "src": "/icons/icon-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Laporan Siklus",
+      "short_name": "Laporan",
+      "url": "/reports",
       "icons": [{ "src": "/icons/icon-192x192.png", "sizes": "192x192" }]
     }
   ]

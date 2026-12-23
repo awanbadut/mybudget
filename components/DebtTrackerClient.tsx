@@ -11,6 +11,7 @@ import {
 import { AccountWithBalance } from '@/actions/accounts';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
+import { useBalanceVisibility } from '@/context/BalanceVisibilityContext';
 import { CheckSquare, Square, Plus, CreditCard, Pencil, Trash2, Wallet, HandCoins } from 'lucide-react';
 import { PaginationBar } from '@/components/PaginationBar';
 import { ReceivablesSection, ReceivableItem } from '@/components/ReceivablesSection';
@@ -45,10 +46,20 @@ export function DebtTrackerClient({
   initialTab?: 'debts' | 'receivables';
 }) {
   const { toast } = useToast();
+  const { showBalance, formatMasked } = useBalanceVisibility();
   const [isPending, startTransition] = useTransition();
   const [activeTab, setActiveTab] = useState<'debts' | 'receivables'>(initialTab);
   const activeReceivablesCount = receivables.filter((r) => r.status !== 'paid').length;
   const activeDebtsCount = debts.filter((d) => d.installments.some((i) => i.status === 'pending')).length;
+
+  const totalPendingDebt = debts
+    .flatMap((d) => d.installments)
+    .filter((i) => i.status === 'pending')
+    .reduce((s, i) => s + i.amount, 0);
+  const totalActiveReceivable = receivables
+    .filter((r) => r.status !== 'paid')
+    .reduce((s, r) => s + Math.max(0, r.totalAmount - r.paidAmount), 0);
+  const netObligation = totalActiveReceivable - totalPendingDebt;
   const defaultAcc = accounts.find(a => a.isDefault) || accounts[0];
   const [selectedAccountId, setSelectedAccountId] = useState<string>(defaultAcc?.id || 'none');
   const [showAddInstallment, setShowAddInstallment] = useState<string | null>(null);
@@ -271,6 +282,59 @@ export function DebtTrackerClient({
         )}
       </div>
 
+      {/* Signature Obsidian Utang vs Piutang Hero Card */}
+      <div className="rounded-3xl overflow-hidden border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-[0_12px_32px_-12px_rgba(9,9,11,0.12)] dark:shadow-[0_16px_36px_-12px_rgba(0,0,0,0.55)]">
+        <div className="hero-obsidian px-4 pt-4 pb-5 sm:px-6 sm:pt-5 sm:pb-6 text-white space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-zinc-300">
+              Posisi Bersih (Piutang − Utang)
+            </span>
+            <span
+              className={cn(
+                'inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full border',
+                netObligation >= 0
+                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/25'
+                  : 'bg-rose-500/15 text-rose-300 border-rose-400/25'
+              )}
+            >
+              {totalPendingDebt === 0 && totalActiveReceivable === 0
+                ? 'Bersih'
+                : netObligation >= 0
+                ? 'Piutang Lebih Besar'
+                : 'Kewajiban Aktif'}
+            </span>
+          </div>
+          <p className="font-extrabold text-[clamp(1.75rem,6vw,2.65rem)] text-white tracking-[-0.03em] tabular-nums leading-none">
+            {showBalance
+              ? `${netObligation < 0 ? '-' : netObligation > 0 ? '+' : ''}${formatCurrency(Math.abs(netObligation))}`
+              : '••••••'}
+          </p>
+        </div>
+
+        <div className="p-3.5 sm:px-6 sm:py-4 grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={() => setActiveTab('debts')}
+            className="text-left p-3 rounded-2xl bg-zinc-50/90 dark:bg-zinc-800/50 border border-zinc-100 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors"
+          >
+            <span className="text-[10.5px] text-zinc-500 dark:text-zinc-400 block">Sisa Kewajiban Utang</span>
+            <span className="font-extrabold text-sm sm:text-base text-rose-600 dark:text-rose-400 tabular-nums">
+              {formatMasked(totalPendingDebt)}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('receivables')}
+            className="text-left p-3 rounded-2xl bg-zinc-50/90 dark:bg-zinc-800/50 border border-zinc-100 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors"
+          >
+            <span className="text-[10.5px] text-zinc-500 dark:text-zinc-400 block">Piutang Belum Kembali</span>
+            <span className="font-extrabold text-sm sm:text-base text-amber-600 dark:text-amber-400 tabular-nums">
+              {formatMasked(totalActiveReceivable)}
+            </span>
+          </button>
+        </div>
+      </div>
+
       {/* 2-Tab Switcher: Utang & Cicilan vs Piutang & Talangan */}
       <div className="grid grid-cols-2 gap-1.5 p-1 bg-zinc-100/90 dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800">
         <button
@@ -422,15 +486,15 @@ export function DebtTrackerClient({
                 <div className="grid grid-cols-3 gap-2 sm:gap-2.5 pt-2 border-t border-zinc-200/60 dark:border-zinc-800">
                   <div className="bg-white dark:bg-zinc-800/80 border border-zinc-200/60 dark:border-zinc-700 rounded-xl p-2.5 sm:p-3 text-center min-w-0">
                     <p className="text-[10.5px] sm:text-[11px] text-zinc-500 dark:text-zinc-400 font-medium truncate">Total Pinjaman</p>
-                    <p className="font-semibold text-xs sm:text-base text-zinc-900 dark:text-white tabular-nums mt-0.5 truncate">{formatCurrency(stats.total || debt.totalAmount || 0)}</p>
+                    <p className="font-semibold text-xs sm:text-base text-zinc-900 dark:text-white tabular-nums mt-0.5 truncate">{formatMasked(stats.total || debt.totalAmount || 0)}</p>
                   </div>
                   <div className="bg-white dark:bg-zinc-800/80 border border-zinc-200/60 dark:border-zinc-700 rounded-xl p-2.5 sm:p-3 text-center min-w-0">
                     <p className="text-[10.5px] sm:text-[11px] text-emerald-600 dark:text-emerald-400 font-medium truncate">Sudah Bayar</p>
-                    <p className="font-semibold text-xs sm:text-base text-emerald-600 dark:text-emerald-400 tabular-nums mt-0.5 truncate">{formatCurrency(stats.paid)}</p>
+                    <p className="font-semibold text-xs sm:text-base text-emerald-600 dark:text-emerald-400 tabular-nums mt-0.5 truncate">{formatMasked(stats.paid)}</p>
                   </div>
                   <div className="bg-white dark:bg-zinc-800/80 border border-zinc-200/60 dark:border-zinc-700 rounded-xl p-2.5 sm:p-3 text-center min-w-0">
                     <p className="text-[10.5px] sm:text-[11px] text-rose-600 dark:text-rose-400 font-medium truncate">Sisa Utang</p>
-                    <p className="font-semibold text-xs sm:text-base text-rose-600 dark:text-rose-400 tabular-nums mt-0.5 truncate">{formatCurrency(stats.remaining)}</p>
+                    <p className="font-semibold text-xs sm:text-base text-rose-600 dark:text-rose-400 tabular-nums mt-0.5 truncate">{formatMasked(stats.remaining)}</p>
                   </div>
                 </div>
               </div>

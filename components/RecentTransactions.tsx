@@ -1,5 +1,8 @@
+'use client';
+
 import { formatCurrency } from '@/lib/currency';
 import { formatDateShort } from '@/lib/dates';
+import { useBalanceVisibility } from '@/context/BalanceVisibilityContext';
 import {
   Home, UtensilsCrossed, CreditCard, Music, ShoppingBag, Car,
   ShoppingCart, FileText, Heart, MoreHorizontal, TrendingUp, Banknote, Gift, Laptop, ArrowLeftRight,
@@ -43,6 +46,7 @@ interface RecentTransactionsProps {
 }
 
 export function RecentTransactions({ transactions }: RecentTransactionsProps) {
+  const { showBalance } = useBalanceVisibility();
   if (transactions.length === 0) {
     return (
       <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-8 sm:p-10 text-center space-y-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-colors">
@@ -152,7 +156,9 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
                   ? 'text-emerald-600 dark:text-emerald-400'
                   : 'text-zinc-900 dark:text-white'
               )}>
-                {isSavingsTransfer ? '→ ' : isTransfer ? '⇄ ' : isIncome ? '+' : '-'}{formatCurrency(tx.amount)}
+                {showBalance
+                  ? `${isSavingsTransfer ? '→ ' : isTransfer ? '⇄ ' : isIncome ? '+' : '-'}${formatCurrency(tx.amount)}`
+                  : '••••••'}
               </p>
               <span className={cn(
                 'text-[10px] font-medium block mt-0.5',

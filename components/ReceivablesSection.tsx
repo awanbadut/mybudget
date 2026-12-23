@@ -13,6 +13,7 @@ import {
 } from '@/actions/receivables';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
+import { useBalanceVisibility } from '@/context/BalanceVisibilityContext';
 import {
   HandCoins,
   Plus,
@@ -55,6 +56,7 @@ interface ReceivablesSectionProps {
 export function ReceivablesSection({ receivables, accounts }: ReceivablesSectionProps) {
   const router = useRouter();
   const { toast } = useToast();
+  const { showBalance, formatMasked } = useBalanceVisibility();
   const [isPending, startTransition] = useTransition();
 
   const operationalAccounts = accounts.filter((a) => a.type !== 'savings');
@@ -204,7 +206,7 @@ export function ReceivablesSection({ receivables, accounts }: ReceivablesSection
             <span>Belum Kembali (Aktif)</span>
           </div>
           <p className="font-extrabold text-lg sm:text-xl text-zinc-900 dark:text-white tabular-nums">
-            {formatCurrency(totalOutstanding)}
+            {formatMasked(totalOutstanding)}
           </p>
         </div>
 
@@ -214,7 +216,7 @@ export function ReceivablesSection({ receivables, accounts }: ReceivablesSection
             <span>Sudah Diterima Kembali</span>
           </div>
           <p className="font-extrabold text-lg sm:text-xl text-emerald-600 dark:text-emerald-400 tabular-nums">
-            {formatCurrency(totalCollected)}
+            {formatMasked(totalCollected)}
           </p>
         </div>
 
@@ -360,9 +362,9 @@ export function ReceivablesSection({ receivables, accounts }: ReceivablesSection
                     <span className="text-zinc-500 dark:text-zinc-400">
                       Kembali:{' '}
                       <strong className="text-zinc-900 dark:text-white tabular-nums">
-                        {formatCurrency(item.paidAmount)}
+                        {formatMasked(item.paidAmount)}
                       </strong>{' '}
-                      / {formatCurrency(item.totalAmount)} ({pct}%)
+                      / {formatMasked(item.totalAmount)} ({pct}%)
                     </span>
                     <span
                       className={cn(
@@ -370,7 +372,7 @@ export function ReceivablesSection({ receivables, accounts }: ReceivablesSection
                         isPaid ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'
                       )}
                     >
-                      {isPaid ? 'Sudah Lunas ✓' : `Sisa: ${formatCurrency(remaining)}`}
+                      {isPaid ? 'Sudah Lunas ✓' : `Sisa: ${formatMasked(remaining)}`}
                     </span>
                   </div>
                 </div>
@@ -396,7 +398,7 @@ export function ReceivablesSection({ receivables, accounts }: ReceivablesSection
                           >
                             <div className="min-w-0">
                               <p className="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                                +{formatCurrency(p.amount)}
+                                {showBalance ? `+${formatCurrency(p.amount)}` : '••••••'}
                               </p>
                               <p className="text-[10.5px] text-zinc-500 dark:text-zinc-400 truncate">
                                 {formatDateShort(p.paymentDate)}

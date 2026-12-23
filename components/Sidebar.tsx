@@ -18,12 +18,17 @@ import {
   Megaphone,
   ChevronLeft,
   ChevronRight,
+  Eye,
+  EyeOff,
+  Search,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { logoutAction } from '@/actions/auth';
 import { useTransition } from 'react';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { useSidebar } from '@/components/SidebarProvider';
+import { useBalanceVisibility } from '@/context/BalanceVisibilityContext';
+import { openCommandPalette } from '@/components/CommandPalette';
 
 const userNavItems = [
   { href: '/',             label: 'Beranda',      icon: Home },
@@ -52,6 +57,7 @@ export function Sidebar({ userName, userRole, isImpersonating }: SidebarProps) {
   const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
   const { isCollapsed, toggleSidebar } = useSidebar();
+  const { showBalance, toggleBalance } = useBalanceVisibility();
 
   function handleLogout() {
     startTransition(async () => {
@@ -127,7 +133,18 @@ export function Sidebar({ userName, userRole, isImpersonating }: SidebarProps) {
               </div>
             </Link>
 
-            <div className="flex items-center flex-shrink-0">
+            <div className="flex items-center gap-1 flex-shrink-0">
+              {!isPureAdmin && (
+                <button
+                  type="button"
+                  onClick={toggleBalance}
+                  aria-label={showBalance ? 'Sembunyikan semua saldo' : 'Tampilkan semua saldo'}
+                  title={showBalance ? 'Sembunyikan saldo' : 'Tampilkan saldo'}
+                  className="w-8 h-8 rounded-xl flex items-center justify-center text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 active:scale-95 transition-all"
+                >
+                  {showBalance ? <Eye className="w-4 h-4" strokeWidth={2} /> : <EyeOff className="w-4 h-4" strokeWidth={2} />}
+                </button>
+              )}
               <ThemeToggle />
             </div>
           </>
@@ -144,6 +161,22 @@ export function Sidebar({ userName, userRole, isImpersonating }: SidebarProps) {
 
       {/* Navigation Links */}
       <nav className={cn('flex-1 py-4 space-y-1 overflow-y-auto overflow-x-hidden', isCollapsed ? 'px-2' : 'px-3')}>
+        {!isPureAdmin && !isCollapsed && (
+          <button
+            type="button"
+            onClick={openCommandPalette}
+            className="w-full mb-2.5 flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-zinc-50 hover:bg-zinc-100 dark:bg-zinc-800/70 dark:hover:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700/70 text-xs text-zinc-400 dark:text-zinc-500 transition-colors"
+            title="Pintasan Cepat (Ctrl+K)"
+          >
+            <span className="inline-flex items-center gap-2 truncate">
+              <Search className="w-3.5 h-3.5 flex-shrink-0" />
+              <span>Cari cepat...</span>
+            </span>
+            <kbd className="px-1.5 py-0.5 text-[10px] font-mono font-semibold bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-md text-zinc-500 dark:text-zinc-400">
+              ⌘K
+            </kbd>
+          </button>
+        )}
         {navItems.map((item) => {
           const isActive =
             pathname === item.href ||
@@ -198,7 +231,18 @@ export function Sidebar({ userName, userRole, isImpersonating }: SidebarProps) {
         )}
       >
         {isCollapsed && (
-          <div className="mb-1 flex items-center justify-center">
+          <div className="mb-1 flex flex-col items-center justify-center gap-1">
+            {!isPureAdmin && (
+              <button
+                type="button"
+                onClick={toggleBalance}
+                aria-label={showBalance ? 'Sembunyikan semua saldo' : 'Tampilkan semua saldo'}
+                title={showBalance ? 'Sembunyikan saldo' : 'Tampilkan saldo'}
+                className="w-8 h-8 rounded-xl flex items-center justify-center text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 active:scale-95 transition-all"
+              >
+                {showBalance ? <Eye className="w-4 h-4" strokeWidth={2} /> : <EyeOff className="w-4 h-4" strokeWidth={2} />}
+              </button>
+            )}
             <ThemeToggle />
           </div>
         )}

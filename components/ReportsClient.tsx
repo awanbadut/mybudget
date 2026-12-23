@@ -29,6 +29,7 @@ import { FilterBottomSheet } from '@/components/FilterBottomSheet';
 import { PaginationBar } from '@/components/PaginationBar';
 import { downloadTransactionsCSV, formatCycleSummaryText } from '@/lib/csv-export';
 import { useToast } from '@/hooks/use-toast';
+import { useBalanceVisibility } from '@/context/BalanceVisibilityContext';
 
 const FILTERS = [
   { label: '30 Hari', days: 30 },
@@ -104,6 +105,7 @@ export function ReportsClient({
   isStudentMode = false,
 }: Props) {
   const { toast } = useToast();
+  const { showBalance, formatMasked } = useBalanceVisibility();
   const [viewMode, setViewMode] = useState<'cycle' | 'days'>('cycle');
   const [selectedCycleOffset, setSelectedCycleOffset] = useState<number>(0);
   const [filterDays, setFilterDays] = useState(30);
@@ -484,6 +486,53 @@ export function ReportsClient({
         </div>
       </div>
 
+      {/* Signature Obsidian Report Hero Card */}
+      <div className="rounded-3xl overflow-hidden border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-[0_12px_32px_-12px_rgba(9,9,11,0.12)] dark:shadow-[0_16px_36px_-12px_rgba(0,0,0,0.55)] no-print">
+        <div className="hero-obsidian px-4 pt-4 pb-5 sm:px-6 sm:pt-5 sm:pb-6 text-white space-y-2.5">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <span className="text-xs font-semibold text-zinc-300 truncate">
+              Arus Kas Bersih · {viewMode === 'cycle' ? (activeCycle?.label || 'Siklus Aktif') : `${FILTERS.find(f => f.days === filterDays)?.label || `${filterDays} Hari`} Terakhir`}
+            </span>
+            <span
+              className={cn(
+                'inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full border tabular-nums',
+                totalIncome - totalExpense >= 0
+                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/25'
+                  : 'bg-rose-500/15 text-rose-300 border-rose-400/25'
+              )}
+            >
+              {totalIncome - totalExpense >= 0 ? 'Surplus' : 'Defisit'} · Rasio Tabung {savingRate}%
+            </span>
+          </div>
+          <p className="font-extrabold text-[clamp(1.75rem,6vw,2.65rem)] text-white tracking-[-0.03em] tabular-nums leading-none">
+            {showBalance
+              ? `${totalIncome - totalExpense < 0 ? '-' : '+'}${formatCurrency(Math.abs(totalIncome - totalExpense))}`
+              : '••••••'}
+          </p>
+        </div>
+
+        <div className="p-3.5 sm:px-6 sm:py-4 grid grid-cols-3 gap-2 text-xs">
+          <div className="p-2.5 rounded-2xl bg-zinc-50/90 dark:bg-zinc-800/50 border border-zinc-100 dark:border-zinc-800 min-w-0">
+            <span className="text-[10.5px] text-zinc-500 dark:text-zinc-400 block truncate">Pemasukan</span>
+            <span className="font-extrabold text-xs sm:text-sm text-emerald-600 dark:text-emerald-400 tabular-nums truncate block mt-0.5">
+              {showBalance ? `+${formatCurrency(totalIncome)}` : '••••••'}
+            </span>
+          </div>
+          <div className="p-2.5 rounded-2xl bg-zinc-50/90 dark:bg-zinc-800/50 border border-zinc-100 dark:border-zinc-800 min-w-0">
+            <span className="text-[10.5px] text-zinc-500 dark:text-zinc-400 block truncate">Pengeluaran</span>
+            <span className="font-extrabold text-xs sm:text-sm text-rose-600 dark:text-rose-400 tabular-nums truncate block mt-0.5">
+              {showBalance ? `-${formatCurrency(totalExpense)}` : '••••••'}
+            </span>
+          </div>
+          <div className="p-2.5 rounded-2xl bg-zinc-50/90 dark:bg-zinc-800/50 border border-zinc-100 dark:border-zinc-800 min-w-0">
+            <span className="text-[10.5px] text-zinc-500 dark:text-zinc-400 block truncate">Total Catatan</span>
+            <span className="font-extrabold text-xs sm:text-sm text-zinc-900 dark:text-white tabular-nums block mt-0.5">
+              {filtered.length} transaksi
+            </span>
+          </div>
+        </div>
+      </div>
+
       {/* Mode Switcher + Filter Kategori & Bank/Tunai */}
       <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 p-3.5 sm:p-4 space-y-3 no-print">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
@@ -625,13 +674,13 @@ export function ReportsClient({
                       <div className="bg-zinc-50 dark:bg-zinc-800/60 rounded-lg p-2">
                         <p className="text-[9px] text-zinc-400">Pemasukan</p>
                         <p className="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums truncate">
-                          +{formatCurrency(cyc.income)}
+                          {showBalance ? `+${formatCurrency(cyc.income)}` : '••••••'}
                         </p>
                       </div>
                       <div className="bg-zinc-50 dark:bg-zinc-800/60 rounded-lg p-2">
                         <p className="text-[9px] text-zinc-400">Pengeluaran</p>
                         <p className="font-bold text-rose-600 dark:text-rose-400 tabular-nums truncate">
-                          -{formatCurrency(cyc.expense)}
+                          {showBalance ? `-${formatCurrency(cyc.expense)}` : '••••••'}
                         </p>
                       </div>
                       <div className="bg-zinc-50 dark:bg-zinc-800/60 rounded-lg p-2">
@@ -644,8 +693,7 @@ export function ReportsClient({
                               : 'text-rose-600 dark:text-rose-400'
                           )}
                         >
-                          {cyc.savings < 0 ? '-' : '+'}
-                          {formatCurrency(Math.abs(cyc.savings))}
+                          {showBalance ? `${cyc.savings < 0 ? '-' : '+'}${formatCurrency(Math.abs(cyc.savings))}` : '••••••'}
                         </p>
                       </div>
                     </div>
@@ -784,7 +832,7 @@ export function ReportsClient({
               </div>
             </div>
             <p className="text-base sm:text-lg font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
-              {formatCurrency(totalIncome)}
+              {formatMasked(totalIncome)}
             </p>
           </div>
 
@@ -796,7 +844,7 @@ export function ReportsClient({
               </div>
             </div>
             <p className="text-base sm:text-lg font-bold text-zinc-900 dark:text-white tabular-nums">
-              {formatCurrency(totalExpense)}
+              {formatMasked(totalExpense)}
             </p>
           </div>
 

@@ -9,14 +9,14 @@ import { transferBetweenAccounts, AccountWithBalance } from '@/actions/accounts'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { ToastAction } from '@/components/ui/toast';
-import { Search, Plus, Pencil, Trash2, Home, UtensilsCrossed, CreditCard, Music, ShoppingBag, Car, ShoppingCart, FileText, Heart, MoreHorizontal, TrendingUp, Banknote, Gift, Laptop, ArrowDownLeft, ArrowUpRight, Repeat, ArrowLeftRight, ArrowDownToLine, Lightbulb, Calculator, Sparkles, Building2, Coins, Smartphone, Wallet, X, Check, PiggyBank, Scale, ChevronDown, Download, Wand2, ShieldAlert } from 'lucide-react';
+import { Search, Plus, Pencil, Trash2, Home, UtensilsCrossed, CreditCard, Music, ShoppingBag, Car, ShoppingCart, FileText, Heart, MoreHorizontal, TrendingUp, Banknote, Gift, Laptop, ArrowDownLeft, ArrowUpRight, Repeat, ArrowLeftRight, ArrowDownToLine, Lightbulb, Calculator, Sparkles, Building2, Coins, Smartphone, Wallet, X, Check, PiggyBank, Scale, ChevronDown, Download, ShieldAlert, CopyPlus } from 'lucide-react';
 import { RecurringManager, RecurringItem } from '@/components/RecurringManager';
 import { TransferModal } from '@/components/TransferModal';
 import { CycleOption } from '@/components/CycleSelector';
 import { FilterBottomSheet } from '@/components/FilterBottomSheet';
 import { PaginationBar } from '@/components/PaginationBar';
-import { parseSmartInput } from '@/lib/smart-parser';
 import { downloadTransactionsCSV } from '@/lib/csv-export';
+import { useBalanceVisibility } from '@/context/BalanceVisibilityContext';
 import { cn, triggerHaptic } from '@/lib/utils';
 
 const ICON_MAP: Record<string, React.ElementType> = {
@@ -96,6 +96,7 @@ export function TransactionListClient({
 }: Props) {
   const router = useRouter();
   const { toast } = useToast();
+  const { showBalance, formatMasked } = useBalanceVisibility();
   const [isPending, startTransition] = useTransition();
 
   const defaultAccount = accounts.find(a => a.isDefault) || accounts[0];
@@ -109,34 +110,6 @@ export function TransactionListClient({
   const [showForm, setShowForm] = useState(openForm || false);
   const [showTransferModal, setShowTransferModal] = useState(false);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
-  const [smartText, setSmartText] = useState('');
-
-  const parsedSmart = useMemo(
-    () => parseSmartInput(smartText, categories, accounts),
-    [smartText, categories, accounts]
-  );
-
-  function applySmartParsed() {
-    if (!parsedSmart.hasData) return;
-    triggerHaptic('selection');
-    setFormType(parsedSmart.type);
-    if (parsedSmart.name) setFormName(parsedSmart.name);
-    if (parsedSmart.amount !== null) {
-      setFormAmount(String(parsedSmart.amount));
-      setCalcExpr(String(parsedSmart.amount));
-    }
-    if (parsedSmart.type === 'transfer') {
-      setTransferSubMode('free');
-      if (parsedSmart.accountId) setFormAccount(parsedSmart.accountId);
-      if (parsedSmart.toAccountId) setFormToAccount(parsedSmart.toAccountId);
-    } else {
-      if (parsedSmart.categoryId) setFormCategory(parsedSmart.categoryId);
-      if (parsedSmart.accountId) setFormAccount(parsedSmart.accountId);
-    }
-    setFormError('');
-    setSmartText('');
-    toast({ title: 'Form terisi otomatis ✓' });
-  }
 
   // Sync URL action trigger (e.g. tapping MobileNav '+' while already on /transactions)
   useEffect(() => {
@@ -290,7 +263,6 @@ export function TransactionListClient({
     setTransferSubMode('withdraw');
     setShowCalc(false);
     setCalcExpr('');
-    setSmartText('');
   }
 
   function applyTransferPreset(sub: 'withdraw' | 'deposit' | 'free') {
@@ -342,6 +314,26 @@ export function TransactionListClient({
       if (!formAccount) setFormAccount(defaultAccount?.id || '');
       setFormToAccount('');
     }
+  }
+
+  function openDuplicate(tx: Transaction) {
+    triggerHaptic('light');
+    setEditingTx(null);
+    const tType = tx.type === 'income' ? 'income' : tx.type === 'transfer' ? 'transfer' : 'expense';
+    setFormType(tType);
+    setFormName(tx.name);
+    setFormCategory(tType === 'transfer' ? '' : (tx.categoryId || '__none__'));
+    setFormAccount(tx.accountId || defaultAccount?.id || '');
+    setFormToAccount(tx.toAccountId || '');
+    if (tType === 'transfer') setTransferSubMode('free');
+    setFormAmount(String(tx.amount));
+    setCalcExpr(String(tx.amount));
+    setFormDate(getJakartaTodayString());
+    setFormNote(tx.note || '');
+    setFormError('');
+    setShowCalc(false);
+    setShowForm(true);
+    toast({ title: 'Siap catat ulang dengan tanggal hari ini ✓' });
   }
 
   function openEdit(tx: Transaction) {
@@ -797,7 +789,7 @@ export function TransactionListClient({
                 </div>
               </div>
               <p className="font-sans text-sm sm:text-lg lg:text-xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums truncate">
-                {formatCurrency(totalIncome)}
+                {formatMasked(totalIncome)}
               </p>
             </div>
 
@@ -809,7 +801,7 @@ export function TransactionListClient({
                 </div>
               </div>
               <p className="font-sans text-sm sm:text-lg lg:text-xl font-bold text-zinc-900 dark:text-white tabular-nums truncate">
-                {formatCurrency(totalExpense)}
+                {formatMasked(totalExpense)}
               </p>
             </div>
           </div>
@@ -968,21 +960,40 @@ export function TransactionListClient({
                         ? 'text-emerald-600 dark:text-emerald-400'
                         : 'text-zinc-900 dark:text-white'
                     )}>
-                      {isSavingsTransfer
-                        ? '→ '
-                        : isAdjustment && isTransfer && !tx.accountId && tx.toAccountId
-                        ? '+'
-                        : isAdjustment && isTransfer && tx.accountId && !tx.toAccountId
-                        ? '-'
-                        : isTransfer
-                        ? ''
-                        : isIncome
-                        ? '+'
-                        : '-'}{formatCurrency(tx.amount)}
+                      {showBalance ? (
+                        <>
+                          {isSavingsTransfer
+                            ? '→ '
+                            : isAdjustment && isTransfer && !tx.accountId && tx.toAccountId
+                            ? '+'
+                            : isAdjustment && isTransfer && tx.accountId && !tx.toAccountId
+                            ? '-'
+                            : isTransfer
+                            ? ''
+                            : isIncome
+                            ? '+'
+                            : '-'}
+                          {formatCurrency(tx.amount)}
+                        </>
+                      ) : (
+                        '••••••'
+                      )}
                     </p>
                   </div>
 
                   <div className="flex items-center gap-0.5 sm:gap-1 flex-shrink-0">
+                    {!isAdjustment && (
+                      <button
+                        type="button"
+                        disabled={tx.id.startsWith('temp-')}
+                        onClick={() => openDuplicate(tx)}
+                        className="p-2.5 sm:p-2 text-zinc-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 rounded-xl transition-colors touch-manipulation disabled:opacity-30 disabled:pointer-events-none"
+                        title="Catat Lagi (Duplikat ke hari ini)"
+                        aria-label={`Duplikat transaksi ${tx.name}`}
+                      >
+                        <CopyPlus className="w-4 h-4" />
+                      </button>
+                    )}
                     <button
                       type="button"
                       disabled={tx.id.startsWith('temp-')}
@@ -1047,82 +1058,6 @@ export function TransactionListClient({
           </DialogHeader>
 
           <form onSubmit={handleSubmit} className="space-y-3.5 sm:space-y-4 text-xs pt-1 sm:pt-2 overflow-x-hidden">
-            {/* Smart Natural-Language Quick Parser Bar (only on new transaction) */}
-            {!editingTx && (
-              <div className="p-3 rounded-2xl bg-zinc-50 dark:bg-zinc-800/70 border border-zinc-200/80 dark:border-zinc-700/80 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-zinc-700 dark:text-zinc-200">
-                    <Wand2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                    <span>Ketik Cepat (Smart Input)</span>
-                  </span>
-                  <span className="text-[10px] text-zinc-400 dark:text-zinc-500">
-                    Bisa hitung: 25+15rb
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <input
-                    type="text"
-                    value={smartText}
-                    onChange={(e) => setSmartText(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && parsedSmart.hasData) {
-                        e.preventDefault();
-                        applySmartParsed();
-                      }
-                    }}
-                    placeholder='Cth: "kopi 22rb bca" atau "makan 25+15rb tunai"'
-                    className="flex-1 min-w-0 px-3 py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl text-xs text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
-                  />
-                  <button
-                    type="button"
-                    disabled={!parsedSmart.hasData}
-                    onClick={applySmartParsed}
-                    className="px-3 py-2 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 text-[11px] font-bold disabled:opacity-35 active:scale-95 transition-all flex-shrink-0 touch-manipulation"
-                  >
-                    Isi Form
-                  </button>
-                </div>
-
-                {parsedSmart.hasData && (
-                  <div className="flex items-center gap-1.5 flex-wrap pt-0.5 animate-in fade-in-50">
-                    <span
-                      className={cn(
-                        'px-2 py-0.5 rounded-md text-[10px] font-bold',
-                        parsedSmart.type === 'income'
-                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
-                          : parsedSmart.type === 'transfer'
-                          ? 'bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
-                          : 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
-                      )}
-                    >
-                      {parsedSmart.type === 'income' ? 'Masuk' : parsedSmart.type === 'transfer' ? 'Transfer' : 'Keluar'}
-                    </span>
-                    {parsedSmart.name && (
-                      <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200">
-                        {parsedSmart.name}
-                      </span>
-                    )}
-                    {parsedSmart.amount !== null && (
-                      <span className="px-2 py-0.5 rounded-md text-[10px] font-extrabold tabular-nums bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300">
-                        {formatCurrency(parsedSmart.amount)}
-                      </span>
-                    )}
-                    {parsedSmart.categoryName && (
-                      <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-zinc-200/80 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-200">
-                        {parsedSmart.categoryName}
-                      </span>
-                    )}
-                    {parsedSmart.accountName && (
-                      <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300">
-                        {parsedSmart.accountName}
-                        {parsedSmart.toAccountName ? ` → ${parsedSmart.toAccountName}` : ''}
-                      </span>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-
             {/* Type toggle */}
             <div className="flex gap-1.5 p-1 bg-zinc-100 dark:bg-zinc-800 rounded-xl">
               {(['expense', 'income', 'transfer'] as const).map(type => (

@@ -1,6 +1,7 @@
 'use client';
 
 import { formatCurrency } from '@/lib/currency';
+import { useBalanceVisibility } from '@/context/BalanceVisibilityContext';
 import { UtensilsCrossed, Clock, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { getCycleByOffset } from '@/lib/dates';
 import { cn } from '@/lib/utils';
@@ -20,6 +21,7 @@ export function DailyBudget({
   isStudentMode = false,
   cycleOffset = 0,
 }: DailyBudgetProps) {
+  const { showBalance, formatMasked } = useBalanceVisibility();
   const cycle = getCycleByOffset(salaryDate, isStudentMode, cycleOffset);
   const { totalDays, elapsedDays, daysRemaining, label, isHistorical } = cycle;
 
@@ -66,16 +68,18 @@ export function DailyBudget({
           </span>
           <div className="flex items-baseline gap-1.5">
             <span className="font-bold text-[1.9rem] sm:text-[2.2rem] text-zinc-900 dark:text-white tabular-nums leading-none">
-              {isHistorical
-                ? `${budgetRemaining < 0 ? '-' : ''}${formatCurrency(Math.abs(budgetRemaining))}`
-                : formatCurrency(dailyAllowance)}
+              {showBalance
+                ? isHistorical
+                  ? `${budgetRemaining < 0 ? '-' : ''}${formatCurrency(Math.abs(budgetRemaining))}`
+                  : formatCurrency(dailyAllowance)
+                : '••••••'}
             </span>
             {!isHistorical && (
               <span className="text-[12px] text-zinc-400 dark:text-zinc-500 font-medium">/hari</span>
             )}
           </div>
           <p className="text-[11px] text-zinc-400 dark:text-zinc-500 mt-1.5">
-            Target ideal: <strong className="text-zinc-700 dark:text-zinc-300 font-semibold">{formatCurrency(dailyTarget)}/hari</strong>
+            Target ideal: <strong className="text-zinc-700 dark:text-zinc-300 font-semibold">{formatMasked(dailyTarget)}/hari</strong>
           </p>
         </div>
         {/* Status badge */}
@@ -95,12 +99,12 @@ export function DailyBudget({
       <div className="space-y-2 min-w-0">
         <div className="flex justify-between text-[11.5px] font-medium gap-2">
           <span className="text-zinc-400 dark:text-zinc-500 truncate">
-            Terpakai <strong className="text-zinc-700 dark:text-zinc-300 tabular-nums">{formatCurrency(foodSpent)}</strong> ({percentageSpent}%)
+            Terpakai <strong className="text-zinc-700 dark:text-zinc-300 tabular-nums">{formatMasked(foodSpent)}</strong> ({percentageSpent}%)
           </span>
           <span className="text-zinc-400 dark:text-zinc-500 flex-shrink-0">
             Sisa{' '}
             <strong className={cn('tabular-nums', budgetRemaining >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400')}>
-              {formatCurrency(budgetRemaining)}
+              {formatMasked(budgetRemaining)}
             </strong>
           </span>
         </div>
@@ -113,8 +117,8 @@ export function DailyBudget({
         </div>
 
         <div className="flex justify-between items-center text-[11px] text-zinc-400 dark:text-zinc-500 gap-2">
-          <span className="truncate">Total: {formatCurrency(foodBudgetTotal)}</span>
-          <span className="flex-shrink-0">Rata-rata: {formatCurrency(dailyActual)}/hari</span>
+          <span className="truncate">Total: {formatMasked(foodBudgetTotal)}</span>
+          <span className="flex-shrink-0">Rata-rata: {formatMasked(dailyActual)}/hari</span>
         </div>
       </div>
     </div>
