@@ -86,6 +86,7 @@ export default async function TransactionsPage({
       initialName={params.name || ''}
       initialAmount={params.amount || ''}
       openForm={params.action === 'new' || Boolean(params.name)}
+      smartInputEnabled={Boolean(userSettings?.smartInputEnabled)}
     />
   );
 }

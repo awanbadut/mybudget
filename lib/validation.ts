@@ -80,6 +80,7 @@ export const SettingsSchema = z.object({
   startWorkDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable(),
   salaryProrateEnabled: z.boolean(),
   salaryProrateMethod: z.enum(['calendar_days', 'working_days']),
+  smartInputEnabled: z.boolean().optional(),
 });
 
 export const UpdateInstallmentSchema = z.object({

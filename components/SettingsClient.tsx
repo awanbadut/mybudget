@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { updateSettings, getExportData } from '@/actions/settings';
+import { updateSettings, toggleSmartInputSetting, getExportData } from '@/actions/settings';
 import { changePassword } from '@/actions/user';
 import { importData } from '@/actions/import';
 import { logoutAction } from '@/actions/auth';
@@ -14,7 +14,7 @@ import { CategoryManager } from '@/components/CategoryManager';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { openFeatureReleaseTour } from '@/components/FeatureReleaseTour';
 import { getJakartaTodayString } from '@/lib/dates';
-import { Settings, Download, Upload, User, Wallet, Calendar, LogOut, KeyRound, Tag, Palette, Sparkles } from 'lucide-react';
+import { Settings, Download, Upload, User, Wallet, Calendar, LogOut, KeyRound, Tag, Palette, Sparkles, Wand2, SlidersHorizontal } from 'lucide-react';
 
 interface UserData {
   id: string;
@@ -35,6 +35,7 @@ interface SettingsData {
   startWorkDate: string | null;
   salaryProrateEnabled: boolean;
   salaryProrateMethod: string;
+  smartInputEnabled?: boolean;
 }
 
 interface CategoryType {
@@ -102,6 +103,8 @@ export function SettingsClient({
   const [startWorkDate, setStartWorkDate] = useState(settings?.startWorkDate || '');
   const [prorateEnabled, setProrateEnabled] = useState(settings?.salaryProrateEnabled || false);
   const [prorateMethod, setProrateMethod] = useState(settings?.salaryProrateMethod || 'calendar_days');
+  const [smartInputEnabled, setSmartInputEnabled] = useState(Boolean(settings?.smartInputEnabled));
+  const [isTogglingSmartInput, setIsTogglingSmartInput] = useState(false);
 
   // Password form
   const [currentPassword, setCurrentPassword] = useState('');
@@ -130,6 +133,7 @@ export function SettingsClient({
         startWorkDate: startWorkDate || null,
         salaryProrateEnabled: prorateEnabled,
         salaryProrateMethod: prorateMethod as 'calendar_days' | 'working_days',
+        smartInputEnabled,
       });
       if (result.success) {
         setSalaryDate(String(clampedSalaryDate));
@@ -139,6 +143,34 @@ export function SettingsClient({
         toast({ title: result.error || 'Terjadi kesalahan', variant: 'destructive' });
       }
     });
+  }
+
+  async function handleToggleSmartInput(checked: boolean) {
+    const previous = smartInputEnabled;
+    setSmartInputEnabled(checked);
+    setIsTogglingSmartInput(true);
+    try {
+      const result = await toggleSmartInputSetting(checked);
+      if (result.success) {
+        toast({
+          title: checked
+            ? 'Ketik Cepat Otomatis diaktifkan ✓'
+            : 'Ketik Cepat Otomatis dinonaktifkan',
+          description: checked
+            ? 'Kolom ketik cepat kini tampil saat menambah transaksi baru.'
+            : 'Form tambah transaksi kini tampil lebih ringkas.',
+        });
+        router.refresh();
+      } else {
+        setSmartInputEnabled(previous);
+        toast({ title: result.error || 'Gagal menyimpan preferensi', variant: 'destructive' });
+      }
+    } catch {
+      setSmartInputEnabled(previous);
+      toast({ title: 'Gagal menyimpan preferensi', variant: 'destructive' });
+    } finally {
+      setIsTogglingSmartInput(false);
+    }
   }
 
   async function handleChangePassword() {
@@ -239,6 +271,44 @@ export function SettingsClient({
             className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white touch-manipulation"
           />
         </Field>
+      </Section>
+
+      {/* Preferensi Fitur */}
+      <Section title="Preferensi Fitur" icon={SlidersHorizontal}>
+        <div className="flex items-start justify-between gap-4 p-3.5 rounded-2xl bg-zinc-50/80 dark:bg-zinc-800/50 border border-zinc-200/70 dark:border-zinc-800">
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/70 dark:border-emerald-800/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0 mt-0.5">
+              <Wand2 className="w-4 h-4" />
+            </div>
+            <div className="space-y-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <p className="font-semibold text-zinc-900 dark:text-white text-xs sm:text-sm">
+                  Ketik Cepat Otomatis (Smart Input)
+                </p>
+                <span
+                  className={
+                    smartInputEnabled
+                      ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300'
+                      : 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-200/80 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400'
+                  }
+                >
+                  {smartInputEnabled ? 'Aktif' : 'Nonaktif'}
+                </span>
+              </div>
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed">
+                Tampilkan kolom ketik cepat di form <strong>Catat Transaksi Baru</strong> untuk mengisi nominal, kategori, dan dompet otomatis dari satu kalimat (contoh: <span className="font-medium text-zinc-700 dark:text-zinc-300">&quot;kopi 22rb bca&quot;</span> atau <span className="font-medium text-zinc-700 dark:text-zinc-300">&quot;makan 25+15rb tunai&quot;</span>). Matikan jika ingin form yang lebih ringkas.
+              </p>
+            </div>
+          </div>
+          <div className="pt-1 flex-shrink-0">
+            <Switch
+              checked={smartInputEnabled}
+              disabled={isTogglingSmartInput}
+              onCheckedChange={handleToggleSmartInput}
+              aria-label="Aktifkan Ketik Cepat Otomatis (Smart Input)"
+            />
+          </div>
+        </div>
       </Section>
 
       <Section title="Parameter Penghasilan & Siklus Gaji" icon={Wallet}>

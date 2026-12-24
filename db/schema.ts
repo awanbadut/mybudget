@@ -37,6 +37,7 @@ export const settings = pgTable('settings', {
   startWorkDate: date('start_work_date'),
   salaryProrateEnabled: boolean('salary_prorate_enabled').notNull().default(false),
   salaryProrateMethod: varchar('salary_prorate_method', { length: 50 }).notNull().default('calendar_days'),
+  smartInputEnabled: boolean('smart_input_enabled').notNull().default(false),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });

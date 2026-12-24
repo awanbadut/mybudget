@@ -46,6 +46,7 @@ export async function updateSettings(data: unknown) {
 
     safeRevalidate('/');
     safeRevalidate('/settings');
+    safeRevalidate('/transactions');
     safeRevalidate('/budget');
     safeRevalidate('/reports');
     return { success: true };
@@ -55,6 +56,37 @@ export async function updateSettings(data: unknown) {
       return { success: false, error: error.errors?.[0]?.message || 'Data pengaturan tidak valid.' };
     }
     return { success: false, error: 'Terjadi kesalahan. Silakan coba lagi.' };
+  }
+}
+
+export async function toggleSmartInputSetting(enabled: boolean) {
+  try {
+    const userId = await getUserId();
+    const boolVal = Boolean(enabled);
+
+    const existing = await db.query.settings.findFirst({
+      where: (s, { eq: eqFn }) => eqFn(s.userId, userId),
+      columns: { id: true },
+    });
+
+    if (existing) {
+      await db
+        .update(settings)
+        .set({ smartInputEnabled: boolVal, updatedAt: new Date() })
+        .where(eq(settings.userId, userId));
+    } else {
+      await db.insert(settings).values({
+        userId,
+        smartInputEnabled: boolVal,
+      });
+    }
+
+    safeRevalidate('/settings');
+    safeRevalidate('/transactions');
+    return { success: true, enabled: boolVal };
+  } catch (error) {
+    console.error('toggleSmartInputSetting error:', error);
+    return { success: false, error: 'Gagal menyimpan preferensi fitur.' };
   }
 }
 
