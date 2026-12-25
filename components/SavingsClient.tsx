@@ -13,6 +13,7 @@ import {
   recordSavingsInterest,
   withdrawFromSavings,
   allocateSavingsToGoal,
+  updateAccountInterestConfig,
 } from '@/actions/savings';
 import { AccountWithBalance } from '@/actions/accounts';
 import { useBalanceVisibility } from '@/context/BalanceVisibilityContext';
@@ -159,7 +160,10 @@ export function SavingsClient({
   const { showBalance, formatMasked } = useBalanceVisibility();
   const [isPending, startTransition] = useTransition();
   const savingsWallet = accounts.find(a => a.type === 'savings');
-  const operationalAccounts = accounts.filter(a => a.type !== 'savings');
+  const operationalAccounts = accounts.filter(a => a.type !== 'savings' && a.type !== 'custody');
+  const interestEligibleAccounts = accounts.filter(
+    a => a.type === 'savings' || a.type === 'bank' || a.type === 'ewallet'
+  );
   const defaultAccount = operationalAccounts.find(a => a.isDefault) || operationalAccounts[0];
 
   const [showWalletConfig, setShowWalletConfig] = useState(false);
@@ -171,8 +175,21 @@ export function SavingsClient({
   const [expandedGoal, setExpandedGoal] = useState<string | null>(null);
   const [simGoalId, setSimGoalId] = useState<string | null>(null);
   const [simMonthly, setSimMonthly] = useState<number>(1500000);
+  const [includeInterestInSim, setIncludeInterestInSim] = useState(true);
   const [txPage, setTxPage] = useState(1);
   const [txPageSize, setTxPageSize] = useState(10);
+
+  // Per-Bank Interest & Tax Calculator State
+  const initialInterestAcc = savingsWallet || interestEligibleAccounts[0];
+  const [interestAccountId, setInterestAccountId] = useState<string>(initialInterestAcc?.id || '');
+  const selectedInterestAccount =
+    interestEligibleAccounts.find(a => a.id === interestAccountId) || initialInterestAcc;
+  const [rateInput, setRateInput] = useState<string>(
+    initialInterestAcc?.interestRate !== undefined ? String(initialInterestAcc.interestRate) : '0'
+  );
+  const [taxInput, setTaxInput] = useState<string>(
+    initialInterestAcc?.taxRate !== undefined ? String(initialInterestAcc.taxRate) : '20'
+  );
 
   // Quick Interest Modal
   const [showInterestModal, setShowInterestModal] = useState(false);
@@ -215,6 +232,50 @@ export function SavingsClient({
 
   const todayStr = getJakartaTodayString();
   const currentMonthPrefix = todayStr.slice(0, 7);
+
+  // Live Bank Interest & Tax Calculation
+  const parsedRate = Math.min(100, Math.max(0, parseFloat(rateInput.replace(',', '.')) || 0));
+  const parsedTax = Math.min(100, Math.max(0, parseFloat(taxInput.replace(',', '.')) || 0));
+  const interestPrincipal = selectedInterestAccount
+    ? Math.max(0, selectedInterestAccount.balance)
+    : Math.max(0, totalSavedHero);
+  const grossMonthlyInterest = Math.round(interestPrincipal * (parsedRate / 100) * (30 / 365));
+  const taxMonthlyAmount = Math.round(grossMonthlyInterest * (parsedTax / 100));
+  const netMonthlyInterest = Math.max(0, grossMonthlyInterest - taxMonthlyAmount);
+  const netDailyInterest = Math.round(
+    (interestPrincipal * (parsedRate / 100) * (1 - parsedTax / 100)) / 365
+  );
+  const netYearlyInterest = Math.round(
+    interestPrincipal * (parsedRate / 100) * (1 - parsedTax / 100)
+  );
+
+  function selectInterestBank(accId: string) {
+    setInterestAccountId(accId);
+    const acc = interestEligibleAccounts.find(a => a.id === accId);
+    if (acc) {
+      setRateInput(String(acc.interestRate ?? 0));
+      setTaxInput(String(acc.taxRate ?? 20));
+    }
+  }
+
+  function handleSaveInterestConfig() {
+    if (!selectedInterestAccount) return;
+    startTransition(async () => {
+      const res = await updateAccountInterestConfig({
+        accountId: selectedInterestAccount.id,
+        interestRate: parsedRate,
+        taxRate: parsedTax,
+      });
+      if (res.success) {
+        toast({
+          title: `Tarif ${selectedInterestAccount.name} disimpan ✓`,
+          description: `Bunga ${parsedRate}% p.a. · Pajak ${parsedTax}%`,
+        });
+      } else {
+        toast({ title: res.error || 'Gagal menyimpan tarif bank', variant: 'destructive' });
+      }
+    });
+  }
 
   // Compute monthly savings streak & average monthly inflow
   const { monthSavingsIn, savingStreakMonths, avgMonthlySaving } = useMemo(() => {
@@ -386,12 +447,13 @@ export function SavingsClient({
         amount,
         transactionDate: interestDate || getJakartaTodayString(),
         note: interestNote.trim() || null,
-        goalId: goals.length === 1 ? goals[0].id : null,
+        goalId: goals.length === 1 && selectedInterestAccount?.type === 'savings' ? goals[0].id : null,
+        accountId: selectedInterestAccount?.id || null,
       });
       if (res.success) {
         toast({
           title: 'Bunga tabungan berhasil dicatat ✓',
-          description: `Saldo ${savingsWallet?.name || 'dompet tabungan'} otomatis bertambah.`,
+          description: `Saldo ${selectedInterestAccount?.name || savingsWallet?.name || 'bank'} otomatis bertambah.`,
         });
         setShowInterestModal(false);
         setInterestAmount('');
@@ -791,6 +853,168 @@ export function SavingsClient({
         )}
       </div>
 
+      {/* ═══════════ Per-Bank Interest & Tax Calculator Card ═══════════ */}
+      {interestEligibleAccounts.length > 0 && (
+        <div className="bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200/80 dark:border-zinc-800 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.04)] p-4 sm:p-5 space-y-4 transition-colors">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
+                <Percent className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="font-bold text-sm text-zinc-900 dark:text-white leading-tight">
+                  Bunga &amp; Pajak Bank (Per Rekening)
+                </h2>
+                <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                  Hitung otomatis bunga kotor dikurangi pajak bunga tiap rekening
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {interestEligibleAccounts.map(acc => (
+                <button
+                  key={acc.id}
+                  type="button"
+                  onClick={() => selectInterestBank(acc.id)}
+                  className={cn(
+                    'px-2.5 py-1 rounded-xl text-[11px] font-bold border transition-all touch-manipulation',
+                    selectedInterestAccount?.id === acc.id
+                      ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white shadow-sm'
+                      : 'bg-zinc-50 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700 hover:border-zinc-400'
+                  )}
+                >
+                  {acc.name}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Rate & Tax Inputs + Presets */}
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+            <div className="sm:col-span-4 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label className="text-[11px] font-semibold text-zinc-700 dark:text-zinc-300">
+                  Bunga (% / tahun)
+                </label>
+                <div className="flex items-center gap-1">
+                  {['6.25', '5', '3.5'].map(preset => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setRateInput(preset)}
+                      className="px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-[10px] font-bold text-zinc-600 dark:text-zinc-300"
+                    >
+                      {preset}%
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <input
+                type="text"
+                inputMode="decimal"
+                placeholder="6.25"
+                value={rateInput}
+                onChange={(e) => setRateInput(e.target.value.replace(/[^0-9.,]/g, ''))}
+                className="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl font-bold text-sm text-zinc-900 dark:text-white tabular-nums outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white"
+              />
+            </div>
+
+            <div className="sm:col-span-4 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label className="text-[11px] font-semibold text-zinc-700 dark:text-zinc-300">
+                  Potongan Pajak (%)
+                </label>
+                <div className="flex items-center gap-1">
+                  {['20', '0'].map(preset => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setTaxInput(preset)}
+                      className="px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-[10px] font-bold text-zinc-600 dark:text-zinc-300"
+                    >
+                      {preset}%
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <input
+                type="text"
+                inputMode="decimal"
+                placeholder="20"
+                value={taxInput}
+                onChange={(e) => setTaxInput(e.target.value.replace(/[^0-9.,]/g, ''))}
+                className="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl font-bold text-sm text-zinc-900 dark:text-white tabular-nums outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white"
+              />
+            </div>
+
+            <div className="sm:col-span-4 flex items-center gap-2">
+              <button
+                type="button"
+                disabled={isPending || !selectedInterestAccount}
+                onClick={handleSaveInterestConfig}
+                className="flex-1 py-2.5 px-3 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-100 text-xs font-bold transition-colors touch-manipulation disabled:opacity-50"
+              >
+                Simpan Tarif
+              </button>
+              <button
+                type="button"
+                disabled={netMonthlyInterest <= 0}
+                onClick={() => {
+                  setInterestAmount(String(netMonthlyInterest));
+                  setInterestDate(getJakartaTodayString());
+                  setInterestNote(
+                    `Bunga ${parsedRate}% p.a. (net setelah pajak ${parsedTax}%)`
+                  );
+                  setShowInterestModal(true);
+                }}
+                className="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-all active:scale-95 touch-manipulation disabled:opacity-40"
+              >
+                Catat Bunga
+              </button>
+            </div>
+          </div>
+
+          {/* Live Breakdown Strip */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+            <div className="p-2.5 rounded-2xl bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-100 dark:border-zinc-800">
+              <span className="text-[10px] text-zinc-500 dark:text-zinc-400 block">
+                Bunga Kotor (30h)
+              </span>
+              <p className="font-bold text-xs sm:text-sm text-zinc-900 dark:text-white tabular-nums mt-0.5">
+                {formatMasked(grossMonthlyInterest)}
+              </p>
+            </div>
+            <div className="p-2.5 rounded-2xl bg-rose-50/50 dark:bg-rose-950/25 border border-rose-100 dark:border-rose-900/40">
+              <span className="text-[10px] text-rose-700 dark:text-rose-300 block">
+                Pajak ({parsedTax}%)
+              </span>
+              <p className="font-bold text-xs sm:text-sm text-rose-600 dark:text-rose-400 tabular-nums mt-0.5">
+                {showBalance ? `-${formatCurrency(taxMonthlyAmount)}` : '••••••'}
+              </p>
+            </div>
+            <div className="p-2.5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/35 border border-emerald-200/70 dark:border-emerald-800/50">
+              <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 block">
+                Bersih / Bulan
+              </span>
+              <p className="font-extrabold text-xs sm:text-sm text-emerald-600 dark:text-emerald-400 tabular-nums mt-0.5">
+                {showBalance ? `+${formatCurrency(netMonthlyInterest)}` : '••••••'}
+              </p>
+            </div>
+            <div className="p-2.5 rounded-2xl bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-100 dark:border-zinc-800">
+              <span className="text-[10px] text-zinc-500 dark:text-zinc-400 block">
+                Bersih 1 Thn · Harian
+              </span>
+              <p className="font-bold text-xs sm:text-sm text-zinc-900 dark:text-white tabular-nums mt-0.5 truncate">
+                {showBalance
+                  ? `+${formatCurrency(netYearlyInterest)} (${formatCurrency(netDailyInterest)}/hr)`
+                  : '••••••'}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ═══════════ Goals Grid ═══════════ */}
       {goals.length === 0 ? (
         <div className="bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200/80 dark:border-zinc-800 p-8 text-center shadow-sm space-y-3 transition-colors">
@@ -842,8 +1066,22 @@ export function SavingsClient({
               }
             }
 
-            // Interactive simulator calculation
-            const simMonthsNeeded = simMonthly > 0 && remaining > 0 ? Math.ceil(remaining / simMonthly) : 0;
+            // Interactive simulator calculation (optionally includes compounding net monthly bank interest)
+            const simMonthsNeeded = (() => {
+              if (remaining <= 0) return 0;
+              if (simMonthly <= 0 && (!includeInterestInSim || parsedRate <= 0)) return 0;
+              if (!includeInterestInSim || parsedRate <= 0) {
+                return Math.ceil(remaining / Math.max(1, simMonthly));
+              }
+              const monthlyNetRate = (parsedRate / 100) * (1 - parsedTax / 100) / 12;
+              let bal = goal.currentAmount;
+              let months = 0;
+              while (bal < goal.targetAmount && months < 600) {
+                bal = bal + simMonthly + Math.round(bal * monthlyNetRate);
+                months++;
+              }
+              return months;
+            })();
             const [nowY, nowM] = currentMonthPrefix.split('-').map(Number);
             const targetMonthTotal = (nowM - 1) + simMonthsNeeded;
             const projYear = nowY + Math.floor(targetMonthTotal / 12);
@@ -974,8 +1212,20 @@ export function SavingsClient({
                         onChange={(e) => setSimMonthly(Number(e.target.value))}
                         className="w-full accent-emerald-600 cursor-pointer"
                       />
-                      <div className="flex items-center justify-between text-[11px] pt-0.5">
-                        <span className="text-zinc-500 dark:text-zinc-400">Estimasi tercapai:</span>
+                      <div className="flex items-center justify-between text-[11px] pt-0.5 flex-wrap gap-2">
+                        {parsedRate > 0 ? (
+                          <label className="inline-flex items-center gap-1.5 text-zinc-600 dark:text-zinc-300 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={includeInterestInSim}
+                              onChange={(e) => setIncludeInterestInSim(e.target.checked)}
+                              className="rounded border-zinc-300 text-emerald-600 focus:ring-emerald-500"
+                            />
+                            <span>+ Bunga net {parsedRate}% (pajak {parsedTax}%)</span>
+                          </label>
+                        ) : (
+                          <span className="text-zinc-500 dark:text-zinc-400">Estimasi tercapai:</span>
+                        )}
                         <span className="font-extrabold text-emerald-600 dark:text-emerald-400">
                           {projMonthLabel} {projYear} ({simMonthsNeeded} bulan lagi)
                         </span>
@@ -1115,15 +1365,45 @@ export function SavingsClient({
         <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 p-6">
           <DialogHeader>
             <DialogTitle className="font-bold text-base">
-              Catat Bunga {savingsWallet?.name || 'Tabungan'}
+              Catat Bunga {selectedInterestAccount?.name || savingsWallet?.name || 'Tabungan'}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-3.5 text-xs pt-1">
             <p className="text-zinc-500 dark:text-zinc-400">
-              Bunga atau bagi hasil akan masuk langsung ke saldo <strong>{savingsWallet?.name}</strong> tanpa memotong dompet kas lainnya.
+              Bunga atau bagi hasil akan masuk langsung ke saldo <strong>{selectedInterestAccount?.name || savingsWallet?.name}</strong> tanpa memotong dompet kas lainnya.
             </p>
+            {interestEligibleAccounts.length > 1 && (
+              <div className="space-y-1">
+                <label className="font-semibold text-zinc-700 dark:text-zinc-300">Rekening Penerima Bunga</label>
+                <select
+                  value={selectedInterestAccount?.id || ''}
+                  onChange={(e) => selectInterestBank(e.target.value)}
+                  className="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-xs font-semibold text-zinc-900 dark:text-white"
+                >
+                  {interestEligibleAccounts.map(acc => (
+                    <option key={acc.id} value={acc.id}>
+                      {acc.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             <div className="space-y-1">
-              <label className="font-semibold text-zinc-700 dark:text-zinc-300">Nominal Bunga (Rp)</label>
+              <div className="flex items-center justify-between gap-2">
+                <label className="font-semibold text-zinc-700 dark:text-zinc-300">Nominal Bunga Bersih (Rp)</label>
+                {netMonthlyInterest > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setInterestAmount(String(netMonthlyInterest));
+                      setInterestNote(`Bunga ${parsedRate}% p.a. (net setelah pajak ${parsedTax}%)`);
+                    }}
+                    className="text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
+                  >
+                    Pakai hitungan ({formatCurrency(netMonthlyInterest)})
+                  </button>
+                )}
+              </div>
               <input
                 placeholder="17500"
                 value={interestAmount ? Number(interestAmount).toLocaleString('id-ID') : ''}

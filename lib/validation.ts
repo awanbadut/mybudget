@@ -8,6 +8,8 @@ export const AccountSchema = z.object({
   color: z.string().max(50).default('#2563eb'),
   icon: z.string().max(50).default('Wallet'),
   isDefault: z.boolean().default(false),
+  interestRate: z.number().min(0).max(100).default(0),
+  taxRate: z.number().min(0).max(100).default(20),
 });
 
 export const TransferSchema = z.object({
@@ -109,6 +111,8 @@ export const ExportSchema = z.object({
     color: z.string().max(50).optional().nullable(),
     icon: z.string().max(50).optional().nullable(),
     isDefault: z.boolean().optional(),
+    interestRate: z.number().min(0).max(100).optional(),
+    taxRate: z.number().min(0).max(100).optional(),
   })).max(100).optional().default([]),
   transactions: z.array(z.object({
     id: z.string().optional(),

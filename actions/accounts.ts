@@ -91,6 +91,8 @@ export interface AccountWithBalance {
   color: string | null;
   icon: string | null;
   isDefault: boolean;
+  interestRate: number;
+  taxRate: number;
   createdAt: Date;
   updatedAt: Date;
 }

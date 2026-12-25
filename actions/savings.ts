@@ -339,15 +339,48 @@ export async function syncSavingsWithWallet(accountId: string) {
   }
 }
 
+export async function updateAccountInterestConfig(data: {
+  accountId: string;
+  interestRate: number;
+  taxRate: number;
+}) {
+  try {
+    const userId = await getUserId();
+    const interestRate = Math.min(100, Math.max(0, Number(data.interestRate) || 0));
+    const taxRate = Math.min(100, Math.max(0, Number(data.taxRate) || 0));
+
+    const acc = await db.query.accounts.findFirst({
+      where: (a, { and: aFn, eq: eFn }) => aFn(eFn(a.id, data.accountId), eFn(a.userId, userId)),
+      columns: { id: true },
+    });
+    if (!acc) {
+      return { success: false, error: 'Rekening bank tidak ditemukan.' };
+    }
+
+    await db
+      .update(accounts)
+      .set({ interestRate, taxRate, updatedAt: new Date() })
+      .where(and(eq(accounts.id, data.accountId), eq(accounts.userId, userId)));
+
+    safeRevalidate('/savings');
+    safeRevalidate('/');
+    return { success: true };
+  } catch (error) {
+    console.error('updateAccountInterestConfig error:', error);
+    return { success: false, error: 'Gagal menyimpan tarif bunga & pajak bank.' };
+  }
+}
+
 /**
  * Record bank interest / yield (e.g. Krom Bank monthly interest) directly into the savings wallet
- * without deducting any operational cash wallet.
+ * (or any chosen bank wallet) without deducting any operational cash wallet.
  */
 export async function recordSavingsInterest(data: {
   amount: number;
   transactionDate?: string;
   note?: string | null;
   goalId?: string | null;
+  accountId?: string | null;
 }) {
   try {
     const userId = await getUserId();
@@ -356,9 +389,13 @@ export async function recordSavingsInterest(data: {
       return { success: false, error: 'Nominal bunga harus lebih dari 0.' };
     }
 
-    const savingsAcc = await db.query.accounts.findFirst({
-      where: (a, { and: aFn, eq: eFn }) => aFn(eFn(a.userId, userId), eFn(a.type, 'savings')),
-    });
+    const savingsAcc = data.accountId
+      ? await db.query.accounts.findFirst({
+          where: (a, { and: aFn, eq: eFn }) => aFn(eFn(a.id, data.accountId!), eFn(a.userId, userId)),
+        })
+      : await db.query.accounts.findFirst({
+          where: (a, { and: aFn, eq: eFn }) => aFn(eFn(a.userId, userId), eFn(a.type, 'savings')),
+        });
     if (!savingsAcc) {
       return { success: false, error: 'Hubungkan dompet tabungan terlebih dahulu.' };
     }
@@ -379,17 +416,19 @@ export async function recordSavingsInterest(data: {
       note: data.note?.trim() || `Bunga / bagi hasil ${savingsAcc.name}`,
     });
 
-    if (data.goalId) {
-      const targetGoal = await db.query.savingsGoals.findFirst({
-        where: (g, { and: aFn, eq: eFn }) => aFn(eFn(g.id, data.goalId!), eFn(g.userId, userId)),
-      });
-      if (targetGoal) {
-        await db.update(savingsGoals)
-          .set({ currentAmount: targetGoal.currentAmount + amount, updatedAt: new Date() })
-          .where(eq(savingsGoals.id, targetGoal.id));
+    if (savingsAcc.type === 'savings') {
+      if (data.goalId) {
+        const targetGoal = await db.query.savingsGoals.findFirst({
+          where: (g, { and: aFn, eq: eFn }) => aFn(eFn(g.id, data.goalId!), eFn(g.userId, userId)),
+        });
+        if (targetGoal) {
+          await db.update(savingsGoals)
+            .set({ currentAmount: targetGoal.currentAmount + amount, updatedAt: new Date() })
+            .where(eq(savingsGoals.id, targetGoal.id));
+        }
+      } else {
+        await syncPrimaryGoalWithSavingsWallet(userId);
       }
-    } else {
-      await syncPrimaryGoalWithSavingsWallet(userId);
     }
 
     safeRevalidate('/savings');

@@ -39,6 +39,12 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
   const [color, setColor] = useState(account?.color || '#2563eb');
   const [icon, setIcon] = useState(account?.icon || 'Building2');
   const [isDefault, setIsDefault] = useState(account?.isDefault || false);
+  const [interestRate, setInterestRate] = useState(
+    account?.interestRate !== undefined ? String(account.interestRate) : '0'
+  );
+  const [taxRate, setTaxRate] = useState(
+    account?.taxRate !== undefined ? String(account.taxRate) : '20'
+  );
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -50,6 +56,8 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
       setColor(account?.color || '#2563eb');
       setIcon(account?.icon || (account?.type === 'savings' ? 'PiggyBank' : account?.type === 'custody' ? 'ShieldCheck' : account?.type === 'ewallet' ? 'Smartphone' : account?.type === 'cash' ? 'Coins' : 'Building2'));
       setIsDefault(account?.isDefault || false);
+      setInterestRate(account?.interestRate !== undefined ? String(account.interestRate) : '0');
+      setTaxRate(account?.taxRate !== undefined ? String(account.taxRate) : '20');
       setError('');
     }
   }, [open, account]);
@@ -67,6 +75,9 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
       return;
     }
 
+    const parsedInterest = Math.min(100, Math.max(0, parseFloat(interestRate.replace(',', '.')) || 0));
+    const parsedTax = Math.min(100, Math.max(0, parseFloat(taxRate.replace(',', '.')) || 0));
+
     startTransition(async () => {
       if (account) {
         const res = await updateAccount(account.id, {
@@ -77,6 +88,8 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
           color,
           icon,
           isDefault,
+          interestRate: parsedInterest,
+          taxRate: parsedTax,
         });
 
         if (res.success) {
@@ -96,6 +109,8 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
           color,
           icon,
           isDefault,
+          interestRate: parsedInterest,
+          taxRate: parsedTax,
         });
 
         if (res.success) {
@@ -271,6 +286,33 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
               />
             </div>
           </div>
+
+          {(type === 'bank' || type === 'savings' || type === 'ewallet') && (
+            <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/70 dark:border-zinc-700/70">
+              <div className="space-y-1">
+                <label className="font-semibold text-zinc-700 dark:text-zinc-300 text-[11px]">Bunga (% / tahun)</label>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  placeholder="6.25"
+                  value={interestRate}
+                  onChange={(e) => setInterestRate(e.target.value.replace(/[^0-9.,]/g, ''))}
+                  className="w-full px-3 py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl font-bold text-zinc-900 dark:text-white tabular-nums"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="font-semibold text-zinc-700 dark:text-zinc-300 text-[11px]">Pajak Bunga (%)</label>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  placeholder="20"
+                  value={taxRate}
+                  onChange={(e) => setTaxRate(e.target.value.replace(/[^0-9.,]/g, ''))}
+                  className="w-full px-3 py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl font-bold text-zinc-900 dark:text-white tabular-nums"
+                />
+              </div>
+            </div>
+          )}
 
           {/* Color & Icon Picker */}
           <div className="space-y-1.5">

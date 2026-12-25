@@ -5,6 +5,7 @@ import {
   bigint,
   integer,
   boolean,
+  doublePrecision,
   date,
   text,
   timestamp,
@@ -62,6 +63,8 @@ export const accounts = pgTable('accounts', {
   color: varchar('color', { length: 50 }).default('#2563eb'),
   icon: varchar('icon', { length: 50 }).default('Wallet'),
   isDefault: boolean('is_default').notNull().default(false),
+  interestRate: doublePrecision('interest_rate').notNull().default(0),
+  taxRate: doublePrecision('tax_rate').notNull().default(20),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 }, (table) => ({
