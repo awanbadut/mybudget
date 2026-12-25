@@ -23,6 +23,7 @@ import {
   Sparkles,
   CornerDownLeft,
   ShieldCheck,
+  Percent,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -187,6 +188,14 @@ export function CommandPalette({ userRole, isImpersonating }: { userRole?: strin
         keywords: 'tabungan krom target bunga simpanan',
         icon: PiggyBank,
         run: go('/savings'),
+      },
+      {
+        id: 'nav-interest',
+        label: 'Bunga & Biaya Bank',
+        group: 'Navigasi',
+        keywords: 'bunga yield pajak admin proyeksi compounding bank krom seabank',
+        icon: Percent,
+        run: go('/interest'),
       },
       {
         id: 'nav-debts',

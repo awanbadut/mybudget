@@ -544,7 +544,7 @@ export default async function DashboardPage({
           {dueInterestBanks.map((acc: any) => (
             <Link
               key={acc.id}
-              href="/savings"
+              href={`/interest?bank=${acc.id}`}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-300 text-[11px] font-bold whitespace-nowrap hover:bg-emerald-100 dark:hover:bg-emerald-950/70 transition-colors flex-shrink-0"
             >
               <Percent className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />

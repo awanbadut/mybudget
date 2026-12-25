@@ -15,6 +15,7 @@ import {
   Settings,
   Check,
   Menu,
+  Percent,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -46,6 +47,13 @@ const APP_MENU_ITEMS = [
     desc: 'Target simpanan',
     icon: PiggyBank,
     color: 'bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400',
+  },
+  {
+    href: '/interest',
+    label: 'Bunga & Bank',
+    desc: 'Yield, pajak & admin',
+    icon: Percent,
+    color: 'bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400',
   },
   {
     href: '/debts',
@@ -95,6 +103,7 @@ export function MobileNav({ userRole, isImpersonating }: MobileNavProps = {}) {
   const isOtherActive =
     pathname.startsWith('/budget') ||
     pathname.startsWith('/debts') ||
+    pathname.startsWith('/interest') ||
     pathname.startsWith('/reports') ||
     pathname.startsWith('/settings');
 

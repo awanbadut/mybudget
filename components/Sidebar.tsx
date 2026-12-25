@@ -21,6 +21,7 @@ import {
   Eye,
   EyeOff,
   Search,
+  Percent,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { logoutAction } from '@/actions/auth';
@@ -36,6 +37,7 @@ const userNavItems = [
   { href: '/budget',       label: 'Anggaran',     icon: PieChart },
   { href: '/debts',        label: 'Utang & Cicilan', icon: CreditCard },
   { href: '/savings',      label: 'Tabungan',     icon: Target },
+  { href: '/interest',     label: 'Bunga & Bank', icon: Percent },
   { href: '/reports',      label: 'Laporan',      icon: BarChart3 },
   { href: '/settings',     label: 'Pengaturan',   icon: Settings },
 ];

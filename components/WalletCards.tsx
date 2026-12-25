@@ -236,6 +236,25 @@ export function WalletCards({
                         Fisik bank: {formatMasked(acc.balance)}
                       </p>
                     )}
+                    {!isCustodyAcc && ((acc.interestRate || 0) > 0 || (acc.monthlyAdminFee || 0) > 0) && (
+                      <div className="flex items-center gap-1 flex-wrap mt-1">
+                        {(acc.interestRate || 0) > 0 && (
+                          <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 tabular-nums">
+                            {acc.interestRate}% ·{' '}
+                            {acc.interestPayoutFrequency === 'daily'
+                              ? 'Harian'
+                              : (acc.interestPayoutDay ?? 1) === 0
+                              ? 'Akhir Bln'
+                              : `Tgl ${acc.interestPayoutDay ?? 1}`}
+                          </span>
+                        )}
+                        {(acc.monthlyAdminFee || 0) > 0 && (
+                          <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 tabular-nums">
+                            Admin {acc.monthlyAdminFee >= 1000 ? `${(acc.monthlyAdminFee / 1000).toLocaleString('id-ID')}rb` : acc.monthlyAdminFee}
+                          </span>
+                        )}
+                      </div>
+                    )}
                     {isCustodyAcc && displayBalance > 0 && (
                       <p className="text-[10px] font-medium text-indigo-600/80 dark:text-indigo-400/80 truncate mt-0.5">
                         Dana titipan aktif

@@ -379,12 +379,70 @@ export async function updateAccountInterestConfig(data: {
       .where(and(eq(accounts.id, data.accountId), eq(accounts.userId, userId)));
 
     safeRevalidate('/savings');
+    safeRevalidate('/interest');
     safeRevalidate('/');
     safeRevalidate('/transactions');
     return { success: true };
   } catch (error) {
     console.error('updateAccountInterestConfig error:', error);
     return { success: false, error: 'Gagal menyimpan konfigurasi bank.' };
+  }
+}
+
+/**
+ * Manually record this month's bank admin fee for a specific account and mark
+ * `lastAdminFeeMonth` so the automatic scheduler will not double-charge this month.
+ */
+export async function recordManualBankAdminFee(accountId: string) {
+  try {
+    const userId = await getUserId();
+    const acc = await db.query.accounts.findFirst({
+      where: (a, { and: aFn, eq: eFn }) => aFn(eFn(a.id, accountId), eFn(a.userId, userId)),
+    });
+    if (!acc) {
+      return { success: false, error: 'Rekening bank tidak ditemukan.' };
+    }
+    if (!acc.monthlyAdminFee || acc.monthlyAdminFee <= 0) {
+      return { success: false, error: 'Biaya admin rekening ini adalah Rp 0.' };
+    }
+
+    const today = getJakartaTodayString();
+    const currentYm = today.slice(0, 7);
+
+    if (acc.lastAdminFeeMonth === currentYm) {
+      return { success: false, error: `Biaya admin ${acc.name} bulan ini sudah tercatat.` };
+    }
+
+    await db
+      .update(accounts)
+      .set({ lastAdminFeeMonth: currentYm, updatedAt: new Date() })
+      .where(and(eq(accounts.id, acc.id), eq(accounts.userId, userId)));
+
+    await db.insert(transactions).values({
+      userId,
+      accountId: acc.id,
+      toAccountId: null,
+      categoryId: null,
+      type: 'expense',
+      name: `Biaya Admin Bank: ${acc.name}`,
+      amount: acc.monthlyAdminFee,
+      transactionDate: today,
+      note: `Potongan biaya admin bulanan ${acc.name}`,
+    });
+
+    if (acc.type === 'savings') {
+      await syncPrimaryGoalWithSavingsWallet(userId);
+    }
+
+    safeRevalidate('/interest');
+    safeRevalidate('/savings');
+    safeRevalidate('/transactions');
+    safeRevalidate('/reports');
+    safeRevalidate('/');
+    return { success: true };
+  } catch (error) {
+    console.error('recordManualBankAdminFee error:', error);
+    return { success: false, error: 'Gagal mencatat biaya admin bank.' };
   }
 }
 
@@ -449,6 +507,7 @@ export async function recordSavingsInterest(data: {
     }
 
     safeRevalidate('/savings');
+    safeRevalidate('/interest');
     safeRevalidate('/');
     safeRevalidate('/transactions');
     safeRevalidate('/reports');
@@ -523,6 +582,7 @@ export async function withdrawFromSavings(data: {
     }
 
     safeRevalidate('/savings');
+    safeRevalidate('/interest');
     safeRevalidate('/');
     safeRevalidate('/transactions');
     safeRevalidate('/reports');
