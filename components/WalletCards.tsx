@@ -9,7 +9,7 @@ import { AccountModal } from '@/components/AccountModal';
 import { WalletHistoryModal, WalletTxItem } from '@/components/WalletHistoryModal';
 import { CycleOption } from '@/components/CycleSelector';
 import { useBalanceVisibility } from '@/context/BalanceVisibilityContext';
-import { Building2, Smartphone, Coins, Wallet, ArrowLeftRight, Plus, Pencil, Banknote, ArrowDownToLine, Eye, EyeOff, History, PiggyBank } from 'lucide-react';
+import { Building2, Smartphone, Coins, Wallet, ArrowLeftRight, Plus, Pencil, Banknote, ArrowDownToLine, Eye, EyeOff, History, PiggyBank, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const ICON_MAP: Record<string, React.ElementType> = {
@@ -18,6 +18,7 @@ const ICON_MAP: Record<string, React.ElementType> = {
   Coins,
   Wallet,
   PiggyBank,
+  ShieldCheck,
 };
 
 interface WalletCardsProps {
@@ -122,10 +123,17 @@ export function WalletCards({
       {/* Clean 2-Column Mobile Grid (DANA Pocket Style) */}
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5">
         {accounts.map((acc) => {
-          const isSavingsAcc = acc.type === 'savings' || /tabungan|simpanan|celengan|saving/i.test(acc.name);
-          const Icon = isSavingsAcc ? PiggyBank : (ICON_MAP[acc.icon || 'Wallet'] || (acc.type === 'bank' ? Building2 : acc.type === 'ewallet' ? Smartphone : Coins));
-          const accentColor = isSavingsAcc ? '#10b981' : (acc.color || '#2563eb');
-          const typeLabel = isSavingsAcc
+          const isCustodyAcc = acc.type === 'custody';
+          const isSavingsAcc = !isCustodyAcc && (acc.type === 'savings' || /tabungan|simpanan|celengan|saving/i.test(acc.name));
+          const Icon = isCustodyAcc
+            ? ShieldCheck
+            : isSavingsAcc
+            ? PiggyBank
+            : (ICON_MAP[acc.icon || 'Wallet'] || (acc.type === 'bank' ? Building2 : acc.type === 'ewallet' ? Smartphone : Coins));
+          const accentColor = isCustodyAcc ? '#4f46e5' : isSavingsAcc ? '#10b981' : (acc.color || '#2563eb');
+          const typeLabel = isCustodyAcc
+            ? 'Titipan'
+            : isSavingsAcc
             ? 'Tabungan'
             : acc.type === 'bank'
             ? 'Bank'

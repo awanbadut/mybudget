@@ -1,7 +1,7 @@
 'use server';
 
 import { db } from '@/db';
-import { custodyFunds, custodyReturns, transactions } from '@/db/schema';
+import { accounts, custodyFunds, custodyReturns, transactions } from '@/db/schema';
 import { safeRevalidate, getUserId } from '@/lib/server-utils';
 import { syncPrimaryGoalWithSavingsWallet } from '@/lib/savings-sync';
 import { getJakartaTodayString } from '@/lib/dates';
@@ -96,17 +96,43 @@ export async function getCustodyFunds() {
   }
 }
 
+export async function ensureDefaultCustodyAccount(userId: string): Promise<string> {
+  const existing = await db.query.accounts.findFirst({
+    where: (a, { and: aFn, eq: eFn }) => aFn(eFn(a.userId, userId), eFn(a.type, 'custody')),
+    columns: { id: true },
+  });
+  if (existing) return existing.id;
+
+  const [created] = await db
+    .insert(accounts)
+    .values({
+      userId,
+      name: 'Kantong Titipan',
+      type: 'custody',
+      initialBalance: 0,
+      color: '#4f46e5',
+      icon: 'ShieldCheck',
+      isDefault: false,
+    })
+    .returning({ id: accounts.id });
+  return created.id;
+}
+
 export async function createCustodyFund(data: unknown) {
   try {
     await ensureCustodyTables();
     const parsed = CreateCustodyFundSchema.parse(data);
     const userId = await getUserId();
 
-    const accountId = parsed.accountId || null;
+    let accountId = parsed.accountId || null;
     let targetAccountType: string | null = null;
-    if (accountId) {
+
+    if (!accountId && parsed.creditToWallet) {
+      accountId = await ensureDefaultCustodyAccount(userId);
+      targetAccountType = 'custody';
+    } else if (accountId) {
       const acc = await db.query.accounts.findFirst({
-        where: (a, { and: aFn, eq: eFn }) => aFn(eFn(a.id, accountId), eFn(a.userId, userId)),
+        where: (a, { and: aFn, eq: eFn }) => aFn(eFn(a.id, accountId!), eFn(a.userId, userId)),
         columns: { id: true, type: true },
       });
       if (!acc) {

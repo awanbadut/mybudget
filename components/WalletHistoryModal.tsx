@@ -24,6 +24,7 @@ import {
   Filter,
   Scale,
   PiggyBank,
+  ShieldCheck,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -32,6 +33,8 @@ const ICON_MAP: Record<string, React.ElementType> = {
   Smartphone,
   Coins,
   Wallet,
+  PiggyBank,
+  ShieldCheck,
 };
 
 export interface WalletTxItem {
@@ -252,9 +255,13 @@ export function WalletHistoryModal({
   if (!account) return null;
 
   const Icon =
-    ICON_MAP[account.icon || 'Wallet'] ||
-    (account.type === 'bank' ? Building2 : account.type === 'ewallet' ? Smartphone : Coins);
-  const accentColor = account.color || '#2563eb';
+    account.type === 'custody'
+      ? ShieldCheck
+      : account.type === 'savings'
+      ? PiggyBank
+      : ICON_MAP[account.icon || 'Wallet'] ||
+        (account.type === 'bank' ? Building2 : account.type === 'ewallet' ? Smartphone : Coins);
+  const accentColor = account.type === 'custody' ? '#4f46e5' : (account.color || '#2563eb');
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

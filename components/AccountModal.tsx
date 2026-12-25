@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { createAccount, updateAccount, deleteAccount, AccountWithBalance } from '@/actions/accounts';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import { Building2, Smartphone, Coins, Wallet, CreditCard, Trash2, PiggyBank } from 'lucide-react';
+import { Building2, Smartphone, Coins, Wallet, CreditCard, Trash2, PiggyBank, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 
@@ -33,7 +33,7 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
   const [name, setName] = useState(account?.name || '');
-  const [type, setType] = useState<'bank' | 'ewallet' | 'cash' | 'savings' | 'other'>((account?.type as any) || 'bank');
+  const [type, setType] = useState<'bank' | 'ewallet' | 'cash' | 'savings' | 'custody' | 'other'>((account?.type as any) || 'bank');
   const [accountNumber, setAccountNumber] = useState(account?.accountNumber || '');
   const [initialBalance, setInitialBalance] = useState(account ? String(account.initialBalance) : '0');
   const [color, setColor] = useState(account?.color || '#2563eb');
@@ -48,7 +48,7 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
       setAccountNumber(account?.accountNumber || '');
       setInitialBalance(account ? String(account.initialBalance) : '0');
       setColor(account?.color || '#2563eb');
-      setIcon(account?.icon || (account?.type === 'savings' ? 'PiggyBank' : account?.type === 'ewallet' ? 'Smartphone' : account?.type === 'cash' ? 'Coins' : 'Building2'));
+      setIcon(account?.icon || (account?.type === 'savings' ? 'PiggyBank' : account?.type === 'custody' ? 'ShieldCheck' : account?.type === 'ewallet' ? 'Smartphone' : account?.type === 'cash' ? 'Coins' : 'Building2'));
       setIsDefault(account?.isDefault || false);
       setError('');
     }
@@ -180,6 +180,7 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
                 { id: 'savings', label: 'Dompet Tabungan', sub: 'Anti saldo dobel', iconComp: PiggyBank, defaultIcon: 'PiggyBank', defaultColor: '#16a34a' },
                 { id: 'ewallet', label: 'E-Wallet', sub: 'GoPay, OVO, DANA', iconComp: Smartphone, defaultIcon: 'Smartphone' },
                 { id: 'cash', label: 'Tunai / Cash', sub: 'Dompet fisik', iconComp: Coins, defaultIcon: 'Coins' },
+                { id: 'custody', label: 'Kantong Titipan', sub: 'Uang orang lain', iconComp: ShieldCheck, defaultIcon: 'ShieldCheck', defaultColor: '#4f46e5' },
               ].map((item) => {
                 const IconComp = item.iconComp;
                 const isSelected = type === item.id;
@@ -194,9 +195,12 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
                     }}
                     className={cn(
                       'flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all touch-manipulation',
+                      item.id === 'custody' && 'col-span-2',
                       isSelected
                         ? item.id === 'savings'
                           ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                          : item.id === 'custody'
+                          ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
                           : 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white shadow-sm'
                         : 'bg-white dark:bg-zinc-800/80 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700 hover:border-zinc-400'
                     )}
@@ -220,6 +224,12 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
           {type === 'savings' && (
             <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-300 text-[11px] font-medium leading-relaxed">
               ✓ <strong>Dompet Tabungan:</strong> Saldo di dompet ini otomatis diakui sebagai <strong>Tabungan</strong> di menu Tabungan dan tidak dihitung ganda (tidak dobel) dengan Kekayaan Bersih maupun kas harian.
+            </div>
+          )}
+
+          {type === 'custody' && (
+            <div className="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-800/70 text-indigo-800 dark:text-indigo-300 text-[11px] font-medium leading-relaxed">
+              ✓ <strong>Kantong Titipan:</strong> Terpisah total dari <strong>Saldo Utama</strong>, tidak masuk hitungan Aman Belanja/hari, dan tidak dihitung sebagai aset pribadi di Kekayaan Bersih.
             </div>
           )}
 

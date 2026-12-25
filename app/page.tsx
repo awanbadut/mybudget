@@ -173,12 +173,14 @@ export default async function DashboardPage({
     console.error('Error loading cycle budgets:', err);
   }
 
-  // 2. Separate operational wallets vs dedicated savings wallets (type === 'savings')
+  // 2. Separate operational wallets vs dedicated savings wallets vs dedicated custody wallets
   const savingsWallets = userAccounts.filter(a => a.type === 'savings');
-  const operationalWallets = userAccounts.filter(a => a.type !== 'savings');
+  const custodyWallets = userAccounts.filter(a => a.type === 'custody');
+  const operationalWallets = userAccounts.filter(a => a.type !== 'savings' && a.type !== 'custody');
 
   const operationalWalletsBalance = operationalWallets.reduce((sum, a) => sum + (a.balance || 0), 0);
   const savingsWalletsBalance = savingsWallets.reduce((sum, a) => sum + Math.max(0, a.balance || 0), 0);
+  const custodyWalletsBalance = custodyWallets.reduce((sum, a) => sum + Math.max(0, a.balance || 0), 0);
 
   const totalLifetimeIncome = allTransactions
     .filter(t => t.type === 'income')
@@ -188,39 +190,48 @@ export default async function DashboardPage({
     .filter(t => t.type === 'expense')
     .reduce((sum, t) => sum + t.amount, 0);
 
-  // 4. Separate entrusted/held funds (uang titipan) so personal available balance & savings are never inflated
+  // 4. Separate entrusted/held funds (uang titipan) so personal available balance & savings are never inflated.
+  // Funds already parked inside a dedicated `type === 'custody'` pocket are excluded from operationalWalletsBalance by design.
   const savingsWalletIdSetForCustody = new Set(savingsWallets.map((a: any) => a.id));
-  let heldOperationalTotal = 0;
-  let heldSavingsTotal = 0;
+  const custodyWalletIdSet = new Set(custodyWallets.map((a: any) => a.id));
+  let heldInOperationalTotal = 0;
+  let heldInSavingsTotal = 0;
+  let heldInCustodyTotal = 0;
   const heldByAccountId: Record<string, number> = {};
 
   for (const c of custodyList) {
     if (!c || c.status === 'returned') continue;
     const rem = Math.max(0, (c.totalAmount || 0) - (c.returnedAmount || 0));
     if (rem <= 0) continue;
-    if (c.accountId) {
+    if (c.accountId && custodyWalletIdSet.has(c.accountId)) {
+      heldInCustodyTotal += rem;
+    } else if (c.accountId && savingsWalletIdSetForCustody.has(c.accountId)) {
+      heldInSavingsTotal += rem;
       heldByAccountId[c.accountId] = (heldByAccountId[c.accountId] || 0) + rem;
-    }
-    if (c.accountId && savingsWalletIdSetForCustody.has(c.accountId)) {
-      heldSavingsTotal += rem;
     } else {
-      heldOperationalTotal += rem;
+      heldInOperationalTotal += rem;
+      if (c.accountId) {
+        heldByAccountId[c.accountId] = (heldByAccountId[c.accountId] || 0) + rem;
+      }
     }
   }
-  const heldFundsTotal = heldOperationalTotal + heldSavingsTotal;
+  const heldFundsTotal = Math.max(
+    custodyWalletsBalance + heldInOperationalTotal + heldInSavingsTotal,
+    heldInCustodyTotal + heldInOperationalTotal + heldInSavingsTotal
+  );
 
   // Total savings (synced between savings wallet and savings goals, minus any entrusted funds parked in savings wallet)
   const goalsSavingsTotal = savingsGoalsList.reduce((sum, g) => sum + (g.currentAmount || 0), 0);
   const rawTotalSavings = savingsWallets.length > 0
     ? Math.max(savingsWalletsBalance, goalsSavingsTotal)
     : goalsSavingsTotal;
-  const totalSavings = Math.max(0, rawTotalSavings - heldSavingsTotal);
+  const totalSavings = Math.max(0, rawTotalSavings - heldInSavingsTotal);
 
-  // Operational available cash (own money = physical operational wallets minus entrusted funds)
+  // Operational available cash (own money = operational wallets minus any titipan still parked in operational wallets)
   const physicalOperationalBalance = userAccounts.length > 0
     ? operationalWalletsBalance
     : (totalLifetimeIncome - totalLifetimeExpense);
-  const realAvailableBalance = physicalOperationalBalance - heldOperationalTotal;
+  const realAvailableBalance = physicalOperationalBalance - heldInOperationalTotal;
 
   // 3. Transactions inside selected payroll cycle (e.g., 25 Sep - 24 Okt) & previous cycle for comparison
   const cycleTransactions = allTransactions.filter(

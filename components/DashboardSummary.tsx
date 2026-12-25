@@ -133,16 +133,11 @@ export function DashboardSummary({
                 <Link
                   href="/debts?tab=custody"
                   className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/30 text-[11px] sm:text-xs text-indigo-200 transition-colors"
-                  title="Saldo aktif sudah dikurangi uang titipan agar tidak terpakai"
+                  title="Kantong Titipan terpisah dari Total Saldo Aktif"
                 >
                   <ShieldCheck className="w-3.5 h-3.5 text-indigo-300 flex-shrink-0" />
-                  <span>Menjaga titipan:</span>
+                  <span>Kantong Titipan:</span>
                   <strong className="text-white tabular-nums">{display(heldFundsTotal)}</strong>
-                  {physicalOperationalBalance !== undefined && (
-                    <span className="hidden sm:inline text-indigo-200/80 tabular-nums">
-                      · Fisik {display(physicalOperationalBalance)}
-                    </span>
-                  )}
                 </Link>
               )}
             </div>

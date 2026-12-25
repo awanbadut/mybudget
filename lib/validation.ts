@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const AccountSchema = z.object({
   name: z.string().min(1, 'Nama dompet harus diisi').max(255),
-  type: z.enum(['bank', 'ewallet', 'cash', 'savings', 'other']).default('bank'),
+  type: z.enum(['bank', 'ewallet', 'cash', 'savings', 'custody', 'other']).default('bank'),
   accountNumber: z.string().max(100).optional().nullable(),
   initialBalance: z.number().int().default(0),
   color: z.string().max(50).default('#2563eb'),
@@ -103,7 +103,7 @@ export const ExportSchema = z.object({
   accounts: z.array(z.object({
     id: z.string(),
     name: z.string().min(1).max(255),
-    type: z.enum(['bank', 'ewallet', 'cash', 'savings', 'other']).default('bank'),
+    type: z.enum(['bank', 'ewallet', 'cash', 'savings', 'custody', 'other']).default('bank'),
     accountNumber: z.string().max(100).optional().nullable(),
     initialBalance: z.number().int().default(0),
     color: z.string().max(50).optional().nullable(),
