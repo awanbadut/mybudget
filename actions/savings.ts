@@ -343,11 +343,19 @@ export async function updateAccountInterestConfig(data: {
   accountId: string;
   interestRate: number;
   taxRate: number;
+  interestPayoutFrequency?: 'monthly' | 'daily';
+  interestPayoutDay?: number;
+  monthlyAdminFee?: number;
+  adminFeeDay?: number;
 }) {
   try {
     const userId = await getUserId();
     const interestRate = Math.min(100, Math.max(0, Number(data.interestRate) || 0));
     const taxRate = Math.min(100, Math.max(0, Number(data.taxRate) || 0));
+    const interestPayoutFrequency = data.interestPayoutFrequency === 'daily' ? 'daily' : 'monthly';
+    const interestPayoutDay = Math.min(31, Math.max(0, Math.round(Number(data.interestPayoutDay ?? 1) || 0)));
+    const monthlyAdminFee = Math.max(0, Math.round(Number(data.monthlyAdminFee ?? 0) || 0));
+    const adminFeeDay = Math.min(31, Math.max(0, Math.round(Number(data.adminFeeDay ?? 0) || 0)));
 
     const acc = await db.query.accounts.findFirst({
       where: (a, { and: aFn, eq: eFn }) => aFn(eFn(a.id, data.accountId), eFn(a.userId, userId)),
@@ -359,15 +367,24 @@ export async function updateAccountInterestConfig(data: {
 
     await db
       .update(accounts)
-      .set({ interestRate, taxRate, updatedAt: new Date() })
+      .set({
+        interestRate,
+        taxRate,
+        interestPayoutFrequency,
+        interestPayoutDay,
+        monthlyAdminFee,
+        adminFeeDay,
+        updatedAt: new Date(),
+      })
       .where(and(eq(accounts.id, data.accountId), eq(accounts.userId, userId)));
 
     safeRevalidate('/savings');
     safeRevalidate('/');
+    safeRevalidate('/transactions');
     return { success: true };
   } catch (error) {
     console.error('updateAccountInterestConfig error:', error);
-    return { success: false, error: 'Gagal menyimpan tarif bunga & pajak bank.' };
+    return { success: false, error: 'Gagal menyimpan konfigurasi bank.' };
   }
 }
 

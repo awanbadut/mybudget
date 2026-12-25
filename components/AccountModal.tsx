@@ -45,6 +45,18 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
   const [taxRate, setTaxRate] = useState(
     account?.taxRate !== undefined ? String(account.taxRate) : '20'
   );
+  const [payoutFreq, setPayoutFreq] = useState<'monthly' | 'daily'>(
+    (account?.interestPayoutFrequency as 'monthly' | 'daily') || 'monthly'
+  );
+  const [payoutDay, setPayoutDay] = useState(
+    account?.interestPayoutDay !== undefined ? String(account.interestPayoutDay) : '1'
+  );
+  const [monthlyAdminFee, setMonthlyAdminFee] = useState(
+    account?.monthlyAdminFee !== undefined ? String(account.monthlyAdminFee) : '0'
+  );
+  const [adminFeeDay, setAdminFeeDay] = useState(
+    account?.adminFeeDay !== undefined ? String(account.adminFeeDay) : '0'
+  );
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -58,6 +70,10 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
       setIsDefault(account?.isDefault || false);
       setInterestRate(account?.interestRate !== undefined ? String(account.interestRate) : '0');
       setTaxRate(account?.taxRate !== undefined ? String(account.taxRate) : '20');
+      setPayoutFreq((account?.interestPayoutFrequency as 'monthly' | 'daily') || 'monthly');
+      setPayoutDay(account?.interestPayoutDay !== undefined ? String(account.interestPayoutDay) : '1');
+      setMonthlyAdminFee(account?.monthlyAdminFee !== undefined ? String(account.monthlyAdminFee) : '0');
+      setAdminFeeDay(account?.adminFeeDay !== undefined ? String(account.adminFeeDay) : '0');
       setError('');
     }
   }, [open, account]);
@@ -77,6 +93,9 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
 
     const parsedInterest = Math.min(100, Math.max(0, parseFloat(interestRate.replace(',', '.')) || 0));
     const parsedTax = Math.min(100, Math.max(0, parseFloat(taxRate.replace(',', '.')) || 0));
+    const parsedPayoutDay = Math.min(31, Math.max(0, parseInt(payoutDay, 10) || 0));
+    const parsedAdminFee = Math.max(0, parseInt(monthlyAdminFee.replace(/[^0-9]/g, ''), 10) || 0);
+    const parsedAdminDay = Math.min(31, Math.max(0, parseInt(adminFeeDay, 10) || 0));
 
     startTransition(async () => {
       if (account) {
@@ -90,6 +109,10 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
           isDefault,
           interestRate: parsedInterest,
           taxRate: parsedTax,
+          interestPayoutFrequency: payoutFreq,
+          interestPayoutDay: parsedPayoutDay,
+          monthlyAdminFee: parsedAdminFee,
+          adminFeeDay: parsedAdminDay,
         });
 
         if (res.success) {
@@ -111,6 +134,10 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
           isDefault,
           interestRate: parsedInterest,
           taxRate: parsedTax,
+          interestPayoutFrequency: payoutFreq,
+          interestPayoutDay: parsedPayoutDay,
+          monthlyAdminFee: parsedAdminFee,
+          adminFeeDay: parsedAdminDay,
         });
 
         if (res.success) {
@@ -288,28 +315,82 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
           </div>
 
           {(type === 'bank' || type === 'savings' || type === 'ewallet') && (
-            <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/70 dark:border-zinc-700/70">
-              <div className="space-y-1">
-                <label className="font-semibold text-zinc-700 dark:text-zinc-300 text-[11px]">Bunga (% / tahun)</label>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  placeholder="6.25"
-                  value={interestRate}
-                  onChange={(e) => setInterestRate(e.target.value.replace(/[^0-9.,]/g, ''))}
-                  className="w-full px-3 py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl font-bold text-zinc-900 dark:text-white tabular-nums"
-                />
+            <div className="space-y-3 p-3 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/70 dark:border-zinc-700/70">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="font-semibold text-zinc-700 dark:text-zinc-300 text-[11px]">Bunga (% / tahun)</label>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="6.25"
+                    value={interestRate}
+                    onChange={(e) => setInterestRate(e.target.value.replace(/[^0-9.,]/g, ''))}
+                    className="w-full px-3 py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl font-bold text-zinc-900 dark:text-white tabular-nums"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-semibold text-zinc-700 dark:text-zinc-300 text-[11px]">Pajak Bunga (%)</label>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="20"
+                    value={taxRate}
+                    onChange={(e) => setTaxRate(e.target.value.replace(/[^0-9.,]/g, ''))}
+                    className="w-full px-3 py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl font-bold text-zinc-900 dark:text-white tabular-nums"
+                  />
+                </div>
               </div>
-              <div className="space-y-1">
-                <label className="font-semibold text-zinc-700 dark:text-zinc-300 text-[11px]">Pajak Bunga (%)</label>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  placeholder="20"
-                  value={taxRate}
-                  onChange={(e) => setTaxRate(e.target.value.replace(/[^0-9.,]/g, ''))}
-                  className="w-full px-3 py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl font-bold text-zinc-900 dark:text-white tabular-nums"
-                />
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="font-semibold text-zinc-700 dark:text-zinc-300 text-[11px]">Cair Bunga</label>
+                  <select
+                    value={payoutFreq}
+                    onChange={(e) => setPayoutFreq(e.target.value as 'monthly' | 'daily')}
+                    className="w-full px-2.5 py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl text-[11px] font-semibold text-zinc-900 dark:text-white"
+                  >
+                    <option value="monthly">Tiap Bulan</option>
+                    <option value="daily">Tiap Hari</option>
+                  </select>
+                </div>
+                {payoutFreq === 'monthly' && (
+                  <div className="space-y-1">
+                    <label className="font-semibold text-zinc-700 dark:text-zinc-300 text-[11px]">Tgl Cair (0=Akhir Bln)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={31}
+                      value={payoutDay}
+                      onChange={(e) => setPayoutDay(e.target.value)}
+                      className="w-full px-3 py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl font-bold text-zinc-900 dark:text-white tabular-nums"
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 pt-1 border-t border-zinc-200/60 dark:border-zinc-700/60">
+                <div className="space-y-1">
+                  <label className="font-semibold text-zinc-700 dark:text-zinc-300 text-[11px]">Biaya Admin / Bln (Rp)</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="0"
+                    value={monthlyAdminFee}
+                    onChange={(e) => setMonthlyAdminFee(e.target.value.replace(/[^0-9]/g, ''))}
+                    className="w-full px-3 py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl font-bold text-zinc-900 dark:text-white tabular-nums"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-semibold text-zinc-700 dark:text-zinc-300 text-[11px]">Tgl Potong (0=Akhir Bln)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={31}
+                    value={adminFeeDay}
+                    onChange={(e) => setAdminFeeDay(e.target.value)}
+                    className="w-full px-3 py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl font-bold text-zinc-900 dark:text-white tabular-nums"
+                  />
+                </div>
               </div>
             </div>
           )}

@@ -10,6 +10,10 @@ export const AccountSchema = z.object({
   isDefault: z.boolean().default(false),
   interestRate: z.number().min(0).max(100).default(0),
   taxRate: z.number().min(0).max(100).default(20),
+  interestPayoutFrequency: z.enum(['monthly', 'daily']).default('monthly'),
+  interestPayoutDay: z.number().int().min(0).max(31).default(1),
+  monthlyAdminFee: z.number().int().min(0).default(0),
+  adminFeeDay: z.number().int().min(0).max(31).default(0),
 });
 
 export const TransferSchema = z.object({
@@ -113,6 +117,10 @@ export const ExportSchema = z.object({
     isDefault: z.boolean().optional(),
     interestRate: z.number().min(0).max(100).optional(),
     taxRate: z.number().min(0).max(100).optional(),
+    interestPayoutFrequency: z.enum(['monthly', 'daily']).optional(),
+    interestPayoutDay: z.number().int().min(0).max(31).optional(),
+    monthlyAdminFee: z.number().int().min(0).optional(),
+    adminFeeDay: z.number().int().min(0).max(31).optional(),
   })).max(100).optional().default([]),
   transactions: z.array(z.object({
     id: z.string().optional(),

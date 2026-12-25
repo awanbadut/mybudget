@@ -65,6 +65,11 @@ export const accounts = pgTable('accounts', {
   isDefault: boolean('is_default').notNull().default(false),
   interestRate: doublePrecision('interest_rate').notNull().default(0),
   taxRate: doublePrecision('tax_rate').notNull().default(20),
+  interestPayoutFrequency: varchar('interest_payout_frequency', { length: 20 }).notNull().default('monthly'), // 'monthly' | 'daily'
+  interestPayoutDay: integer('interest_payout_day').notNull().default(1), // 0 = end of month, 1..31
+  monthlyAdminFee: bigint('monthly_admin_fee', { mode: 'number' }).notNull().default(0),
+  adminFeeDay: integer('admin_fee_day').notNull().default(0), // 0 = end of month, 1..31
+  lastAdminFeeMonth: varchar('last_admin_fee_month', { length: 7 }), // 'YYYY-MM'
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 }, (table) => ({

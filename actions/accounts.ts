@@ -5,7 +5,8 @@ import { accounts, transactions, users, categories } from '@/db/schema';
 import { AccountSchema, TransferSchema } from '@/lib/validation';
 import { safeRevalidate, getUserId } from '@/lib/server-utils';
 import { syncPrimaryGoalWithSavingsWallet } from '@/lib/savings-sync';
-import { eq, and, sql, or } from 'drizzle-orm';
+import { getJakartaNow } from '@/lib/dates';
+import { eq, and, sql, or, ne, isNull } from 'drizzle-orm';
 
 // Internal-only table check (not exported as a public Server Action)
 let tablesEnsured = false;
@@ -93,12 +94,93 @@ export interface AccountWithBalance {
   isDefault: boolean;
   interestRate: number;
   taxRate: number;
+  interestPayoutFrequency: string;
+  interestPayoutDay: number;
+  monthlyAdminFee: number;
+  adminFeeDay: number;
+  lastAdminFeeMonth: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
 
 const seedingUsers = new Map<string, Promise<void>>();
 const seedingCustodyUsers = new Map<string, Promise<void>>();
+const adminFeeCheckedAt = new Map<string, number>();
+
+async function processDueBankAdminFees(userId: string, userAccounts: Array<typeof accounts.$inferSelect>) {
+  const dueCandidates = userAccounts.filter((a) => (a.monthlyAdminFee || 0) > 0);
+  if (dueCandidates.length === 0) return;
+
+  const now = getJakartaNow();
+  const year = now.getFullYear();
+  const month = now.getMonth() + 1;
+  const currentYm = `${year}-${String(month).padStart(2, '0')}`;
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const todayDay = now.getDate();
+
+  // Throttle in-memory checks per user to avoid redundant queries within 60s when nothing is due
+  const lastCheck = adminFeeCheckedAt.get(userId) || 0;
+  const hasDueNow = dueCandidates.some((acc) => {
+    if (acc.lastAdminFeeMonth === currentYm) return false;
+    const rawDay = acc.adminFeeDay ?? 0;
+    const effectiveDay = rawDay === 0 ? daysInMonth : Math.min(rawDay, daysInMonth);
+    return todayDay >= effectiveDay;
+  });
+  if (!hasDueNow || Date.now() - lastCheck < 15000) return;
+  adminFeeCheckedAt.set(userId, Date.now());
+
+  for (const acc of dueCandidates) {
+    if (acc.lastAdminFeeMonth === currentYm) continue;
+    const rawDay = acc.adminFeeDay ?? 0;
+    const effectiveDay = rawDay === 0 ? daysInMonth : Math.min(rawDay, daysInMonth);
+    if (todayDay < effectiveDay) continue;
+
+    // Atomic claim so concurrent requests can never post duplicate admin fee for the same month
+    const claimed = await db
+      .update(accounts)
+      .set({ lastAdminFeeMonth: currentYm, updatedAt: new Date() })
+      .where(
+        and(
+          eq(accounts.id, acc.id),
+          eq(accounts.userId, userId),
+          or(isNull(accounts.lastAdminFeeMonth), ne(accounts.lastAdminFeeMonth, currentYm))
+        )
+      )
+      .returning({ id: accounts.id });
+
+    if (claimed.length === 0) continue;
+
+    const feeName = `Biaya Admin Bank: ${acc.name}`;
+    const feeDate = `${currentYm}-${String(effectiveDay).padStart(2, '0')}`;
+
+    // Extra safety check: ensure no existing admin fee tx for this bank in currentYm
+    const existingTx = await db.query.transactions.findFirst({
+      where: (t, { and: aFn, eq: eFn, gte, lte }) =>
+        aFn(
+          eFn(t.userId, userId),
+          eFn(t.accountId, acc.id),
+          eFn(t.name, feeName),
+          gte(t.transactionDate, `${currentYm}-01`),
+          lte(t.transactionDate, `${currentYm}-${String(daysInMonth).padStart(2, '0')}`)
+        ),
+      columns: { id: true },
+    });
+
+    if (!existingTx) {
+      await db.insert(transactions).values({
+        userId,
+        accountId: acc.id,
+        toAccountId: null,
+        categoryId: null,
+        type: 'expense',
+        name: feeName,
+        amount: acc.monthlyAdminFee,
+        transactionDate: feeDate,
+        note: `Potongan otomatis biaya admin bulanan ${acc.name}`,
+      });
+    }
+  }
+}
 
 export async function getAccounts(): Promise<{ success: boolean; data: AccountWithBalance[] }> {
   try {
@@ -169,6 +251,8 @@ export async function getAccounts(): Promise<{ success: boolean; data: AccountWi
         orderBy: (a, { desc, asc }) => [desc(a.isDefault), asc(a.name)],
       });
     }
+
+    await processDueBankAdminFees(userId, userAccounts);
 
     // Aggregate income/expense/transfer per account directly in PostgreSQL
     // instead of streaming every user transaction row into Node.js memory.

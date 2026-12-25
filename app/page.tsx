@@ -30,7 +30,7 @@ import { getCustodyFunds } from '@/actions/custody';
 import { withDbRetry } from '@/lib/db-resilience';
 import { DatabaseErrorRetry } from '@/components/DatabaseErrorRetry';
 import Link from 'next/link';
-import { Plus, ChevronRight, AlertTriangle, Calendar, Bell, Repeat, HandCoins, ShieldCheck } from 'lucide-react';
+import { Plus, ChevronRight, AlertTriangle, Calendar, Bell, Repeat, HandCoins, ShieldCheck, Percent } from 'lucide-react';
 
 export default async function DashboardPage({
   searchParams,
@@ -437,9 +437,25 @@ export default async function DashboardPage({
   const dueReceivablesCount = receivablesList.filter(
     (r: any) => r && r.status !== 'paid' && r.dueDate && r.dueDate <= plus3Str
   ).length;
+  const currentYm = `${jakartaNow.getFullYear()}-${String(jakartaNow.getMonth() + 1).padStart(2, '0')}`;
+  const daysInCurrMonth = new Date(jakartaNow.getFullYear(), jakartaNow.getMonth() + 1, 0).getDate();
+  const dueInterestBanks = userAccounts.filter((acc: any) => {
+    if (!acc || (acc.interestRate || 0) <= 0 || acc.interestPayoutFrequency === 'daily') return false;
+    const rawDay = acc.interestPayoutDay ?? 1;
+    const effDay = rawDay === 0 ? daysInCurrMonth : Math.min(rawDay, daysInCurrMonth);
+    if (jakartaNow.getDate() < effDay) return false;
+    const expectedName = `Bunga Tabungan: ${acc.name}`;
+    const alreadyRecorded = allTransactions.some(
+      (t: any) => t.name === expectedName && t.transactionDate.startsWith(currentYm)
+    );
+    return !alreadyRecorded;
+  });
   const hasSmartReminders =
     !payrollCycle.isHistorical &&
-    (urgentInstallments.length > 0 || dueRecurringCount > 0 || dueReceivablesCount > 0);
+    (urgentInstallments.length > 0 ||
+      dueRecurringCount > 0 ||
+      dueReceivablesCount > 0 ||
+      dueInterestBanks.length > 0);
 
   return (
     <div className="space-y-2.5 sm:space-y-4 w-full max-w-full min-w-0 overflow-x-clip">
@@ -525,6 +541,17 @@ export default async function DashboardPage({
               <ChevronRight className="w-3 h-3 opacity-70" />
             </Link>
           )}
+          {dueInterestBanks.map((acc: any) => (
+            <Link
+              key={acc.id}
+              href="/savings"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-300 text-[11px] font-bold whitespace-nowrap hover:bg-emerald-100 dark:hover:bg-emerald-950/70 transition-colors flex-shrink-0"
+            >
+              <Percent className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span>Bunga {acc.name} siap dicatat</span>
+              <ChevronRight className="w-3 h-3 opacity-70" />
+            </Link>
+          ))}
         </div>
       )}
 
