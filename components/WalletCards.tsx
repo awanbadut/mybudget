@@ -3,14 +3,13 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { formatCurrency } from '@/lib/currency';
 import { AccountWithBalance } from '@/actions/accounts';
 import { TransferModal, TransferModalMode } from '@/components/TransferModal';
 import { AccountModal } from '@/components/AccountModal';
 import { WalletHistoryModal, WalletTxItem } from '@/components/WalletHistoryModal';
 import { CycleOption } from '@/components/CycleSelector';
 import { useBalanceVisibility } from '@/context/BalanceVisibilityContext';
-import { Building2, Smartphone, Coins, Wallet, ArrowLeftRight, Plus, Pencil, Banknote, ArrowDownToLine, Eye, EyeOff, History, PiggyBank, ShieldCheck } from 'lucide-react';
+import { Building2, Smartphone, Coins, Wallet, ArrowLeftRight, Plus, Pencil, Banknote, PiggyBank, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const ICON_MAP: Record<string, React.ElementType> = {
@@ -42,7 +41,7 @@ export function WalletCards({
   custodyCardBalance,
 }: WalletCardsProps) {
   const router = useRouter();
-  const { showBalance, toggleBalance, formatMasked } = useBalanceVisibility();
+  const { showBalance, formatMasked } = useBalanceVisibility();
 
   const [showTransfer, setShowTransfer] = useState(false);
   const [transferMode, setTransferMode] = useState<TransferModalMode>('withdraw');
@@ -55,12 +54,6 @@ export function WalletCards({
   const [historyAccountId, setHistoryAccountId] = useState<string | null>(null);
   const historyAccount = accounts.find(a => a.id === historyAccountId) ?? null;
 
-  const savingsAccounts = accounts.filter(a => a.type === 'savings' || /tabungan|simpanan|celengan|saving/i.test(a.name));
-  const operationalAccounts = accounts.filter(a => !savingsAccounts.some(s => s.id === a.id));
-  const operationalBalance = operationalAccounts.reduce((sum, a) => sum + a.balance, 0);
-  const savingsWalletsBalance = savingsAccounts.reduce((sum, a) => sum + a.balance, 0);
-  const totalBalance = accounts.reduce((sum, a) => sum + a.balance, 0);
-
   function openWithdraw(accId?: string) {
     setTransferMode('withdraw');
     setTransferFromId(accId);
@@ -69,12 +62,6 @@ export function WalletCards({
 
   function openTransfer(accId?: string) {
     setTransferMode('transfer');
-    setTransferFromId(accId);
-    setShowTransfer(true);
-  }
-
-  function openDeposit(accId?: string) {
-    setTransferMode('deposit');
     setTransferFromId(accId);
     setShowTransfer(true);
   }
@@ -250,7 +237,9 @@ export function WalletCards({
                         )}
                         {(acc.monthlyAdminFee || 0) > 0 && (
                           <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 tabular-nums">
-                            Admin {acc.monthlyAdminFee >= 1000 ? `${(acc.monthlyAdminFee / 1000).toLocaleString('id-ID')}rb` : acc.monthlyAdminFee}
+                            {showBalance
+                              ? `Admin ${acc.monthlyAdminFee >= 1000 ? `${(acc.monthlyAdminFee / 1000).toLocaleString('id-ID')}rb` : acc.monthlyAdminFee}`
+                              : 'Admin •••'}
                           </span>
                         )}
                       </div>

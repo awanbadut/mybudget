@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { formatCurrency } from '@/lib/currency';
+import { formatCurrency, formatRupiahInput } from '@/lib/currency';
 import { formatDateShort, getJakartaTodayString } from '@/lib/dates';
 import { AccountWithBalance } from '@/actions/accounts';
 import {
@@ -13,6 +13,7 @@ import {
 import { deleteTransaction } from '@/actions/transactions';
 import { InterestProjectionChart, ProjectionPoint } from '@/components/InterestProjectionChart';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useToast } from '@/hooks/use-toast';
 import { useBalanceVisibility } from '@/context/BalanceVisibilityContext';
 import {
@@ -25,11 +26,9 @@ import {
   Building2,
   PiggyBank,
   Smartphone,
-  Wallet,
   CalendarClock,
   Sparkles,
   AlertTriangle,
-  ArrowRight,
   Trash2,
   CheckCircle2,
   Receipt,
@@ -51,6 +50,7 @@ export interface BankEventItem {
 interface InterestHubClientProps {
   accounts: AccountWithBalance[];
   bankEvents: BankEventItem[];
+  heldByAccount?: Record<string, number>;
   goalsCount: number;
   primaryGoalId: string | null;
   initialBankId?: string | null;
@@ -68,8 +68,9 @@ const BANK_PRESETS = [
   { label: 'Bank Konv. 0%', rate: '0', tax: '20', freq: 'monthly' as const, day: '0', admin: '15000' },
 ];
 
-function calcBankMonthlyStats(acc: AccountWithBalance) {
+function calcBankMonthlyStats(acc: AccountWithBalance, heldAmount = 0) {
   const principal = Math.max(0, acc.balance);
+  const ownPrincipal = Math.max(0, acc.balance - heldAmount);
   const rate = Math.min(100, Math.max(0, acc.interestRate || 0));
   const tax = Math.min(100, Math.max(0, acc.taxRate ?? 20));
   const adminFee = Math.max(0, acc.monthlyAdminFee || 0);
@@ -90,6 +91,8 @@ function calcBankMonthlyStats(acc: AccountWithBalance) {
 
   return {
     principal,
+    ownPrincipal,
+    heldAmount,
     rate,
     tax,
     adminFee,
@@ -134,6 +137,7 @@ function getNextScheduleLabel(freq: string, day: number, todayStr: string): stri
 export function InterestHubClient({
   accounts,
   bankEvents,
+  heldByAccount = {},
   goalsCount,
   primaryGoalId,
   initialBankId = null,
@@ -182,8 +186,10 @@ export function InterestHubClient({
   const [projCompounding, setProjCompounding] = useState<boolean>(true);
   const [projIncludeAdmin, setProjIncludeAdmin] = useState<boolean>(true);
 
-  // History Tab Filter
+  // History Tab Filter & Confirm Dialogs
   const [historyFilterBank, setHistoryFilterBank] = useState<string>('all');
+  const [pendingDeleteEventId, setPendingDeleteEventId] = useState<string | null>(null);
+  const [pendingAdminFeeAcc, setPendingAdminFeeAcc] = useState<AccountWithBalance | null>(null);
 
   // Portfolio-level aggregated stats across all bank accounts
   const portfolio = useMemo(() => {
@@ -195,7 +201,8 @@ export function InterestHubClient({
     let totalNetYearly = 0;
 
     const perBank = bankAccounts.map((acc) => {
-      const stats = calcBankMonthlyStats(acc);
+      const held = heldByAccount[acc.id] || 0;
+      const stats = calcBankMonthlyStats(acc, held);
       totalPrincipal += stats.principal;
       totalGrossMonthly += stats.grossMonthly;
       totalTaxMonthly += stats.taxMonthly;
@@ -209,7 +216,7 @@ export function InterestHubClient({
     const effectiveNetYieldPct =
       totalPrincipal > 0 ? (totalNetYearly / totalPrincipal) * 100 : 0;
 
-    // Best yielding bank for What-If optimizer
+    // Best yielding bank for What-If optimizer (only move own funds, never held custody funds)
     const bestBank = [...perBank]
       .filter((b) => b.stats.rate > 0)
       .sort((a, b) => {
@@ -224,11 +231,11 @@ export function InterestHubClient({
       const bestEffMonthlyRate =
         (bestBank.stats.rate / 100) * (1 - bestBank.stats.tax / 100) * (30 / 365);
       for (const b of perBank) {
-        if (b.acc.id === bestBank.acc.id || b.stats.principal <= 0) continue;
+        if (b.acc.id === bestBank.acc.id || b.stats.ownPrincipal <= 0) continue;
         const currEffMonthlyRate =
           (b.stats.rate / 100) * (1 - b.stats.tax / 100) * (30 / 365);
         if (bestEffMonthlyRate > currEffMonthlyRate) {
-          const gain = Math.round(b.stats.principal * (bestEffMonthlyRate - currEffMonthlyRate));
+          const gain = Math.round(b.stats.ownPrincipal * (bestEffMonthlyRate - currEffMonthlyRate));
           if (gain > 1000) {
             optimizerExtraMonthly += gain;
             optimizerSourceNames.push(b.acc.name);
@@ -251,9 +258,9 @@ export function InterestHubClient({
       optimizerExtraMonthly,
       optimizerSourceNames,
     };
-  }, [bankAccounts]);
+  }, [bankAccounts, heldByAccount]);
 
-  // Projection simulation series
+  // Projection simulation series (uses ownPrincipal so held custody funds are excluded from long-term wealth projection)
   const projectionData = useMemo(() => {
     const selectedEntries =
       projScope === 'all'
@@ -264,8 +271,8 @@ export function InterestHubClient({
 
     // Track per-bank state so multi-bank portfolio projection uses each bank's exact rate/tax/admin
     const states = selectedEntries.map((entry) => ({
-      balance: entry.stats.principal,
-      principal: entry.stats.principal,
+      balance: entry.stats.ownPrincipal,
+      principal: entry.stats.ownPrincipal,
       rate: entry.stats.rate,
       tax: entry.stats.tax,
       admin: projIncludeAdmin ? entry.stats.adminFee : 0,
@@ -481,7 +488,9 @@ export function InterestHubClient({
     });
   }
 
-  function handleManualAdminFee(acc: AccountWithBalance) {
+  function confirmManualAdminFee() {
+    if (!pendingAdminFeeAcc) return;
+    const acc = pendingAdminFeeAcc;
     startTransition(async () => {
       const res = await recordManualBankAdminFee(acc.id);
       if (res.success) {
@@ -489,6 +498,7 @@ export function InterestHubClient({
           title: `Biaya admin ${acc.name} dicatat ✓`,
           description: `-${formatCurrency(acc.monthlyAdminFee)} dipotong dari ${acc.name}.`,
         });
+        setPendingAdminFeeAcc(null);
         router.refresh();
       } else {
         toast({ title: res.error || 'Gagal mencatat biaya admin', variant: 'destructive' });
@@ -496,11 +506,14 @@ export function InterestHubClient({
     });
   }
 
-  function handleDeleteEvent(txId: string) {
+  function confirmDeleteEvent() {
+    if (!pendingDeleteEventId) return;
+    const txId = pendingDeleteEventId;
     startTransition(async () => {
       const res = await deleteTransaction(txId);
       if (res.success) {
         toast({ title: 'Catatan dihapus & saldo disesuaikan ✓' });
+        setPendingDeleteEventId(null);
         router.refresh();
       } else {
         toast({ title: res.error || 'Gagal menghapus transaksi', variant: 'destructive' });
@@ -681,7 +694,12 @@ export function InterestHubClient({
                         todayStr
                       )
                     : 'Tanpa bunga';
-                const adminAlreadyCharged = acc.lastAdminFeeMonth === currentYm;
+                const adminAlreadyCharged = bankEvents.some(
+                  (ev) =>
+                    ev.kind === 'admin_fee' &&
+                    ev.accountId === acc.id &&
+                    ev.transactionDate.startsWith(currentYm)
+                );
                 const isHighlighted = highlightedBankId === acc.id;
 
                 return (
@@ -721,6 +739,11 @@ export function InterestHubClient({
                           <p className="text-xs font-bold text-zinc-600 dark:text-zinc-300 tabular-nums mt-0.5">
                             Saldo: {formatMasked(acc.balance)}
                           </p>
+                          {stats.heldAmount > 0 && (
+                            <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[10px] font-semibold tabular-nums">
+                              Termasuk titipan {formatMasked(stats.heldAmount)}
+                            </span>
+                          )}
                         </div>
                       </div>
 
@@ -758,7 +781,7 @@ export function InterestHubClient({
                       >
                         <Receipt className="w-3.5 h-3.5" />
                         {stats.adminFee > 0
-                          ? `Admin ${formatCurrency(stats.adminFee)} · ${
+                          ? `Admin ${formatMasked(stats.adminFee)} · ${
                               (acc.adminFeeDay ?? 0) === 0 ? 'Akhir Bln' : `Tgl ${acc.adminFeeDay}`
                             }`
                           : 'Bebas Biaya Admin'}
@@ -766,7 +789,7 @@ export function InterestHubClient({
                     </div>
 
                     {/* 4-Metric Mini Grid */}
-                    <div className="grid grid-cols-4 gap-1.5 text-center">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
                       <div className="p-2 rounded-xl bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-100 dark:border-zinc-800">
                         <span className="text-[9.5px] text-zinc-400 block">Kotor/Bln</span>
                         <span className="font-bold text-[11px] sm:text-xs text-zinc-900 dark:text-white tabular-nums truncate block mt-0.5">
@@ -833,14 +856,14 @@ export function InterestHubClient({
                                 <strong className="tabular-nums">
                                   {formatMasked(stats.breakEvenBalance)}
                                 </strong>{' '}
-                                agar bunga bersih menutup biaya admin {formatCurrency(stats.adminFee)}/bln.
+                                agar bunga bersih menutup biaya admin {formatMasked(stats.adminFee)}/bln.
                               </>
                             )
                           ) : (
                             <>
                               Tanpa bunga, biaya admin bank ini menggerus{' '}
                               <strong className="tabular-nums">
-                                -{formatCurrency(stats.adminFee * 12)}/tahun
+                                {showBalance ? `-${formatCurrency(stats.adminFee * 12)}/tahun` : '••••••/tahun'}
                               </strong>
                               .
                             </>
@@ -879,7 +902,7 @@ export function InterestHubClient({
                         <button
                           type="button"
                           disabled={isPending}
-                          onClick={() => handleManualAdminFee(acc)}
+                          onClick={() => setPendingAdminFeeAcc(acc)}
                           className="inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/60 text-[11px] font-bold transition-colors touch-manipulation"
                           title="Potong biaya admin bulan ini sekarang"
                         >
@@ -1320,7 +1343,7 @@ export function InterestHubClient({
                       <button
                         type="button"
                         disabled={isPending}
-                        onClick={() => handleDeleteEvent(ev.id)}
+                        onClick={() => setPendingDeleteEventId(ev.id)}
                         className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
                         title="Hapus transaksi ini"
                       >
@@ -1508,7 +1531,7 @@ export function InterestHubClient({
                 <input
                   type="text"
                   inputMode="numeric"
-                  value={adminFeeInput}
+                  value={formatRupiahInput(adminFeeInput)}
                   onChange={(e) => setAdminFeeInput(e.target.value.replace(/[^0-9]/g, ''))}
                   placeholder="0"
                   className="w-full px-3 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl font-bold text-sm tabular-nums"
@@ -1550,7 +1573,7 @@ export function InterestHubClient({
 
       {/* ═══════════ MODAL: CATAT BUNGA MASUK ═══════════ */}
       <Dialog open={Boolean(recordAcc)} onOpenChange={(o) => !o && setRecordAcc(null)}>
-        <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-3xl p-6">
+        <DialogContent className="max-w-sm max-h-[90vh] overflow-y-auto bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-3xl p-6">
           <DialogHeader>
             <DialogTitle className="font-bold text-base">
               Catat Bunga · {recordAcc?.name}
@@ -1610,6 +1633,31 @@ export function InterestHubClient({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={Boolean(pendingAdminFeeAcc)}
+        onOpenChange={(o) => !o && setPendingAdminFeeAcc(null)}
+        title={`Potong biaya admin ${pendingAdminFeeAcc?.name || ''}?`}
+        description={
+          pendingAdminFeeAcc
+            ? `Saldo ${pendingAdminFeeAcc.name} akan dikurangi ${formatMasked(pendingAdminFeeAcc.monthlyAdminFee)} sebagai transaksi Biaya Admin Bank bulan ini.`
+            : ''
+        }
+        confirmLabel="Potong Sekarang"
+        pending={isPending}
+        onConfirm={confirmManualAdminFee}
+      />
+
+      <ConfirmDialog
+        open={Boolean(pendingDeleteEventId)}
+        onOpenChange={(o) => !o && setPendingDeleteEventId(null)}
+        title="Hapus riwayat bunga / biaya admin?"
+        description="Transaksi akan dihapus dari buku kas dan saldo rekening akan disesuaikan otomatis."
+        confirmLabel="Hapus Catatan"
+        destructive
+        pending={isPending}
+        onConfirm={confirmDeleteEvent}
+      />
     </div>
   );
 }

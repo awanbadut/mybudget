@@ -41,7 +41,7 @@ export default async function BudgetPage({
   const prevMonth = prevCycle.budgetMonth || (targetMonth === 1 ? 12 : targetMonth - 1);
   const prevYear = prevCycle.budgetYear || (targetMonth === 1 ? targetYear - 1 : targetYear);
 
-  const [budgets, categories, cycleTransactions, prevBudgets, prevCycleTransactions] = await Promise.all([
+  const [budgets, categories, rangeTransactions, prevBudgets] = await Promise.all([
     getOrInitializeBudgets(DEV_USER_ID, targetMonth, targetYear),
     db.query.categories.findMany({
       where: (c, { and: andFn, eq: eqFn }) => andFn(
@@ -53,7 +53,7 @@ export default async function BudgetPage({
       where: (t, { and: andFn, eq: eqFn, gte: gteFn, lte: lteFn }) => andFn(
         eqFn(t.userId, DEV_USER_ID),
         eqFn(t.type, 'expense'),
-        gteFn(t.transactionDate, cycle.startDateStr),
+        gteFn(t.transactionDate, prevCycle.startDateStr),
         lteFn(t.transactionDate, cycle.endDateStr)
       ),
     }),
@@ -65,15 +65,14 @@ export default async function BudgetPage({
       ),
       with: { category: true },
     }),
-    db.query.transactions.findMany({
-      where: (t, { and: andFn, eq: eqFn, gte: gteFn, lte: lteFn }) => andFn(
-        eqFn(t.userId, DEV_USER_ID),
-        eqFn(t.type, 'expense'),
-        gteFn(t.transactionDate, prevCycle.startDateStr),
-        lteFn(t.transactionDate, prevCycle.endDateStr)
-      ),
-    }),
   ]);
+
+  const cycleTransactions = rangeTransactions.filter(
+    t => t.transactionDate >= cycle.startDateStr && t.transactionDate <= cycle.endDateStr
+  );
+  const prevCycleTransactions = rangeTransactions.filter(
+    t => t.transactionDate >= prevCycle.startDateStr && t.transactionDate <= prevCycle.endDateStr
+  );
 
   const budgetsWithSpending = budgets.map(budget => {
     const spent = cycleTransactions

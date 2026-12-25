@@ -29,8 +29,9 @@ import { getReceivables } from '@/actions/receivables';
 import { getCustodyFunds } from '@/actions/custody';
 import { withDbRetry } from '@/lib/db-resilience';
 import { DatabaseErrorRetry } from '@/components/DatabaseErrorRetry';
+import { MaskedAmount } from '@/components/MaskedAmount';
 import Link from 'next/link';
-import { Plus, ChevronRight, AlertTriangle, Calendar, Bell, Repeat, HandCoins, ShieldCheck, Percent } from 'lucide-react';
+import { ChevronRight, Calendar, Bell, Repeat, HandCoins, Percent } from 'lucide-react';
 
 export default async function DashboardPage({
   searchParams,
@@ -360,6 +361,11 @@ export default async function DashboardPage({
 
   const calcWalletSavingsDelta = (tx: any): number => {
     if (savingsWalletIdSet.size === 0) return 0;
+    const isCustodyTx =
+      (tx.name || '').startsWith('Terima Titipan:') ||
+      (tx.name || '').startsWith('Kembalikan Titipan:') ||
+      (tx.note || '').includes('[Titipan]');
+    if (isCustodyTx) return 0;
     let delta = 0;
     if (tx.type === 'transfer') {
       if (tx.toAccountId && savingsWalletIdSet.has(tx.toAccountId)) delta += tx.amount;
@@ -440,7 +446,8 @@ export default async function DashboardPage({
   const currentYm = `${jakartaNow.getFullYear()}-${String(jakartaNow.getMonth() + 1).padStart(2, '0')}`;
   const daysInCurrMonth = new Date(jakartaNow.getFullYear(), jakartaNow.getMonth() + 1, 0).getDate();
   const dueInterestBanks = userAccounts.filter((acc: any) => {
-    if (!acc || (acc.interestRate || 0) <= 0 || acc.interestPayoutFrequency === 'daily') return false;
+    if (!acc || acc.type === 'cash' || acc.type === 'custody') return false;
+    if ((acc.interestRate || 0) <= 0 || acc.interestPayoutFrequency === 'daily') return false;
     const rawDay = acc.interestPayoutDay ?? 1;
     const effDay = rawDay === 0 ? daysInCurrMonth : Math.min(rawDay, daysInCurrMonth);
     if (jakartaNow.getDate() < effDay) return false;
@@ -523,7 +530,7 @@ export default async function DashboardPage({
           )}
           {dueRecurringCount > 0 && (
             <Link
-              href="/transactions"
+              href="/transactions?tab=recurring"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-800/60 text-blue-800 dark:text-blue-300 text-[11px] font-bold whitespace-nowrap hover:bg-blue-100 dark:hover:bg-blue-950/70 transition-colors flex-shrink-0"
             >
               <Repeat className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
@@ -648,7 +655,10 @@ export default async function DashboardPage({
                           <p className="text-[11px] text-zinc-400 dark:text-zinc-500">Jatuh tempo: {inst.dueDate}</p>
                         </div>
                       </div>
-                      <span className="font-bold text-xs sm:text-sm tabular-nums text-amber-600 dark:text-amber-400">{formatCurrency(inst.amount)}</span>
+                      <MaskedAmount
+                        amount={inst.amount}
+                        className="font-bold text-xs sm:text-sm tabular-nums text-amber-600 dark:text-amber-400"
+                      />
                     </div>
                   ))}
                 </div>

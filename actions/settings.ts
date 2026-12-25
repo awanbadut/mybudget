@@ -19,9 +19,17 @@ export async function updateSettings(data: unknown) {
       .set({ name, updatedAt: new Date() })
       .where(eq(users.id, userId));
 
-    await db.update(settings)
-      .set({ ...settingsData, updatedAt: new Date() })
-      .where(eq(settings.userId, userId));
+    const existingSettings = await db.query.settings.findFirst({
+      where: (s, { eq: eqFn }) => eqFn(s.userId, userId),
+      columns: { id: true },
+    });
+    if (existingSettings) {
+      await db.update(settings)
+        .set({ ...settingsData, updatedAt: new Date() })
+        .where(eq(settings.userId, userId));
+    } else {
+      await db.insert(settings).values({ userId, ...settingsData });
+    }
 
     // Refresh auth token cookie if user's display name changed
     try {
@@ -94,7 +102,18 @@ export async function getExportData() {
   try {
     const userId = await getUserId();
 
-    const [userSettings, userCategories, userAccounts, userTransactions, userBudgets, userDebts, userSavingsGoals] = await Promise.all([
+    const [
+      userSettings,
+      userCategories,
+      userAccounts,
+      userTransactions,
+      userBudgets,
+      userDebts,
+      userSavingsGoals,
+      userRecurring,
+      userReceivables,
+      userCustody,
+    ] = await Promise.all([
       db.query.settings.findFirst({ where: (s, { eq: eqFn }) => eqFn(s.userId, userId) }),
       db.query.categories.findMany({ where: (c, { eq: eqFn }) => eqFn(c.userId, userId) }),
       db.query.accounts.findMany({ where: (a, { eq: eqFn }) => eqFn(a.userId, userId) }),
@@ -108,15 +127,26 @@ export async function getExportData() {
         where: (g, { eq: eqFn }) => eqFn(g.userId, userId),
         with: { transactions: true },
       }),
+      db.query.recurringTransactions
+        .findMany({ where: (r, { eq: eqFn }) => eqFn(r.userId, userId) })
+        .catch(() => []),
+      db.query.receivables
+        .findMany({ where: (r, { eq: eqFn }) => eqFn(r.userId, userId), with: { payments: true } })
+        .catch(() => []),
+      db.query.custodyFunds
+        .findMany({ where: (c, { eq: eqFn }) => eqFn(c.userId, userId), with: { returns: true } })
+        .catch(() => []),
     ]);
 
     const allInstallments = userDebts.flatMap(d => d.installments);
     const allSavingsTransactions = userSavingsGoals.flatMap(g => g.transactions);
+    const allReceivablePayments = userReceivables.flatMap((r: any) => r.payments || []);
+    const allCustodyReturns = userCustody.flatMap((c: any) => c.returns || []);
 
     return {
       success: true,
       data: {
-        version: '2.0',
+        version: '2.1',
         exportedAt: new Date().toISOString(),
         settings: userSettings,
         categories: userCategories,
@@ -127,6 +157,11 @@ export async function getExportData() {
         debtInstallments: allInstallments,
         savingsGoals: userSavingsGoals.map(({ transactions, ...g }) => g),
         savingsTransactions: allSavingsTransactions,
+        recurringTransactions: userRecurring,
+        receivables: userReceivables.map(({ payments, ...r }: any) => r),
+        receivablePayments: allReceivablePayments,
+        custodyFunds: userCustody.map(({ returns, ...c }: any) => c),
+        custodyReturns: allCustodyReturns,
       },
     };
   } catch (error) {

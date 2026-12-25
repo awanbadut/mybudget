@@ -96,7 +96,7 @@ export async function getCustodyFunds() {
   }
 }
 
-export async function ensureDefaultCustodyAccount(userId: string): Promise<string> {
+async function ensureDefaultCustodyAccountInternal(userId: string): Promise<string> {
   const existing = await db.query.accounts.findFirst({
     where: (a, { and: aFn, eq: eFn }) => aFn(eFn(a.userId, userId), eFn(a.type, 'custody')),
     columns: { id: true },
@@ -128,7 +128,7 @@ export async function createCustodyFund(data: unknown) {
     let targetAccountType: string | null = null;
 
     if (!accountId && parsed.creditToWallet) {
-      accountId = await ensureDefaultCustodyAccount(userId);
+      accountId = await ensureDefaultCustodyAccountInternal(userId);
       targetAccountType = 'custody';
     } else if (accountId) {
       const acc = await db.query.accounts.findFirst({
@@ -186,7 +186,9 @@ export async function createCustodyFund(data: unknown) {
     safeRevalidate('/debts');
     safeRevalidate('/transactions');
     safeRevalidate('/savings');
+    safeRevalidate('/interest');
     safeRevalidate('/reports');
+    safeRevalidate('/admin');
     safeRevalidate('/');
     return { success: true };
   } catch (error: any) {
@@ -203,9 +205,21 @@ export async function recordCustodyReturn(data: unknown) {
 
     const target = await db.query.custodyFunds.findFirst({
       where: (c, { and: aFn, eq: eFn }) => aFn(eFn(c.id, parsed.custodyId), eFn(c.userId, userId)),
+      with: { account: { columns: { id: true, type: true, name: true } } },
     });
     if (!target) {
       return { success: false, error: 'Data uang titipan tidak ditemukan.' };
+    }
+
+    const remaining = Math.max(0, target.totalAmount - target.returnedAmount);
+    if (target.status === 'returned' || remaining <= 0) {
+      return { success: false, error: 'Uang titipan ini sudah dikembalikan sepenuhnya.' };
+    }
+    if (parsed.amount > remaining) {
+      return {
+        success: false,
+        error: `Nominal melebihi sisa titipan aktif (maks. Rp ${remaining.toLocaleString('id-ID')}).`,
+      };
     }
 
     const accountId = parsed.accountId || null;
@@ -219,6 +233,21 @@ export async function recordCustodyReturn(data: unknown) {
         return { success: false, error: 'Dompet asal pengembalian tidak valid.' };
       }
       sourceAccountType = acc.type;
+
+      // Prevent cross-pocket mismatch between dedicated custody pocket and operational wallets
+      const targetInCustody = target.account?.type === 'custody';
+      if (targetInCustody && sourceAccountType !== 'custody') {
+        return {
+          success: false,
+          error: `Titipan ini tersimpan di ${target.account?.name || 'Kantong Titipan'}. Pilih kantong tersebut sebagai sumber pengembalian agar saldo tetap sinkron.`,
+        };
+      }
+      if (!targetInCustody && sourceAccountType === 'custody') {
+        return {
+          success: false,
+          error: `Titipan ini tersimpan di ${target.account?.name || 'rekening bank'}. Pilih rekening bank/operasional sebagai sumber pengembalian.`,
+        };
+      }
     }
 
     const returnDate = parsed.returnDate || getJakartaTodayString();
@@ -262,17 +291,17 @@ export async function recordCustodyReturn(data: unknown) {
       note: parsed.note || null,
     });
 
-    const newReturned = target.returnedAmount + parsed.amount;
-    const newStatus = newReturned >= target.totalAmount ? 'returned' : 'active';
-
-    await db
+    const [updatedFund] = await db
       .update(custodyFunds)
       .set({
-        returnedAmount: newReturned,
-        status: newStatus,
+        returnedAmount: sql`${custodyFunds.returnedAmount} + ${parsed.amount}`,
+        status: sql`CASE WHEN ${custodyFunds.returnedAmount} + ${parsed.amount} >= ${custodyFunds.totalAmount} THEN 'returned' ELSE 'active' END`,
         updatedAt: new Date(),
       })
-      .where(and(eq(custodyFunds.id, target.id), eq(custodyFunds.userId, userId)));
+      .where(and(eq(custodyFunds.id, target.id), eq(custodyFunds.userId, userId)))
+      .returning({ status: custodyFunds.status });
+
+    const newStatus = updatedFund?.status || (target.returnedAmount + parsed.amount >= target.totalAmount ? 'returned' : 'active');
 
     safeRevalidate('/debts');
     safeRevalidate('/transactions');
@@ -328,7 +357,9 @@ export async function deleteCustodyReturn(returnId: string) {
     safeRevalidate('/debts');
     safeRevalidate('/transactions');
     safeRevalidate('/savings');
+    safeRevalidate('/interest');
     safeRevalidate('/reports');
+    safeRevalidate('/admin');
     safeRevalidate('/');
     return { success: true };
   } catch (error) {
@@ -382,7 +413,9 @@ export async function deleteCustodyFund(id: string) {
     safeRevalidate('/debts');
     safeRevalidate('/transactions');
     safeRevalidate('/savings');
+    safeRevalidate('/interest');
     safeRevalidate('/reports');
+    safeRevalidate('/admin');
     safeRevalidate('/');
     return { success: true };
   } catch (error) {

@@ -1,21 +1,15 @@
 'use client';
 
-import { useState, useTransition, useEffect, useRef } from 'react';
+import { useState, useTransition, useEffect, useRef, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatCurrency } from '@/lib/currency';
 import { getJakartaTodayString } from '@/lib/dates';
 import { transferBetweenAccounts, AccountWithBalance } from '@/actions/accounts';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeftRight, Building2, Smartphone, Coins, Wallet, Banknote, ArrowDownToLine, ArrowUpFromLine } from 'lucide-react';
+import { useBalanceVisibility } from '@/context/BalanceVisibilityContext';
+import { ArrowLeftRight, Coins, Banknote, ArrowDownToLine } from 'lucide-react';
 import { cn } from '@/lib/utils';
-
-const ICON_MAP: Record<string, React.ElementType> = {
-  Building2,
-  Smartphone,
-  Coins,
-  Wallet,
-};
 
 const ATM_PRESETS = [50000, 100000, 200000, 500000, 1000000, 2000000];
 
@@ -40,7 +34,14 @@ export function TransferModal({
 }: TransferModalProps) {
   const router = useRouter();
   const { toast } = useToast();
+  const { showBalance } = useBalanceVisibility();
   const [isPending, startTransition] = useTransition();
+  const formatMasked = (val: number) => (showBalance ? formatCurrency(val) : '••••••');
+
+  const transferableAccounts = useMemo(
+    () => accounts.filter(a => a.type !== 'custody'),
+    [accounts]
+  );
 
   const [mode, setMode] = useState<TransferModalMode>(initialMode);
   const [fromAccountId, setFromAccountId] = useState<string>('');
@@ -51,12 +52,12 @@ export function TransferModal({
   const [error, setError] = useState<string>('');
   const wasOpenRef = useRef(false);
 
-  const cashAccount = accounts.find(a => a.type === 'cash') || accounts[0];
-  const bankAccounts = accounts.filter(a => a.type === 'bank');
+  const cashAccount = transferableAccounts.find(a => a.type === 'cash') || transferableAccounts[0];
+  const bankAccounts = transferableAccounts.filter(a => a.type === 'bank');
   const defaultBank =
     bankAccounts.find(a => a.id !== cashAccount?.id) ||
-    accounts.find(a => a.id !== cashAccount?.id) ||
-    accounts[0];
+    transferableAccounts.find(a => a.id !== cashAccount?.id) ||
+    transferableAccounts[0];
 
   // Sync state ONLY when modal opens (never wipe typed inputs when accounts ref refreshes mid-typing)
   useEffect(() => {
@@ -71,59 +72,59 @@ export function TransferModal({
     const activeMode = initialMode || 'withdraw';
     setMode(activeMode);
 
-    if (accounts.length < 2) {
-      setFromAccountId(accounts[0]?.id || '');
+    if (transferableAccounts.length < 2) {
+      setFromAccountId(transferableAccounts[0]?.id || '');
       setToAccountId('');
       return;
     }
 
     if (activeMode === 'withdraw') {
-      const from = (initialFromAccountId ? accounts.find(a => a.id === initialFromAccountId) : defaultBank) || accounts[0];
-      const to = (cashAccount && cashAccount.id !== from.id ? cashAccount : accounts.find(a => a.id !== from.id)) || accounts[1];
+      const from = (initialFromAccountId ? transferableAccounts.find(a => a.id === initialFromAccountId) : defaultBank) || transferableAccounts[0];
+      const to = (cashAccount && cashAccount.id !== from.id ? cashAccount : transferableAccounts.find(a => a.id !== from.id)) || transferableAccounts[1];
       setFromAccountId(from?.id || '');
       setToAccountId(to?.id || '');
     } else if (activeMode === 'deposit') {
-      const from = cashAccount || accounts[0];
+      const from = cashAccount || transferableAccounts[0];
       const to = (initialFromAccountId && initialFromAccountId !== from.id
-        ? accounts.find(a => a.id === initialFromAccountId)
-        : (defaultBank && defaultBank.id !== from.id ? defaultBank : accounts.find(a => a.id !== from.id))) || accounts[1];
+        ? transferableAccounts.find(a => a.id === initialFromAccountId)
+        : (defaultBank && defaultBank.id !== from.id ? defaultBank : transferableAccounts.find(a => a.id !== from.id))) || transferableAccounts[1];
       setFromAccountId(from?.id || '');
       setToAccountId(to?.id || '');
     } else {
-      const from = (initialFromAccountId ? accounts.find(a => a.id === initialFromAccountId) : accounts[0]) || accounts[0];
-      const to = accounts.find(a => a.id !== from.id) || accounts[1];
+      const from = (initialFromAccountId ? transferableAccounts.find(a => a.id === initialFromAccountId) : transferableAccounts[0]) || transferableAccounts[0];
+      const to = transferableAccounts.find(a => a.id !== from.id) || transferableAccounts[1];
       setFromAccountId(from?.id || '');
       setToAccountId(to?.id || '');
     }
-  }, [open, initialMode, initialFromAccountId, accounts, cashAccount, defaultBank]);
+  }, [open, initialMode, initialFromAccountId, transferableAccounts, cashAccount, defaultBank]);
 
   // Handle switching tabs
   function handleModeChange(newMode: TransferModalMode) {
     setMode(newMode);
     setError('');
-    if (accounts.length < 2) return;
+    if (transferableAccounts.length < 2) return;
 
     if (newMode === 'withdraw') {
-      const from = accounts.find(a => a.id === fromAccountId && a.type === 'bank' && a.id !== cashAccount?.id) || defaultBank || accounts[0];
-      const to = (cashAccount && cashAccount.id !== from.id ? cashAccount : accounts.find(a => a.id !== from.id)) || accounts[1];
+      const from = transferableAccounts.find(a => a.id === fromAccountId && a.type === 'bank' && a.id !== cashAccount?.id) || defaultBank || transferableAccounts[0];
+      const to = (cashAccount && cashAccount.id !== from.id ? cashAccount : transferableAccounts.find(a => a.id !== from.id)) || transferableAccounts[1];
       setFromAccountId(from?.id || '');
       setToAccountId(to?.id || '');
     } else if (newMode === 'deposit') {
-      const from = cashAccount || accounts[0];
-      const to = accounts.find(a => a.id === toAccountId && a.id !== from.id) || (defaultBank && defaultBank.id !== from.id ? defaultBank : accounts.find(a => a.id !== from.id)) || accounts[1];
+      const from = cashAccount || transferableAccounts[0];
+      const to = transferableAccounts.find(a => a.id === toAccountId && a.id !== from.id) || (defaultBank && defaultBank.id !== from.id ? defaultBank : transferableAccounts.find(a => a.id !== from.id)) || transferableAccounts[1];
       setFromAccountId(from?.id || '');
       setToAccountId(to?.id || '');
     } else {
       if (fromAccountId === toAccountId) {
-        const other = accounts.find(a => a.id !== fromAccountId);
+        const other = transferableAccounts.find(a => a.id !== fromAccountId);
         if (other) setToAccountId(other.id);
       }
     }
   }
 
   const numAmount = parseInt(amount.replace(/[^0-9]/g, ''), 10) || 0;
-  const fromAccount = accounts.find(a => a.id === fromAccountId);
-  const toAccount = accounts.find(a => a.id === toAccountId);
+  const fromAccount = transferableAccounts.find(a => a.id === fromAccountId);
+  const toAccount = transferableAccounts.find(a => a.id === toAccountId);
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -183,7 +184,7 @@ export function TransferModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-xl p-5 sm:p-6">
+      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-xl p-5 sm:p-6">
         <DialogHeader>
           <div className="flex items-center gap-2.5">
             <div className={cn(
@@ -253,9 +254,9 @@ export function TransferModal({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 pt-1 text-xs">
-          {accounts.length < 2 && (
+          {transferableAccounts.length < 2 && (
             <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 font-medium">
-              Minimal diperlukan 2 dompet berbeda untuk melakukan tarik tunai atau transfer antar dompet.
+              Minimal diperlukan 2 dompet pribadi berbeda untuk melakukan tarik tunai atau transfer antar dompet.
             </div>
           )}
           {error && (
@@ -271,7 +272,7 @@ export function TransferModal({
                 Pilih Bank Penarikan (Sumber Uang)
               </label>
               <div className="grid grid-cols-2 gap-2">
-                {accounts.filter(a => a.id !== toAccountId).map((acc) => {
+                {transferableAccounts.filter(a => a.id !== toAccountId).map((acc) => {
                   const isSelected = fromAccountId === acc.id;
                   return (
                     <button
@@ -287,7 +288,7 @@ export function TransferModal({
                     >
                       <div className="font-bold text-xs truncate">{acc.name}</div>
                       <div className="text-[11px] text-zinc-500 dark:text-zinc-400 font-medium mt-0.5">
-                        Saldo: {formatCurrency(acc.balance)}
+                        Saldo: {formatMasked(acc.balance)}
                       </div>
                     </button>
                   );
@@ -296,7 +297,7 @@ export function TransferModal({
               <div className="flex items-center gap-2 p-2 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/60 dark:border-zinc-700/60 text-zinc-600 dark:text-zinc-400">
                 <Coins className="w-4 h-4 text-emerald-600 flex-shrink-0" />
                 <span className="text-[11px]">
-                  Tujuan otomatis: <strong className="text-zinc-900 dark:text-white">{toAccount?.name || cashAccount?.name || 'Kas Tunai'}</strong> (Saldo: {formatCurrency(toAccount?.balance || cashAccount?.balance || 0)})
+                  Tujuan otomatis: <strong className="text-zinc-900 dark:text-white">{toAccount?.name || cashAccount?.name || 'Kas Tunai'}</strong> (Saldo: {formatMasked(toAccount?.balance || cashAccount?.balance || 0)})
                 </span>
               </div>
             </div>
@@ -305,14 +306,14 @@ export function TransferModal({
               <div className="flex items-center gap-2 p-2 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/60 dark:border-zinc-700/60 text-zinc-600 dark:text-zinc-400">
                 <Coins className="w-4 h-4 text-blue-600 flex-shrink-0" />
                 <span className="text-[11px]">
-                  Sumber uang tunai: <strong className="text-zinc-900 dark:text-white">{fromAccount?.name || cashAccount?.name || 'Kas Tunai'}</strong> (Saldo: {formatCurrency(fromAccount?.balance || cashAccount?.balance || 0)})
+                  Sumber uang tunai: <strong className="text-zinc-900 dark:text-white">{fromAccount?.name || cashAccount?.name || 'Kas Tunai'}</strong> (Saldo: {formatMasked(fromAccount?.balance || cashAccount?.balance || 0)})
                 </span>
               </div>
               <label className="font-semibold text-zinc-700 dark:text-zinc-300">
                 Pilih Rekening Bank Tujuan Setoran
               </label>
               <div className="grid grid-cols-2 gap-2">
-                {accounts.filter(a => a.id !== fromAccountId).map((acc) => {
+                {transferableAccounts.filter(a => a.id !== fromAccountId).map((acc) => {
                   const isSelected = toAccountId === acc.id;
                   return (
                     <button
@@ -328,7 +329,7 @@ export function TransferModal({
                     >
                       <div className="font-bold text-xs truncate">{acc.name}</div>
                       <div className="text-[11px] text-zinc-500 dark:text-zinc-400 font-medium mt-0.5">
-                        Saldo: {formatCurrency(acc.balance)}
+                        Saldo: {formatMasked(acc.balance)}
                       </div>
                     </button>
                   );
@@ -345,15 +346,15 @@ export function TransferModal({
                     const nextFrom = e.target.value;
                     setFromAccountId(nextFrom);
                     if (nextFrom === toAccountId) {
-                      const other = accounts.find(a => a.id !== nextFrom);
+                      const other = transferableAccounts.find(a => a.id !== nextFrom);
                       if (other) setToAccountId(other.id);
                     }
                   }}
                   className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white font-medium focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white touch-manipulation"
                 >
-                  {accounts.map((acc) => (
+                  {transferableAccounts.map((acc) => (
                     <option key={acc.id} value={acc.id}>
-                      {acc.name} ({formatCurrency(acc.balance)})
+                      {acc.name} ({formatMasked(acc.balance)})
                     </option>
                   ))}
                 </select>
@@ -366,9 +367,9 @@ export function TransferModal({
                   onChange={(e) => setToAccountId(e.target.value)}
                   className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white font-medium focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white touch-manipulation"
                 >
-                  {accounts.map((acc) => (
+                  {transferableAccounts.map((acc) => (
                     <option key={acc.id} value={acc.id} disabled={acc.id === fromAccountId}>
-                      {acc.name} ({formatCurrency(acc.balance)})
+                      {acc.name} ({formatMasked(acc.balance)})
                     </option>
                   ))}
                 </select>
@@ -437,13 +438,13 @@ export function TransferModal({
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-zinc-600 dark:text-zinc-400">{fromAccount.name} (Berkurang):</span>
                   <span className="font-semibold tabular-nums text-rose-600 dark:text-rose-400">
-                    {formatCurrency(fromAccount.balance)} → {formatCurrency(fromAccount.balance - numAmount)}
+                    {formatMasked(fromAccount.balance)} → {formatMasked(fromAccount.balance - numAmount)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-zinc-600 dark:text-zinc-400">{toAccount.name} (Bertambah):</span>
                   <span className="font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
-                    {formatCurrency(toAccount.balance)} → {formatCurrency(toAccount.balance + numAmount)}
+                    {formatMasked(toAccount.balance)} → {formatMasked(toAccount.balance + numAmount)}
                   </span>
                 </div>
               </div>
@@ -484,9 +485,9 @@ export function TransferModal({
             </button>
             <button
               type="submit"
-              disabled={isPending || numAmount <= 0 || accounts.length < 2 || !fromAccountId || !toAccountId || fromAccountId === toAccountId}
+              disabled={isPending || numAmount <= 0 || transferableAccounts.length < 2 || !fromAccountId || !toAccountId || fromAccountId === toAccountId}
               className={cn(
-                'px-4 py-2.5 rounded-xl font-semibold shadow-sm transition-all touch-manipulation flex items-center justify-center gap-2',
+                'px-4 py-2.5 rounded-xl font-semibold shadow-sm transition-all touch-manipulation flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed',
                 mode === 'withdraw'
                   ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
                   : mode === 'deposit'

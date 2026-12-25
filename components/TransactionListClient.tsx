@@ -3,7 +3,7 @@
 import { useState, useMemo, useTransition, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatCurrency } from '@/lib/currency';
-import { formatDateShort, getJakartaTodayString } from '@/lib/dates';
+import { formatDateShort, getJakartaNow, getJakartaTodayString } from '@/lib/dates';
 import { createTransaction, updateTransaction, deleteTransaction } from '@/actions/transactions';
 import { transferBetweenAccounts, AccountWithBalance } from '@/actions/accounts';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -24,9 +24,6 @@ const ICON_MAP: Record<string, React.ElementType> = {
   Home, UtensilsCrossed, CreditCard, Music, ShoppingBag, Car,
   ShoppingCart, FileText, Heart, MoreHorizontal, TrendingUp, Banknote, Gift, Laptop, PiggyBank,
 };
-
-const MONTH_NAMES = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
 interface Category {
   id: string;
@@ -78,6 +75,7 @@ interface Props {
   initialType?: 'income' | 'expense' | 'transfer';
   initialName?: string;
   initialAmount?: string;
+  initialSubTab?: 'ledger' | 'recurring';
   openForm?: boolean;
   smartInputEnabled?: boolean;
 }
@@ -89,11 +87,12 @@ export function TransactionListClient({
   recurringList = [],
   cycles = [],
   cycleBudgets = [],
-  currentMonth = new Date().getMonth() + 1,
-  currentYear = new Date().getFullYear(),
+  currentMonth,
+  currentYear,
   initialType,
   initialName = '',
   initialAmount = '',
+  initialSubTab = 'ledger',
   openForm,
   smartInputEnabled = false,
 }: Props) {
@@ -102,13 +101,22 @@ export function TransactionListClient({
   const { showBalance, formatMasked } = useBalanceVisibility();
   const [isPending, startTransition] = useTransition();
 
-  const defaultAccount = accounts.find(a => a.isDefault) || accounts[0];
-  const cashAccount = accounts.find(a => a.type === 'cash') || accounts[0];
-  const bankAccounts = accounts.filter(a => a.type === 'bank');
+  const jakartaNow = useMemo(() => getJakartaNow(), []);
+  const resolvedMonth = currentMonth ?? jakartaNow.getMonth() + 1;
+  const resolvedYear = currentYear ?? jakartaNow.getFullYear();
+
+  const selectableAccounts = useMemo(
+    () => accounts.filter(a => a.type !== 'custody'),
+    [accounts]
+  );
+
+  const defaultAccount = selectableAccounts.find(a => a.isDefault) || selectableAccounts[0];
+  const cashAccount = selectableAccounts.find(a => a.type === 'cash') || selectableAccounts[0];
+  const bankAccounts = selectableAccounts.filter(a => a.type === 'bank');
   const defaultBank =
     bankAccounts.find(a => a.id !== cashAccount?.id) ||
-    accounts.find(a => a.id !== cashAccount?.id) ||
-    accounts[0];
+    selectableAccounts.find(a => a.id !== cashAccount?.id) ||
+    selectableAccounts[0];
 
   const [showForm, setShowForm] = useState(openForm || false);
   const [showTransferModal, setShowTransferModal] = useState(false);
@@ -118,7 +126,7 @@ export function TransactionListClient({
   const parsedSmart = useMemo(
     () =>
       smartInputEnabled && smartText.trim()
-        ? parseSmartInput(smartText, categories, accounts)
+        ? parseSmartInput(smartText, categories, selectableAccounts)
         : {
             type: 'expense' as const,
             name: '',
@@ -131,7 +139,7 @@ export function TransactionListClient({
             toAccountName: null,
             hasData: false,
           },
-    [smartInputEnabled, smartText, categories, accounts]
+    [smartInputEnabled, smartText, categories, selectableAccounts]
   );
 
   function applySmartParsed() {
@@ -186,7 +194,7 @@ export function TransactionListClient({
   // Undo-delete: baris disembunyikan lokal, hapus ke server ditunda selama jendela undo
   const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set());
   const pendingDeletes = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
-  const [subTab, setSubTab] = useState<'ledger' | 'recurring'>('ledger');
+  const [subTab, setSubTab] = useState<'ledger' | 'recurring'>(initialSubTab);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'income' | 'expense' | 'transfer'>(initialType || 'all');
   const [filterCategory, setFilterCategory] = useState<string>('all');
@@ -198,9 +206,9 @@ export function TransactionListClient({
 
   const dueRecurringCount = useMemo(() => {
     return recurringList.filter(
-      r => r.isActive && (r.lastPostedMonth !== currentMonth || r.lastPostedYear !== currentYear)
+      r => r.isActive && (r.lastPostedMonth !== resolvedMonth || r.lastPostedYear !== resolvedYear)
     ).length;
-  }, [recurringList, currentMonth, currentYear]);
+  }, [recurringList, resolvedMonth, resolvedYear]);
 
   // Form states
   const [formType, setFormType] = useState<'income' | 'expense' | 'transfer'>(initialType || 'expense');
@@ -315,31 +323,31 @@ export function TransactionListClient({
     setTransferSubMode(sub);
     setFormError('');
     if (sub === 'withdraw') {
-      const from = defaultBank?.id || accounts[0]?.id || '';
-      const to = (cashAccount && cashAccount.id !== from ? cashAccount.id : accounts.find(a => a.id !== from)?.id) || '';
+      const from = defaultBank?.id || selectableAccounts[0]?.id || '';
+      const to = (cashAccount && cashAccount.id !== from ? cashAccount.id : selectableAccounts.find(a => a.id !== from)?.id) || '';
       setFormAccount(from);
       setFormToAccount(to);
       if (!editingTx) {
-        const fromAcc = accounts.find(a => a.id === from);
+        const fromAcc = selectableAccounts.find(a => a.id === from);
         setFormName(`Tarik Tunai: ${fromAcc?.name || 'ATM'} → Tunai`);
       }
     } else if (sub === 'deposit') {
-      const from = cashAccount?.id || accounts[0]?.id || '';
-      const to = (defaultBank && defaultBank.id !== from ? defaultBank.id : accounts.find(a => a.id !== from)?.id) || '';
+      const from = cashAccount?.id || selectableAccounts[0]?.id || '';
+      const to = (defaultBank && defaultBank.id !== from ? defaultBank.id : selectableAccounts.find(a => a.id !== from)?.id) || '';
       setFormAccount(from);
       setFormToAccount(to);
       if (!editingTx) {
-        const toAcc = accounts.find(a => a.id === to);
+        const toAcc = selectableAccounts.find(a => a.id === to);
         setFormName(`Setor Tunai: Tunai → ${toAcc?.name || 'Bank'}`);
       }
     } else {
-      const from = defaultAccount?.id || accounts[0]?.id || '';
-      const to = accounts.find(a => a.id !== from)?.id || '';
+      const from = defaultAccount?.id || selectableAccounts[0]?.id || '';
+      const to = selectableAccounts.find(a => a.id !== from)?.id || '';
       setFormAccount(from);
       setFormToAccount(to);
       if (!editingTx) {
-        const fromAcc = accounts.find(a => a.id === from);
-        const toAcc = accounts.find(a => a.id === to);
+        const fromAcc = selectableAccounts.find(a => a.id === from);
+        const toAcc = selectableAccounts.find(a => a.id === to);
         setFormName(`Transfer: ${fromAcc?.name || 'Dompet'} → ${toAcc?.name || 'Dompet'}`);
       }
     }
@@ -817,8 +825,8 @@ export function TransactionListClient({
         <RecurringManager
           recurringList={recurringList}
           categories={categories}
-          currentMonth={currentMonth}
-          currentYear={currentYear}
+          currentMonth={resolvedMonth}
+          currentYear={resolvedYear}
         />
       )}
 
@@ -1289,9 +1297,9 @@ export function TransactionListClient({
                       className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white font-medium focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white"
                     >
                       <option value="">Pilih Dompet Sumber</option>
-                      {accounts.map(acc => (
+                      {selectableAccounts.map(acc => (
                         <option key={acc.id} value={acc.id} disabled={acc.id === formToAccount}>
-                          {acc.name} ({formatCurrency(acc.balance)})
+                          {acc.name} ({formatMasked(acc.balance)})
                         </option>
                       ))}
                     </select>
@@ -1308,9 +1316,9 @@ export function TransactionListClient({
                       className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white font-medium focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white"
                     >
                       <option value="">Pilih Dompet Tujuan</option>
-                      {accounts.map(acc => (
+                      {selectableAccounts.map(acc => (
                         <option key={acc.id} value={acc.id} disabled={acc.id === formAccount}>
-                          {acc.name} ({formatCurrency(acc.balance)})
+                          {acc.name} ({formatMasked(acc.balance)})
                         </option>
                       ))}
                     </select>
@@ -1547,8 +1555,8 @@ export function TransactionListClient({
                 </div>
 
                 {/* Gojek-Style Wallet Dropdown Selector */}
-                {accounts.length > 0 && (() => {
-                  const selectedAcc = accounts.find(a => a.id === formAccount);
+                {selectableAccounts.length > 0 && (() => {
+                  const selectedAcc = selectableAccounts.find(a => a.id === formAccount);
                   const accIconFor = (type: string) =>
                     type === 'bank' ? Building2 : type === 'cash' ? Coins : type === 'ewallet' ? Smartphone : Wallet;
                   const SelIcon = accIconFor(selectedAcc?.type || '');
@@ -1559,7 +1567,7 @@ export function TransactionListClient({
                           {formType === 'expense' ? 'Sumber Dompet (Saldo Berkurang)' : 'Dompet Penerima (Saldo Masuk)'}
                         </label>
                         <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
-                          {accounts.length} dompet
+                          {selectableAccounts.length} dompet
                         </span>
                       </div>
 
@@ -1594,7 +1602,7 @@ export function TransactionListClient({
                               {selectedAcc?.name || 'Pilih dompet...'}
                             </div>
                             <div className="text-[10px] text-zinc-400 dark:text-zinc-500 tabular-nums">
-                              {selectedAcc ? `Saldo ${formatCurrency(selectedAcc.balance)}` : 'Pilih sumber dana transaksi ini'}
+                              {selectedAcc ? `Saldo ${formatMasked(selectedAcc.balance)}` : 'Pilih sumber dana transaksi ini'}
                             </div>
                           </div>
                         </div>
@@ -1616,7 +1624,7 @@ export function TransactionListClient({
                             </p>
                           </DialogHeader>
                           <div className="flex-1 overflow-y-auto p-3 space-y-1">
-                            {accounts.map(acc => {
+                            {selectableAccounts.map(acc => {
                               const isSelected = formAccount === acc.id;
                               const AccIcon = accIconFor(acc.type);
                               return (
@@ -1660,7 +1668,7 @@ export function TransactionListClient({
                                         'text-[11px] tabular-nums',
                                         isSelected ? 'opacity-80' : 'text-zinc-500 dark:text-zinc-400'
                                       )}>
-                                        {formatCurrency(acc.balance)}
+                                        {formatMasked(acc.balance)}
                                       </div>
                                     </div>
                                   </div>
@@ -1820,9 +1828,11 @@ export function TransactionListClient({
                             : 'text-emerald-600 dark:text-emerald-400'
                         )}
                       >
-                        {isOver
-                          ? `-${formatCurrency(Math.abs(projectedRemaining))}`
-                          : formatCurrency(projectedRemaining)}
+                        {showBalance
+                          ? isOver
+                            ? `-${formatCurrency(Math.abs(projectedRemaining))}`
+                            : formatCurrency(projectedRemaining)
+                          : '••••••'}
                       </span>
                     </div>
                     <div className="w-full h-1.5 bg-white/80 dark:bg-zinc-800 rounded-full overflow-hidden">
@@ -1835,7 +1845,7 @@ export function TransactionListClient({
                       />
                     </div>
                     <div className="flex justify-between text-[10px] text-zinc-500 dark:text-zinc-400 tabular-nums">
-                      <span>Proyeksi terpakai: {formatCurrency(projectedSpent)} / {formatCurrency(matchedBudget.budgetAmount)}</span>
+                      <span>Proyeksi terpakai: {formatMasked(projectedSpent)} / {formatMasked(matchedBudget.budgetAmount)}</span>
                       <span className="font-bold">{projectedPct}%</span>
                     </div>
                   </div>
@@ -1881,13 +1891,13 @@ export function TransactionListClient({
                       <div className="flex items-center justify-between">
                         <span className="text-zinc-600 dark:text-zinc-400">{fromAcc.name} (Berkurang):</span>
                         <span className="font-semibold text-rose-600 dark:text-rose-400 tabular-nums">
-                          {formatCurrency(fromAcc.balance)} → {formatCurrency(fromAcc.balance - numAmt)}
+                          {formatMasked(fromAcc.balance)} → {formatMasked(fromAcc.balance - numAmt)}
                         </span>
                       </div>
                       <div className="flex items-center justify-between">
                         <span className="text-zinc-600 dark:text-zinc-400">{toAcc.name} (Bertambah):</span>
                         <span className="font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                          {formatCurrency(toAcc.balance)} → {formatCurrency(toAcc.balance + numAmt)}
+                          {formatMasked(toAcc.balance)} → {formatMasked(toAcc.balance + numAmt)}
                         </span>
                       </div>
                     </div>

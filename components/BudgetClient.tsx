@@ -79,6 +79,9 @@ export function BudgetClient({
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
+  const totalPages = Math.max(1, Math.ceil(budgets.length / pageSize));
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+
   const totalBudget = budgets.reduce((s, b) => s + b.amount, 0);
   const totalSpent = budgets.reduce((s, b) => s + b.spent, 0);
   const totalRemaining = totalBudget - totalSpent;
@@ -318,7 +321,7 @@ export function BudgetClient({
         <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 shadow-[0_1px_3px_rgba(0,0,0,0.02)] overflow-hidden transition-colors">
           <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
           {budgets
-            .slice((currentPage - 1) * pageSize, currentPage * pageSize)
+            .slice((safeCurrentPage - 1) * pageSize, safeCurrentPage * pageSize)
             .map(budget => {
             const pct = Math.min(budget.percentage, 100);
             const isDanger = budget.percentage > 90;
@@ -374,7 +377,7 @@ export function BudgetClient({
           </div>
 
           <PaginationBar
-            currentPage={currentPage}
+            currentPage={safeCurrentPage}
             totalItems={budgets.length}
             pageSize={pageSize}
             onPageChange={setCurrentPage}
@@ -387,7 +390,7 @@ export function BudgetClient({
 
       {/* Modernized Form Dialog (No Horizontal Scroll, No Native Select) */}
       <Dialog open={showForm} onOpenChange={(open) => { if (!open) { setShowForm(false); resetForm(); } }}>
-        <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-5 sm:p-6 overflow-x-hidden">
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-5 sm:p-6 overflow-x-hidden">
           <DialogHeader>
             <DialogTitle className="font-bold text-base text-zinc-900 dark:text-white">
               {editBudget ? 'Ubah Alokasi Anggaran' : 'Tetapkan Anggaran Baru'}
@@ -399,32 +402,38 @@ export function BudgetClient({
               <label className="font-semibold text-zinc-700 dark:text-zinc-300 block">
                 Pilih Pos Kategori Belanja
               </label>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-44 overflow-y-auto pr-0.5">
-                {(editBudget ? categories : availableCategories).map(cat => {
-                  const isSelected = formCategory === cat.id;
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      disabled={!!editBudget}
-                      onClick={() => setFormCategory(cat.id)}
-                      className={cn(
-                        'p-2.5 rounded-xl border text-left font-bold text-xs flex items-center gap-2 transition-all touch-manipulation',
-                        isSelected
-                          ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white shadow-sm'
-                          : 'bg-zinc-50 dark:bg-zinc-800/80 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700 hover:border-zinc-400',
-                        editBudget && !isSelected && 'opacity-40 cursor-not-allowed'
-                      )}
-                    >
-                      <span
-                        className="w-2.5 h-2.5 rounded-full flex-shrink-0"
-                        style={{ backgroundColor: cat.color || '#10b981' }}
-                      />
-                      <span className="truncate">{cat.name}</span>
-                    </button>
-                  );
-                })}
-              </div>
+              {!editBudget && availableCategories.length === 0 ? (
+                <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/70 border border-zinc-200/80 dark:border-zinc-700 text-zinc-500 dark:text-zinc-400 text-xs">
+                  Semua kategori pengeluaran sudah memiliki anggaran di siklus ini. Kamu bisa mengedit anggaran yang sudah ada atau menambah kategori baru di Pengaturan.
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-44 overflow-y-auto pr-0.5">
+                  {(editBudget ? categories : availableCategories).map(cat => {
+                    const isSelected = formCategory === cat.id;
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        disabled={!!editBudget}
+                        onClick={() => setFormCategory(cat.id)}
+                        className={cn(
+                          'p-2.5 rounded-xl border text-left font-bold text-xs flex items-center gap-2 transition-all touch-manipulation',
+                          isSelected
+                            ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white shadow-sm'
+                            : 'bg-zinc-50 dark:bg-zinc-800/80 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700 hover:border-zinc-400',
+                          editBudget && !isSelected && 'opacity-40 cursor-not-allowed'
+                        )}
+                      >
+                        <span
+                          className="w-2.5 h-2.5 rounded-full flex-shrink-0"
+                          style={{ backgroundColor: cat.color || '#10b981' }}
+                        />
+                        <span className="truncate">{cat.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             {/* Hero Currency Input + 2-Row Preset Grid */}
@@ -492,7 +501,7 @@ export function BudgetClient({
 
       {/* Rollover Surplus from Previous Cycle Modal */}
       <Dialog open={showRollover} onOpenChange={setShowRollover}>
-        <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 p-6">
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 p-6">
           <DialogHeader>
             <DialogTitle className="font-bold text-base text-zinc-900 dark:text-white flex items-center gap-2">
               <RotateCcw className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -528,12 +537,12 @@ export function BudgetClient({
                         {item.categoryName}
                       </p>
                       <p className="text-[10.5px] text-zinc-500 dark:text-zinc-400 tabular-nums">
-                        Terpakai {formatCurrency(item.prevSpent)} / {formatCurrency(item.prevBudget)}
+                        Terpakai {formatMasked(item.prevSpent)} / {formatMasked(item.prevBudget)}
                       </p>
                     </div>
                   </div>
                   <span className="font-extrabold text-xs text-emerald-600 dark:text-emerald-400 tabular-nums flex-shrink-0">
-                    +{formatCurrency(item.surplus)}
+                    {showBalance ? `+${formatCurrency(item.surplus)}` : '••••••'}
                   </span>
                 </label>
               );
@@ -543,7 +552,7 @@ export function BudgetClient({
           <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/70 border border-zinc-200/70 dark:border-zinc-700 text-xs">
             <span className="font-medium text-zinc-500 dark:text-zinc-400">Total ditambahkan ke siklus ini</span>
             <strong className="font-extrabold text-sm text-emerald-600 dark:text-emerald-400 tabular-nums">
-              +{formatCurrency(selectedRolloverTotal)}
+              {showBalance ? `+${formatCurrency(selectedRolloverTotal)}` : '••••••'}
             </strong>
           </div>
 

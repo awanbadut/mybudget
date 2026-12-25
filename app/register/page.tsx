@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Eye, EyeOff, Loader2, CheckCircle2, BriefcaseBusiness, GraduationCap } from 'lucide-react';
 import { registerAction } from '@/actions/auth';
+import { formatRupiahInput } from '@/lib/currency';
 import { Logo } from '@/components/Logo';
 
 type UserType = 'employee' | 'student';
@@ -19,6 +20,7 @@ export default function RegisterPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
   const [userType, setUserType] = useState<UserType>('employee');
+  const [salaryInput, setSalaryInput] = useState('4000000');
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -30,6 +32,8 @@ export default function RegisterPage() {
     if (userType === 'student') {
       formData.set('salary', '0');
       formData.set('salaryDate', '1');
+    } else {
+      formData.set('salary', salaryInput.replace(/[^0-9]/g, '') || '0');
     }
 
     startTransition(async () => {
@@ -218,11 +222,12 @@ export default function RegisterPage() {
                   </label>
                   <input
                     name="salary"
-                    type="number"
-                    placeholder="4000000"
-                    defaultValue={4000000}
+                    type="text"
+                    placeholder="4.000.000"
+                    value={formatRupiahInput(salaryInput)}
+                    onChange={(e) => setSalaryInput(e.target.value.replace(/[^0-9]/g, ''))}
                     inputMode="numeric"
-                    className={`${INPUT_CLS} tabular-nums`}
+                    className={`${INPUT_CLS} font-bold tabular-nums`}
                   />
                 </div>
                 <div className="space-y-1.5">

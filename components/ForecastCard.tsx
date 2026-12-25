@@ -1,7 +1,6 @@
 'use client';
 
 import { useMemo } from 'react';
-import { formatCurrency } from '@/lib/currency';
 import { useBalanceVisibility } from '@/context/BalanceVisibilityContext';
 import { Wallet, AlertTriangle, Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -25,7 +24,7 @@ export function ForecastCard({
   salaryDate,
   isStudentMode = false,
 }: ForecastCardProps) {
-  const { showBalance, formatMasked } = useBalanceVisibility();
+  const { formatMasked } = useBalanceVisibility();
   const calculation = useMemo(() => {
     const safeElapsed = Math.max(1, elapsedDays);
     const isHistorical = daysRemaining <= 0;
@@ -124,10 +123,10 @@ export function ForecastCard({
           : <Zap className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 flex-shrink-0 mt-0.5" strokeWidth={2.2} />}
         <p>
           {calculation.status === 'deficit'
-            ? `Sisa saldo habis sebelum ${isStudentMode ? 'akhir bulan' : 'gajian'} jika pola belanja berlanjut. Batasi maksimal ${formatCurrency(calculation.safeDailyCeiling)}/hari.`
+            ? `Sisa saldo habis sebelum ${isStudentMode ? 'akhir bulan' : 'gajian'} jika pola belanja berlanjut. Batasi maksimal ${formatMasked(calculation.safeDailyCeiling)}/hari.`
             : calculation.status === 'warning'
-            ? `Saldo mulai menipis. Usahakan di bawah ${formatCurrency(calculation.safeDailyCeiling)}/hari agar ada sisa di ${isStudentMode ? 'akhir bulan' : `tanggal ${salaryDate}`}.`
-            : `Ritme belanja terkendali. Proyeksi sisa ${formatCurrency(calculation.projectedEndingBalance)} di ${isStudentMode ? 'akhir bulan' : 'tanggal gajian'}.`}
+            ? `Saldo mulai menipis. Usahakan di bawah ${formatMasked(calculation.safeDailyCeiling)}/hari agar ada sisa di ${isStudentMode ? 'akhir bulan' : `tanggal ${salaryDate}`}.`
+            : `Ritme belanja terkendali. Proyeksi sisa ${formatMasked(calculation.projectedEndingBalance)} di ${isStudentMode ? 'akhir bulan' : 'tanggal gajian'}.`}
         </p>
       </div>
     </div>

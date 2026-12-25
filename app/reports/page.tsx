@@ -4,6 +4,7 @@ import { db } from '@/db';
 import { ReportsClient } from '@/components/ReportsClient';
 import { getUserId } from '@/lib/auth';
 import { getAccounts } from '@/actions/accounts';
+import { getCustodyFunds } from '@/actions/custody';
 import { getCurrentMonth, getRecentCycles } from '@/lib/dates';
 import { getOrInitializeBudgets } from '@/lib/budget-utils';
 
@@ -11,7 +12,7 @@ export default async function ReportsPage() {
   const userId = await getUserId();
   const { month: currentMonth, year: currentYear } = getCurrentMonth();
 
-  const [allTransactions, savingsGoals, debtsList, userSettings, categories, accountsRes, currentBudgets] =
+  const [allTransactions, savingsGoals, debtsList, userSettings, categories, accountsRes, currentBudgets, custodyRes] =
     await Promise.all([
       db.query.transactions.findMany({
         where: (t, { eq: eqFn }) => eqFn(t.userId, userId),
@@ -34,6 +35,7 @@ export default async function ReportsPage() {
       }),
       getAccounts(),
       getOrInitializeBudgets(userId, currentMonth, currentYear),
+      getCustodyFunds(),
     ]);
 
   const salary = userSettings?.salary || 0;
@@ -54,6 +56,7 @@ export default async function ReportsPage() {
       debts={debtsList}
       categories={categories}
       accounts={accountsRes.data || []}
+      custodyFunds={custodyRes.data || []}
       cycles={cycles}
       budgets={currentBudgets}
       foodBudgetTotal={userSettings?.foodBudget || 0}

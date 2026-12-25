@@ -4,6 +4,7 @@ import { db } from '@/db';
 import { debts, debtInstallments, transactions } from '@/db/schema';
 import { DebtSchema, InstallmentSchema, UpdateInstallmentSchema } from '@/lib/validation';
 import { safeRevalidate, getUserId } from '@/lib/server-utils';
+import { syncPrimaryGoalWithSavingsWallet } from '@/lib/savings-sync';
 import { getJakartaTodayString } from '@/lib/dates';
 import { eq, and, inArray } from 'drizzle-orm';
 
@@ -73,8 +74,11 @@ export async function deleteDebt(id: string) {
 
     await db.delete(debts)
       .where(and(eq(debts.id, id), eq(debts.userId, userId)));
+    await syncPrimaryGoalWithSavingsWallet(userId);
     safeRevalidate('/debts');
     safeRevalidate('/transactions');
+    safeRevalidate('/savings');
+    safeRevalidate('/interest');
     safeRevalidate('/budget');
     safeRevalidate('/');
     safeRevalidate('/reports');
@@ -130,6 +134,12 @@ export async function updateInstallment(id: string, data: unknown) {
     if (!inst || inst.debt?.userId !== userId) {
       return { success: false, error: 'Data angsuran tidak ditemukan.' };
     }
+    if (inst.status === 'paid') {
+      return {
+        success: false,
+        error: 'Batalkan status lunas terlebih dahulu sebelum mengubah nominal atau jadwal cicilan.',
+      };
+    }
 
     const [updated] = await db.update(debtInstallments)
       .set({ ...validated, updatedAt: new Date() })
@@ -170,6 +180,12 @@ export async function deleteInstallment(id: string) {
     if (!inst || inst.debt?.userId !== userId) {
       return { success: false, error: 'Data angsuran tidak ditemukan.' };
     }
+    if (inst.status === 'paid') {
+      return {
+        success: false,
+        error: 'Batalkan status lunas terlebih dahulu sebelum mengubah nominal atau jadwal cicilan.',
+      };
+    }
 
     // Remove linked cash-ledger transaction if this installment had been paid from a wallet
     await db.delete(transactions).where(
@@ -187,9 +203,12 @@ export async function deleteInstallment(id: string) {
     await db.update(debts)
       .set({ status: nextStatus, updatedAt: new Date() })
       .where(and(eq(debts.id, inst.debtId), eq(debts.userId, userId)));
+    await syncPrimaryGoalWithSavingsWallet(userId);
 
     safeRevalidate('/debts');
     safeRevalidate('/transactions');
+    safeRevalidate('/savings');
+    safeRevalidate('/interest');
     safeRevalidate('/budget');
     safeRevalidate('/');
     safeRevalidate('/reports');
@@ -211,6 +230,12 @@ export async function markInstallmentPaid(id: string, accountId?: string | null)
     if (!inst || inst.debt?.userId !== userId) {
       return { success: false, error: 'Data angsuran tidak ditemukan.' };
     }
+    if (inst.status === 'paid') {
+      return {
+        success: false,
+        error: 'Batalkan status lunas terlebih dahulu sebelum mengubah nominal atau jadwal cicilan.',
+      };
+    }
 
     // Idempotency guard: prevent duplicate expense deduction on double-click / repeat call
     if (inst.status === 'paid') {
@@ -220,17 +245,25 @@ export async function markInstallmentPaid(id: string, accountId?: string | null)
     if (accountId) {
       const acc = await db.query.accounts.findFirst({
         where: (a, { and: aFn, eq: eFn }) => aFn(eFn(a.id, accountId), eFn(a.userId, userId)),
-        columns: { id: true },
+        columns: { id: true, type: true },
       });
       if (!acc) {
         return { success: false, error: 'Dompet sumber pembayaran tidak valid.' };
       }
+      if (acc.type === 'custody') {
+        return { success: false, error: 'Kantong Titipan tidak dapat digunakan untuk membayar cicilan pribadi.' };
+      }
     }
 
+    // Atomic state transition prevents duplicate expense deduction on concurrent double-clicks
     const [updated] = await db.update(debtInstallments)
       .set({ status: 'paid', paidAt: new Date(), updatedAt: new Date() })
-      .where(eq(debtInstallments.id, id))
+      .where(and(eq(debtInstallments.id, id), eq(debtInstallments.status, 'pending')))
       .returning();
+
+    if (!updated) {
+      return { success: true };
+    }
 
     if (updated) {
       // Record expense transaction in selected wallet if accountId is provided
@@ -268,9 +301,12 @@ export async function markInstallmentPaid(id: string, accountId?: string | null)
           .set({ status: 'paid', updatedAt: new Date() })
           .where(and(eq(debts.id, updated.debtId), eq(debts.userId, userId)));
       }
+      await syncPrimaryGoalWithSavingsWallet(userId);
     }
     safeRevalidate('/debts');
     safeRevalidate('/transactions');
+    safeRevalidate('/savings');
+    safeRevalidate('/interest');
     safeRevalidate('/budget');
     safeRevalidate('/');
     safeRevalidate('/reports');
@@ -292,6 +328,12 @@ export async function markInstallmentUnpaid(id: string) {
     if (!inst || inst.debt?.userId !== userId) {
       return { success: false, error: 'Data angsuran tidak ditemukan.' };
     }
+    if (inst.status === 'paid') {
+      return {
+        success: false,
+        error: 'Batalkan status lunas terlebih dahulu sebelum mengubah nominal atau jadwal cicilan.',
+      };
+    }
 
     const [updated] = await db.update(debtInstallments)
       .set({ status: 'pending', paidAt: null, updatedAt: new Date() })
@@ -312,9 +354,12 @@ export async function markInstallmentUnpaid(id: string) {
       await db.update(debts)
         .set({ status: 'active', updatedAt: new Date() })
         .where(and(eq(debts.id, updated.debtId), eq(debts.userId, userId)));
+      await syncPrimaryGoalWithSavingsWallet(userId);
     }
     safeRevalidate('/debts');
     safeRevalidate('/transactions');
+    safeRevalidate('/savings');
+    safeRevalidate('/interest');
     safeRevalidate('/budget');
     safeRevalidate('/');
     safeRevalidate('/reports');

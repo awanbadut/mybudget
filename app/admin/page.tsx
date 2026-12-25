@@ -79,8 +79,10 @@ export default async function AdminPage() {
       .filter((t) => t.type === 'expense')
       .reduce((sum, t) => sum + t.amount, 0);
 
-    const totalWalletsBalance = userAccounts.reduce((sum, a) => sum + a.balance, 0);
-    const realAvailableBalance = userAccounts.length > 0 ? totalWalletsBalance : (income - expense);
+    const operationalWalletsBalance = userAccounts
+      .filter((a) => a.type !== 'savings' && a.type !== 'custody')
+      .reduce((sum, a) => sum + a.balance, 0);
+    const realAvailableBalance = userAccounts.length > 0 ? operationalWalletsBalance : (income - expense);
 
     const savings = u.savingsGoals.reduce((sum, g) => sum + (g.currentAmount || 0), 0);
     const activeDebts = u.debts.filter((d) => d.status === 'active');

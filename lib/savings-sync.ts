@@ -40,6 +40,23 @@ export async function syncPrimaryGoalWithSavingsWallet(userId: string) {
       totalBalance += (w.initialBalance || 0) + delta;
     }
 
+    // Subtract any active custody funds (uang titipan) parked inside savings wallets
+    try {
+      const savIds = savWallets.map((w) => w.id);
+      const activeCustody = await db.query.custodyFunds.findMany({
+        where: (c, { and: aFn, eq: eFn, ne, inArray }) =>
+          aFn(eFn(c.userId, userId), ne(c.status, 'returned'), inArray(c.accountId, savIds)),
+        columns: { totalAmount: true, returnedAmount: true },
+      });
+      const heldInSavings = activeCustody.reduce(
+        (sum, c) => sum + Math.max(0, (c.totalAmount || 0) - (c.returnedAmount || 0)),
+        0
+      );
+      totalBalance -= heldInSavings;
+    } catch {
+      // Ignore if custody_funds table does not exist yet
+    }
+
     const syncedAmount = Math.max(0, totalBalance);
     if (goals[0].currentAmount !== syncedAmount) {
       await db

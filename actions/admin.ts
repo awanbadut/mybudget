@@ -567,6 +567,7 @@ export async function adminFlushCacheAction() {
     safeRevalidate('/reports');
     safeRevalidate('/transactions');
     safeRevalidate('/savings');
+    safeRevalidate('/interest');
     safeRevalidate('/debts');
     safeRevalidate('/settings');
     return { success: true, timestamp: new Date().toISOString() };

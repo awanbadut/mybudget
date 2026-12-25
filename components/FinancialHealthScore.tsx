@@ -3,7 +3,6 @@
 import { useMemo, useState } from 'react';
 import { Activity, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { formatCurrency } from '@/lib/currency';
 
 interface BudgetStatus {
   amount: number;

@@ -3,9 +3,10 @@
 import { useState, useTransition, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { createAccount, updateAccount, deleteAccount, AccountWithBalance } from '@/actions/accounts';
+import { formatRupiahInput } from '@/lib/currency';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import { Building2, Smartphone, Coins, Wallet, CreditCard, Trash2, PiggyBank, ShieldCheck } from 'lucide-react';
+import { Building2, Smartphone, Coins, Trash2, PiggyBank, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 
@@ -91,11 +92,19 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
       return;
     }
 
-    const parsedInterest = Math.min(100, Math.max(0, parseFloat(interestRate.replace(',', '.')) || 0));
-    const parsedTax = Math.min(100, Math.max(0, parseFloat(taxRate.replace(',', '.')) || 0));
+    const isInterestEligible = type === 'bank' || type === 'savings' || type === 'ewallet';
+    const parsedInterest = isInterestEligible
+      ? Math.min(100, Math.max(0, parseFloat(interestRate.replace(',', '.')) || 0))
+      : 0;
+    const parsedTax = isInterestEligible
+      ? Math.min(100, Math.max(0, parseFloat(taxRate.replace(',', '.')) || 0))
+      : 20;
     const parsedPayoutDay = Math.min(31, Math.max(0, parseInt(payoutDay, 10) || 0));
-    const parsedAdminFee = Math.max(0, parseInt(monthlyAdminFee.replace(/[^0-9]/g, ''), 10) || 0);
+    const parsedAdminFee = isInterestEligible
+      ? Math.max(0, parseInt(monthlyAdminFee.replace(/[^0-9]/g, ''), 10) || 0)
+      : 0;
     const parsedAdminDay = Math.min(31, Math.max(0, parseInt(adminFeeDay, 10) || 0));
+    const effectiveIsDefault = type === 'custody' || type === 'savings' ? false : isDefault;
 
     startTransition(async () => {
       if (account) {
@@ -106,7 +115,7 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
           initialBalance: numBalance,
           color,
           icon,
-          isDefault,
+          isDefault: effectiveIsDefault,
           interestRate: parsedInterest,
           taxRate: parsedTax,
           interestPayoutFrequency: payoutFreq,
@@ -131,7 +140,7 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
           initialBalance: numBalance,
           color,
           icon,
-          isDefault,
+          isDefault: effectiveIsDefault,
           interestRate: parsedInterest,
           taxRate: parsedTax,
           interestPayoutFrequency: payoutFreq,
@@ -167,6 +176,7 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
         toast({ title: 'Dompet Dihapus' });
         onOpenChange(false);
         if (onSuccess) onSuccess();
+        else router.refresh();
       } else {
         setError(res.error || 'Gagal menghapus dompet.');
       }
@@ -176,7 +186,7 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
   return (
     <>
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-xl p-6">
+      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-xl p-6">
         <DialogHeader>
           <div className="flex items-center justify-between">
             <DialogTitle className="font-bold text-base text-zinc-900 dark:text-white">
@@ -375,7 +385,7 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
                     type="text"
                     inputMode="numeric"
                     placeholder="0"
-                    value={monthlyAdminFee}
+                    value={formatRupiahInput(monthlyAdminFee)}
                     onChange={(e) => setMonthlyAdminFee(e.target.value.replace(/[^0-9]/g, ''))}
                     className="w-full px-3 py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl font-bold text-zinc-900 dark:text-white tabular-nums"
                   />
@@ -413,21 +423,23 @@ export function AccountModal({ open, onOpenChange, account, onSuccess }: Account
             </div>
           </div>
 
-          <div className="flex items-center gap-2 pt-1">
-            <input
-              type="checkbox"
-              id="isDefaultAccount"
-              checked={isDefault}
-              disabled={Boolean(account?.isDefault)}
-              onChange={(e) => setIsDefault(e.target.checked)}
-              className="w-4 h-4 rounded text-zinc-900 focus:ring-zinc-900 dark:focus:ring-white border-zinc-300 dark:border-zinc-700 disabled:opacity-60"
-            />
-            <label htmlFor="isDefaultAccount" className="font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer">
-              {account?.isDefault
-                ? 'Dompet Utama saat ini (pilih dompet lain sebagai default untuk memindahkan)'
-                : 'Jadikan Dompet Utama (Default)'}
-            </label>
-          </div>
+          {type !== 'custody' && type !== 'savings' && (
+            <div className="flex items-center gap-2 pt-1">
+              <input
+                type="checkbox"
+                id="isDefaultAccount"
+                checked={isDefault}
+                disabled={Boolean(account?.isDefault)}
+                onChange={(e) => setIsDefault(e.target.checked)}
+                className="w-4 h-4 rounded text-zinc-900 focus:ring-zinc-900 dark:focus:ring-white border-zinc-300 dark:border-zinc-700 disabled:opacity-60"
+              />
+              <label htmlFor="isDefaultAccount" className="font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer">
+                {account?.isDefault
+                  ? 'Dompet Utama saat ini (pilih dompet lain sebagai default untuk memindahkan)'
+                  : 'Jadikan Dompet Utama (Default)'}
+              </label>
+            </div>
+          )}
 
           <DialogFooter className="pt-3 flex gap-2 sm:justify-end">
             <button

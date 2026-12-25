@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { formatCurrency } from '@/lib/currency';
+import { formatCurrency, formatRupiahInput } from '@/lib/currency';
 import { formatDateShort, getJakartaTodayString } from '@/lib/dates';
 import { AccountWithBalance } from '@/actions/accounts';
 import {
@@ -12,6 +12,7 @@ import {
   deleteCustodyFund,
 } from '@/actions/custody';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useToast } from '@/hooks/use-toast';
 import { useBalanceVisibility } from '@/context/BalanceVisibilityContext';
 import {
@@ -60,9 +61,11 @@ export function CustodyFundsSection({ custodyFunds, accounts }: CustodyFundsSect
   const [isPending, startTransition] = useTransition();
 
   const operationalAccounts = accounts.filter((a) => a.type !== 'savings' && a.type !== 'custody');
+  const bankAndSavingsAccounts = accounts.filter((a) => a.type !== 'custody');
   const defaultAcc =
     operationalAccounts.find((a) => a.isDefault) ||
     operationalAccounts[0] ||
+    bankAndSavingsAccounts[0] ||
     accounts[0];
 
   // Add Custody Fund modal state
@@ -83,6 +86,7 @@ export function CustodyFundsSection({ custodyFunds, accounts }: CustodyFundsSect
 
   // Delete confirmation & expand history
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [pendingDeleteReturnId, setPendingDeleteReturnId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const activeItems = custodyFunds.filter((c) => c.status !== 'returned');
@@ -179,11 +183,14 @@ export function CustodyFundsSection({ custodyFunds, accounts }: CustodyFundsSect
     });
   }
 
-  function handleDeleteReturn(returnId: string) {
+  function confirmDeleteReturn() {
+    if (!pendingDeleteReturnId) return;
+    const returnId = pendingDeleteReturnId;
     startTransition(async () => {
       const res = await deleteCustodyReturn(returnId);
       if (res.success) {
         toast({ title: 'Riwayat pengembalian dibatalkan ✓' });
+        setPendingDeleteReturnId(null);
         router.refresh();
       } else {
         toast({ title: res.error || 'Gagal menghapus pengembalian', variant: 'destructive' });
@@ -437,7 +444,7 @@ export function CustodyFundsSection({ custodyFunds, accounts }: CustodyFundsSect
                         </div>
                         <button
                           type="button"
-                          onClick={() => handleDeleteReturn(r.id)}
+                          onClick={() => setPendingDeleteReturnId(r.id)}
                           disabled={isPending}
                           className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors"
                           title="Batalkan pengembalian ini"
@@ -456,7 +463,7 @@ export function CustodyFundsSection({ custodyFunds, accounts }: CustodyFundsSect
 
       {/* Modal: Catat Uang Titipan Baru */}
       <Dialog open={showAddModal} onOpenChange={setShowAddModal}>
-        <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-3xl shadow-xl p-6">
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-3xl shadow-xl p-6">
           <DialogHeader>
             <DialogTitle className="font-bold text-base text-zinc-900 dark:text-white flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
@@ -481,8 +488,8 @@ export function CustodyFundsSection({ custodyFunds, accounts }: CustodyFundsSect
               <input
                 type="text"
                 inputMode="numeric"
-                placeholder="500000"
-                value={totalAmount}
+                placeholder="500.000"
+                value={formatRupiahInput(totalAmount)}
                 onChange={(e) => setTotalAmount(e.target.value.replace(/[^0-9]/g, ''))}
                 className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl font-bold text-base text-zinc-900 dark:text-white tabular-nums outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white"
               />
@@ -516,7 +523,7 @@ export function CustodyFundsSection({ custodyFunds, accounts }: CustodyFundsSect
                   onChange={(e) => setTargetAccountId(e.target.value)}
                   className="w-full px-3 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white outline-none"
                 >
-                  {accounts.map((acc) => (
+                  {bankAndSavingsAccounts.map((acc) => (
                     <option key={acc.id} value={acc.id}>
                       {acc.name}
                     </option>
@@ -560,7 +567,7 @@ export function CustodyFundsSection({ custodyFunds, accounts }: CustodyFundsSect
 
       {/* Modal: Kembalikan / Cairkan Uang Titipan */}
       <Dialog open={Boolean(returnTarget)} onOpenChange={(open) => !open && setReturnTarget(null)}>
-        <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-3xl shadow-xl p-6">
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-3xl shadow-xl p-6">
           <DialogHeader>
             <DialogTitle className="font-bold text-base text-zinc-900 dark:text-white">
               Kembalikan Titipan · {returnTarget?.ownerName}
@@ -582,7 +589,8 @@ export function CustodyFundsSection({ custodyFunds, accounts }: CustodyFundsSect
               <input
                 type="text"
                 inputMode="numeric"
-                value={returnAmount}
+                placeholder="0"
+                value={formatRupiahInput(returnAmount)}
                 onChange={(e) => setReturnAmount(e.target.value.replace(/[^0-9]/g, ''))}
                 className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl font-bold text-base text-zinc-900 dark:text-white tabular-nums outline-none"
               />
@@ -605,11 +613,13 @@ export function CustodyFundsSection({ custodyFunds, accounts }: CustodyFundsSect
                   onChange={(e) => setReturnAccountId(e.target.value)}
                   className="w-full px-3 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white outline-none"
                 >
-                  {accounts.map((acc) => (
-                    <option key={acc.id} value={acc.id}>
-                      {acc.name}
-                    </option>
-                  ))}
+                  {accounts
+                    .filter((acc) => acc.type !== 'custody' || acc.id === returnTarget?.account?.id)
+                    .map((acc) => (
+                      <option key={acc.id} value={acc.id}>
+                        {acc.name}
+                      </option>
+                    ))}
                   <option value="none">Tanpa potong saldo dompet</option>
                 </select>
               </div>
@@ -677,6 +687,17 @@ export function CustodyFundsSection({ custodyFunds, accounts }: CustodyFundsSect
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={Boolean(pendingDeleteReturnId)}
+        onOpenChange={(o) => !o && setPendingDeleteReturnId(null)}
+        title="Batalkan pengembalian titipan?"
+        description="Riwayat pengembalian ini akan dihapus dan saldo titipan serta rekening terkait akan dikembalikan seperti semula."
+        confirmLabel="Ya, Batalkan"
+        destructive
+        pending={isPending}
+        onConfirm={confirmDeleteReturn}
+      />
     </div>
   );
 }

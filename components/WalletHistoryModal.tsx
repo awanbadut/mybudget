@@ -1,8 +1,10 @@
 'use client';
 
 import { useState, useMemo, useTransition, useEffect } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { useBalanceVisibility } from '@/context/BalanceVisibilityContext';
 import { formatCurrency } from '@/lib/currency';
 import { formatDateShort, getJakartaTodayString } from '@/lib/dates';
 import { AccountWithBalance } from '@/actions/accounts';
@@ -80,7 +82,9 @@ export function WalletHistoryModal({
 }: WalletHistoryModalProps) {
   const router = useRouter();
   const { toast } = useToast();
+  const { showBalance } = useBalanceVisibility();
   const [isPending, startTransition] = useTransition();
+  const formatMasked = (val: number) => (showBalance ? formatCurrency(val) : '••••••');
 
   const [selectedCycle, setSelectedCycle] = useState<string>(
     initialCycleOffset === 'all' ? 'all' : String(initialCycleOffset)
@@ -292,36 +296,47 @@ export function WalletHistoryModal({
                 </p>
                 {heldAmount > 0 && (
                   <div className="mt-1.5 inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/70 dark:border-indigo-800/60 text-[11px] text-indigo-800 dark:text-indigo-200 tabular-nums">
-                    <span>Murni milikmu: <strong>{formatCurrency(account.balance - heldAmount)}</strong></span>
+                    <span>Murni milikmu: <strong>{formatMasked(account.balance - heldAmount)}</strong></span>
                     <span>·</span>
-                    <span>Titipan: <strong>{formatCurrency(heldAmount)}</strong></span>
+                    <span>Titipan: <strong>{formatMasked(heldAmount)}</strong></span>
                     <span>·</span>
-                    <span>Fisik bank: <strong>{formatCurrency(account.balance)}</strong></span>
+                    <span>Fisik bank: <strong>{formatMasked(account.balance)}</strong></span>
                   </div>
                 )}
               </div>
             </div>
 
             <div className="flex items-center gap-1.5 flex-shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowReconcile(v => !v);
-                  if (!showReconcile) {
-                    setActualBalanceInput(String(Math.max(0, account.balance)));
-                  }
-                }}
-                className={cn(
-                  'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-colors touch-manipulation',
-                  showReconcile
-                    ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white'
-                    : 'bg-white dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100'
-                )}
-                title="Sesuaikan saldo aplikasi dengan uang nyata di dompet/ATM"
-              >
-                <Scale className="w-3.5 h-3.5" />
-                <span>Sesuaikan Saldo</span>
-              </button>
+              {account.type === 'custody' ? (
+                <Link
+                  href="/debts?tab=custody"
+                  onClick={() => onOpenChange(false)}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold border bg-indigo-600 hover:bg-indigo-700 text-white border-indigo-600 transition-colors touch-manipulation"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>Kelola Titipan</span>
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowReconcile(v => !v);
+                    if (!showReconcile) {
+                      setActualBalanceInput(String(Math.max(0, account.balance)));
+                    }
+                  }}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-colors touch-manipulation',
+                    showReconcile
+                      ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white'
+                      : 'bg-white dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100'
+                  )}
+                  title="Sesuaikan saldo aplikasi dengan uang nyata di dompet/ATM"
+                >
+                  <Scale className="w-3.5 h-3.5" />
+                  <span>Sesuaikan Saldo</span>
+                </button>
+              )}
 
               {onEditAccount && (
                 <button
@@ -340,7 +355,7 @@ export function WalletHistoryModal({
           </div>
 
           {/* 1-Click Balance Reconciliation Drawer ("Sesuaikan Saldo Nyata") */}
-          {showReconcile && (
+          {showReconcile && account.type !== 'custody' && (
             <div className="mt-3 p-3.5 rounded-2xl bg-amber-50/90 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/70 space-y-2.5 text-xs animate-in fade-in-50">
               <div className="flex items-center justify-between gap-2">
                 <div>
@@ -352,6 +367,12 @@ export function WalletHistoryModal({
                   </p>
                 </div>
               </div>
+
+              {heldAmount > 0 && (
+                <div className="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/80 dark:border-indigo-800/60 text-[11px] text-indigo-800 dark:text-indigo-200">
+                  <strong>Catatan Uang Titipan:</strong> Masukkan <strong>total saldo fisik</strong> yang tertera di m-banking / rekening ini (termasuk uang titipan {formatMasked(heldAmount)}), bukan hanya saldo murni milikmu.
+                </div>
+              )}
 
               <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                 <div className="relative flex-1">
@@ -431,7 +452,7 @@ export function WalletHistoryModal({
                 Saldo Awal
               </span>
               <span className="font-bold text-xs sm:text-sm text-zinc-800 dark:text-zinc-200 tabular-nums">
-                {formatCurrency(account.initialBalance || 0)}
+                {formatMasked(account.initialBalance || 0)}
               </span>
             </div>
 
@@ -440,7 +461,7 @@ export function WalletHistoryModal({
                 Total Masuk (+)
               </span>
               <span className="font-bold text-xs sm:text-sm text-emerald-600 dark:text-emerald-400 tabular-nums">
-                +{formatCurrency(filteredSummary.totalIn)}
+                {showBalance ? `+${formatCurrency(filteredSummary.totalIn)}` : '••••••'}
               </span>
             </div>
 
@@ -449,7 +470,7 @@ export function WalletHistoryModal({
                 Total Berkurang (-)
               </span>
               <span className="font-bold text-xs sm:text-sm text-rose-600 dark:text-rose-400 tabular-nums">
-                -{formatCurrency(filteredSummary.totalOut)}
+                {showBalance ? `-${formatCurrency(filteredSummary.totalOut)}` : '••••••'}
               </span>
             </div>
 
@@ -458,7 +479,7 @@ export function WalletHistoryModal({
                 Saldo Saat Ini
               </span>
               <span className="font-extrabold text-xs sm:text-sm tabular-nums">
-                {formatCurrency(account.balance)}
+                {formatMasked(account.balance)}
               </span>
             </div>
           </div>
@@ -581,7 +602,7 @@ export function WalletHistoryModal({
 
                       {/* Running Balance Step ("history saldo2 kurangnya") */}
                       <div className="mt-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-zinc-100/80 dark:bg-zinc-800/80 text-[10.5px] tabular-nums text-zinc-500 dark:text-zinc-400">
-                        <span>Saldo: {formatCurrency(item.balanceBefore)}</span>
+                        <span>Saldo: {formatMasked(item.balanceBefore)}</span>
                         <ArrowRight className="w-3 h-3 text-zinc-400" />
                         <strong
                           className={cn(
@@ -591,7 +612,7 @@ export function WalletHistoryModal({
                               : 'text-emerald-600 dark:text-emerald-400'
                           )}
                         >
-                          {formatCurrency(item.balanceAfter)}
+                          {formatMasked(item.balanceAfter)}
                         </strong>
                       </div>
                     </div>
@@ -607,8 +628,7 @@ export function WalletHistoryModal({
                           : 'text-emerald-600 dark:text-emerald-400'
                       )}
                     >
-                      {isOut ? '-' : '+'}
-                      {formatCurrency(Math.abs(item.delta))}
+                      {showBalance ? `${isOut ? '-' : '+'}${formatCurrency(Math.abs(item.delta))}` : '••••••'}
                     </span>
                     <span className="text-[10px] text-zinc-400 dark:text-zinc-500">
                       {isOut ? 'Saldo Berkurang' : 'Saldo Masuk'}

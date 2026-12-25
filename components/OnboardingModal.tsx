@@ -5,8 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { updateSettings } from '@/actions/settings';
 import { createSavingsGoal } from '@/actions/savings';
 import { useToast } from '@/hooks/use-toast';
-import { Sparkles, ArrowRight, ArrowLeft, CheckCircle2, Wallet, PieChart, Target, Calculator } from 'lucide-react';
-import { formatCurrency } from '@/lib/currency';
+import { Sparkles, ArrowRight, ArrowLeft, CheckCircle2, Calculator } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
 
@@ -155,7 +154,7 @@ export function OnboardingModal({
       </button>
 
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-5 sm:p-7 w-full">
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-5 sm:p-7 w-full">
           <DialogHeader>
             <div className="flex items-center justify-between pb-1">
               <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">

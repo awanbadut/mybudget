@@ -21,6 +21,7 @@ export async function createCategory(data: unknown) {
     safeRevalidate('/settings');
     safeRevalidate('/transactions');
     safeRevalidate('/budget');
+    safeRevalidate('/reports');
     safeRevalidate('/');
     return { success: true, data: cat };
   } catch (error: any) {

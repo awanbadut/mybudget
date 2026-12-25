@@ -10,7 +10,13 @@ import {
   debtInstallments,
   categories,
   accounts,
+  recurringTransactions,
+  receivables,
+  receivablePayments,
+  custodyFunds,
+  custodyReturns,
 } from '@/db/schema';
+import { eq } from 'drizzle-orm';
 import { getUserId, safeRevalidate } from '@/lib/server-utils';
 import { ExportSchema } from '@/lib/validation';
 
@@ -50,6 +56,14 @@ export async function importData(jsonData: unknown) {
       where: (a, { eq: e }) => e(a.userId, userId),
       orderBy: (a, { desc, asc }) => [desc(a.isDefault), asc(a.name)],
     });
+    const existingTxCount = (
+      await db.query.transactions.findMany({
+        where: (t, { eq: e }) => e(t.userId, userId),
+        columns: { id: true },
+        limit: 1,
+      })
+    ).length;
+
     const accMap: Record<string, string> = {};
     for (const impAcc of parsed.accounts || []) {
       const existing = userAccounts.find(
@@ -57,6 +71,23 @@ export async function importData(jsonData: unknown) {
       );
       if (existing) {
         accMap[impAcc.id] = existing.id;
+        // Restore initial balance & bank interest/admin metadata on empty freshly-seeded wallets
+        if (existingTxCount === 0 && existing.initialBalance === 0) {
+          await db
+            .update(accounts)
+            .set({
+              initialBalance: impAcc.initialBalance || 0,
+              interestRate: impAcc.interestRate ?? existing.interestRate ?? 0,
+              taxRate: impAcc.taxRate ?? existing.taxRate ?? 20,
+              interestPayoutFrequency: impAcc.interestPayoutFrequency ?? existing.interestPayoutFrequency ?? 'monthly',
+              interestPayoutDay: impAcc.interestPayoutDay ?? existing.interestPayoutDay ?? 1,
+              monthlyAdminFee: impAcc.monthlyAdminFee ?? existing.monthlyAdminFee ?? 0,
+              adminFeeDay: impAcc.adminFeeDay ?? existing.adminFeeDay ?? 0,
+              lastAdminFeeMonth: impAcc.lastAdminFeeMonth ?? existing.lastAdminFeeMonth ?? null,
+              updatedAt: new Date(),
+            })
+            .where(eq(accounts.id, existing.id));
+        }
       } else {
         const [newAcc] = await db.insert(accounts).values({
           userId,
@@ -67,32 +98,50 @@ export async function importData(jsonData: unknown) {
           color: impAcc.color ?? '#2563eb',
           icon: impAcc.icon ?? 'Wallet',
           isDefault: userAccounts.length === 0 ? Boolean(impAcc.isDefault) : false,
+          interestRate: impAcc.interestRate ?? 0,
+          taxRate: impAcc.taxRate ?? 20,
+          interestPayoutFrequency: impAcc.interestPayoutFrequency ?? 'monthly',
+          interestPayoutDay: impAcc.interestPayoutDay ?? 1,
+          monthlyAdminFee: impAcc.monthlyAdminFee ?? 0,
+          adminFeeDay: impAcc.adminFeeDay ?? 0,
+          lastAdminFeeMonth: impAcc.lastAdminFeeMonth ?? null,
         }).returning();
         accMap[impAcc.id] = newAcc.id;
         userAccounts.push(newAcc);
       }
     }
-    const defaultAccountId = userAccounts.find(a => a.isDefault)?.id || userAccounts[0]?.id || null;
+    const defaultAccountId =
+      userAccounts.find(a => a.type !== 'custody' && a.type !== 'savings' && a.isDefault)?.id ||
+      userAccounts.find(a => a.type !== 'custody' && a.type !== 'savings')?.id ||
+      userAccounts[0]?.id ||
+      null;
 
-    // 3. Deduplicate & restore transactions (including categoryId === null transfers/non-budget!)
+    // 3. Deduplicate & restore transactions (tracking oldId -> newId for relational links)
     const existingTxs = await db.query.transactions.findMany({
       where: (t, { eq: e }) => e(t.userId, userId),
-      columns: { name: true, amount: true, type: true, transactionDate: true, note: true },
+      columns: { id: true, name: true, amount: true, type: true, transactionDate: true, note: true },
     });
-    const txFingerprints = new Set(
-      existingTxs.map(t => `${t.transactionDate}|${t.type}|${t.amount}|${t.name}|${t.note || ''}`)
+    const txFpToId = new Map<string, string>(
+      existingTxs.map(t => [`${t.transactionDate}|${t.type}|${t.amount}|${t.name}|${t.note || ''}`, t.id])
     );
+    const txMap: Record<string, string> = {};
 
     for (const tx of parsed.transactions || []) {
       const fp = `${tx.transactionDate}|${tx.type}|${tx.amount}|${tx.name}|${tx.note || ''}`;
-      if (txFingerprints.has(fp)) continue;
+      const existingId = txFpToId.get(fp);
+      if (existingId) {
+        if (tx.id) txMap[tx.id] = existingId;
+        continue;
+      }
 
       const mappedCatId = tx.categoryId ? (catMap[tx.categoryId] ?? null) : null;
-      const mappedAccId = tx.accountId ? (accMap[tx.accountId] ?? defaultAccountId) : (tx.type === 'transfer' ? null : defaultAccountId);
+      const mappedAccId = tx.accountId
+        ? (accMap[tx.accountId] ?? defaultAccountId)
+        : (tx.type === 'transfer' ? null : defaultAccountId);
       const mappedToAccId = tx.type === 'transfer' && tx.toAccountId ? (accMap[tx.toAccountId] ?? null) : null;
 
       try {
-        await db.insert(transactions).values({
+        const [insertedTx] = await db.insert(transactions).values({
           userId,
           categoryId: mappedCatId,
           accountId: mappedAccId,
@@ -102,8 +151,11 @@ export async function importData(jsonData: unknown) {
           amount: tx.amount,
           transactionDate: tx.transactionDate,
           note: tx.note ?? null,
-        });
-        txFingerprints.add(fp);
+        }).returning({ id: transactions.id });
+        if (insertedTx) {
+          txFpToId.set(fp, insertedTx.id);
+          if (tx.id) txMap[tx.id] = insertedTx.id;
+        }
         imported++;
       } catch {
         // Skip invalid row
@@ -180,6 +232,7 @@ export async function importData(jsonData: unknown) {
           transactionDate: st.transactionDate,
           note: st.note ?? null,
           accountId: st.accountId ? (accMap[st.accountId] ?? null) : null,
+          transactionId: st.transactionId ? (txMap[st.transactionId] ?? null) : null,
         });
       } catch {
         // Skip
@@ -225,19 +278,155 @@ export async function importData(jsonData: unknown) {
           dueDate: inst.dueDate,
           amount: inst.amount,
           status: inst.status || 'pending',
+          paidAt: inst.paidAt ? new Date(inst.paidAt) : null,
         });
       } catch {
         // Skip
       }
     }
 
+    // 7. Restore recurring transactions
+    try {
+      const existingRec = await db.query.recurringTransactions.findMany({
+        where: (r, { eq: e }) => e(r.userId, userId),
+      });
+      for (const rec of parsed.recurringTransactions || []) {
+        const mappedCatId = catMap[rec.categoryId];
+        if (!mappedCatId) continue;
+        const dup = existingRec.find(
+          (r) => r.name.toLowerCase() === rec.name.toLowerCase() && r.dueDay === rec.dueDay && r.amount === rec.amount
+        );
+        if (dup) continue;
+        await db.insert(recurringTransactions).values({
+          userId,
+          categoryId: mappedCatId,
+          type: rec.type || 'expense',
+          name: rec.name,
+          amount: rec.amount,
+          dueDay: rec.dueDay,
+          isActive: rec.isActive ?? true,
+          note: rec.note ?? null,
+          lastPostedMonth: rec.lastPostedMonth ?? null,
+          lastPostedYear: rec.lastPostedYear ?? null,
+        });
+      }
+    } catch {
+      // Ignore if table absent
+    }
+
+    // 8. Restore receivables & payments
+    try {
+      const existingRcv = await db.query.receivables.findMany({
+        where: (r, { eq: e }) => e(r.userId, userId),
+      });
+      const rcvMap: Record<string, string> = {};
+      for (const r of parsed.receivables || []) {
+        const dup = existingRcv.find(
+          (row) => row.borrowerName.toLowerCase() === r.borrowerName.toLowerCase() && row.totalAmount === r.totalAmount
+        );
+        if (dup) {
+          rcvMap[r.id] = dup.id;
+        } else {
+          const [created] = await db
+            .insert(receivables)
+            .values({
+              userId,
+              borrowerName: r.borrowerName,
+              description: r.description ?? null,
+              totalAmount: r.totalAmount,
+              paidAmount: r.paidAmount || 0,
+              status: r.status || 'active',
+              dueDate: r.dueDate ?? null,
+              accountId: r.accountId ? (accMap[r.accountId] ?? null) : null,
+              lendTransactionId: r.lendTransactionId ? (txMap[r.lendTransactionId] ?? null) : null,
+            })
+            .returning();
+          rcvMap[r.id] = created.id;
+          existingRcv.push(created);
+        }
+      }
+      for (const p of parsed.receivablePayments || []) {
+        const mappedRcvId = rcvMap[p.receivableId];
+        if (!mappedRcvId) continue;
+        const dup = await db.query.receivablePayments.findFirst({
+          where: (row, { and: a, eq: e }) =>
+            a(e(row.receivableId, mappedRcvId), e(row.amount, p.amount), e(row.paymentDate, p.paymentDate)),
+        });
+        if (dup) continue;
+        await db.insert(receivablePayments).values({
+          receivableId: mappedRcvId,
+          amount: p.amount,
+          paymentDate: p.paymentDate,
+          accountId: p.accountId ? (accMap[p.accountId] ?? null) : null,
+          transactionId: p.transactionId ? (txMap[p.transactionId] ?? null) : null,
+          note: p.note ?? null,
+        });
+      }
+    } catch {
+      // Ignore if tables absent
+    }
+
+    // 9. Restore custody funds & returns
+    try {
+      const existingCus = await db.query.custodyFunds.findMany({
+        where: (c, { eq: e }) => e(c.userId, userId),
+      });
+      const cusMap: Record<string, string> = {};
+      for (const c of parsed.custodyFunds || []) {
+        const dup = existingCus.find(
+          (row) => row.ownerName.toLowerCase() === c.ownerName.toLowerCase() && row.totalAmount === c.totalAmount
+        );
+        if (dup) {
+          cusMap[c.id] = dup.id;
+        } else {
+          const [created] = await db
+            .insert(custodyFunds)
+            .values({
+              userId,
+              ownerName: c.ownerName,
+              description: c.description ?? null,
+              totalAmount: c.totalAmount,
+              returnedAmount: c.returnedAmount || 0,
+              status: c.status || 'active',
+              dueDate: c.dueDate ?? null,
+              accountId: c.accountId ? (accMap[c.accountId] ?? null) : null,
+              depositTransactionId: c.depositTransactionId ? (txMap[c.depositTransactionId] ?? null) : null,
+            })
+            .returning();
+          cusMap[c.id] = created.id;
+          existingCus.push(created);
+        }
+      }
+      for (const r of parsed.custodyReturns || []) {
+        const mappedCusId = cusMap[r.custodyId];
+        if (!mappedCusId) continue;
+        const dup = await db.query.custodyReturns.findFirst({
+          where: (row, { and: a, eq: e }) =>
+            a(e(row.custodyId, mappedCusId), e(row.amount, r.amount), e(row.returnDate, r.returnDate)),
+        });
+        if (dup) continue;
+        await db.insert(custodyReturns).values({
+          custodyId: mappedCusId,
+          amount: r.amount,
+          returnDate: r.returnDate,
+          accountId: r.accountId ? (accMap[r.accountId] ?? null) : null,
+          transactionId: r.transactionId ? (txMap[r.transactionId] ?? null) : null,
+          note: r.note ?? null,
+        });
+      }
+    } catch {
+      // Ignore if tables absent
+    }
+
     safeRevalidate('/');
     safeRevalidate('/transactions');
     safeRevalidate('/savings');
+    safeRevalidate('/interest');
     safeRevalidate('/budget');
     safeRevalidate('/debts');
     safeRevalidate('/reports');
     safeRevalidate('/settings');
+    safeRevalidate('/admin');
 
     return { success: true, imported };
   } catch (error: any) {

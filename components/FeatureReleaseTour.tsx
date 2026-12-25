@@ -5,22 +5,20 @@ import { usePathname, useRouter } from 'next/navigation';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
   Sparkles,
-  CopyPlus,
-  HandCoins,
-  ShieldAlert,
-  FileSpreadsheet,
+  ShieldCheck,
+  Percent,
+  Wand2,
+  Scale,
   ArrowRight,
   ArrowLeft,
   Check,
   Eye,
   LayoutGrid,
-  RotateCcw,
-  Copy,
   ExternalLink,
 } from 'lucide-react';
 import { cn, triggerHaptic } from '@/lib/utils';
 
-export const RELEASE_TOUR_VERSION = '2026-v2';
+export const RELEASE_TOUR_VERSION = '2026-v3';
 const REPLAY_EVENT = 'mybudget:open-release-tour';
 
 /** Trigger the step-by-step release tutorial manually from anywhere (e.g. Settings). */
@@ -46,162 +44,114 @@ interface TourStep {
 
 const TOUR_STEPS: TourStep[] = [
   {
-    id: 'duplicate-privacy',
+    id: 'custody-funds',
     badge: 'Fitur Baru 1/4',
-    title: 'Catat Lagi 1-Ketuk & Privasi Global',
-    subtitle: 'Duplikat transaksi rutin dalam 1 ketuk dan sembunyikan 100% angka uang di seluruh halaman.',
-    icon: CopyPlus,
-    accentBg: 'bg-emerald-50 dark:bg-emerald-950/60',
-    accentText: 'text-emerald-600 dark:text-emerald-400',
+    title: 'Uang Titipan & Kantong Titipan',
+    subtitle: 'Catat uang orang lain di rekeningmu tanpa mencampur saldo utama, anggaran, maupun pemasukan pribadi.',
+    icon: ShieldCheck,
+    accentBg: 'bg-indigo-50 dark:bg-indigo-950/60',
+    accentText: 'text-indigo-600 dark:text-indigo-400',
     steps: [
-      'Di halaman Transaksi, ketuk ikon Catat Lagi (Duplikat) di baris transaksi rutin seperti makan atau bensin.',
-      'Form otomatis terisi lengkap dengan tanggal hari ini — tinggal sesuaikan nominal lalu klik Simpan.',
-      'Ketuk ikon Mata di header HP atau Sidebar Desktop untuk menyembunyikan seluruh nominal uang di semua menu!',
+      'Buka Utang & Piutang → Tab Titipan (atau klik tombol Kelola pada kartu Kantong Titipan di Beranda).',
+      'Catat nama penitip, nominal, dan bank tempat uang dititipkan (misal BCA) — saldo kartu bank tetap menampilkan murni uangmu sendiri.',
+      'Saat mengembalikan penuh/bertahap, klik Kembalikan agar saldo fisik bank & Kantong Titipan otomatis sinkron.',
     ],
-    ctaLabel: 'Buka Buku Transaksi',
-    ctaHref: '/transactions',
+    ctaLabel: 'Buka Uang Titipan',
+    ctaHref: '/debts?tab=custody',
     preview: (
-      <div className="p-3 rounded-2xl bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700 flex items-center justify-between gap-2">
+      <div className="p-3 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60 flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <p className="font-bold text-xs text-zinc-900 dark:text-white truncate">Kopi Susu · BCA</p>
-          <p className="text-[10px] text-zinc-500 dark:text-zinc-400 tabular-nums">-Rp 22.000 · Hari ini</p>
+          <p className="font-bold text-xs text-zinc-900 dark:text-white truncate">Kantong Titipan · Terpisah</p>
+          <p className="text-[10px] text-indigo-700 dark:text-indigo-300 tabular-nums">Rp 500.000 titipan · BCA tetap murni milikmu</p>
         </div>
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold flex-shrink-0">
-          <CopyPlus className="w-3 h-3" />
-          <span>Catat Lagi</span>
+        <span className="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[10px] font-bold flex-shrink-0">
+          Kelola
         </span>
       </div>
     ),
   },
   {
-    id: 'receivables',
+    id: 'interest-hub',
     badge: 'Fitur Baru 2/4',
-    title: 'Piutang & Talangan (Split Bill)',
-    subtitle: 'Pantau uang yang dipinjam teman atau talangan makan bareng — otomatis sinkron ke saldo dompet.',
-    icon: HandCoins,
-    accentBg: 'bg-amber-50 dark:bg-amber-950/60',
-    accentText: 'text-amber-600 dark:text-amber-400',
+    title: 'Pusat Bunga, Pajak & Biaya Admin Bank',
+    subtitle: 'Kelola suku bunga tiap rekening (mis. 6,25%), pajak 20%, jadwal cair, biaya admin otomatis & proyeksi compounding.',
+    icon: Percent,
+    accentBg: 'bg-emerald-50 dark:bg-emerald-950/60',
+    accentText: 'text-emerald-600 dark:text-emerald-400',
     steps: [
-      'Buka menu Utang & Cicilan, lalu pilih tab "Piutang & Talangan".',
-      'Klik Catat Piutang, isi nama teman & nominal — centang "Potong saldo dompet" bila kamu menalangi.',
-      'Saat teman transfer balik, klik Terima Bayar dan pilih dompet penerima agar saldo otomatis bertambah!',
+      'Buka menu baru Bunga & Bank di Sidebar atau Menu Aplikasi HP.',
+      'Atur tarif bunga, pajak, jadwal cair (Tiap Bulan / Harian), serta biaya admin bulanan otomatis per bank.',
+      'Lihat grafik proyeksi pertumbuhan 6 bln–5 thn, analisis impas biaya admin, dan catat bunga bersih dalam 1 ketuk!',
     ],
-    ctaLabel: 'Buka Piutang & Talangan',
-    ctaHref: '/debts?tab=receivables',
+    ctaLabel: 'Buka Bunga & Bank',
+    ctaHref: '/interest',
     preview: (
-      <div className="p-3 rounded-2xl bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700 space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="w-7 h-7 rounded-lg bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 font-bold text-xs flex items-center justify-center flex-shrink-0">
-              B
-            </div>
-            <div className="min-w-0">
-              <p className="font-bold text-xs text-zinc-900 dark:text-white truncate">Budi · Talangan Makan</p>
-              <p className="text-[10px] text-zinc-500 dark:text-zinc-400 tabular-nums">Sisa Rp 85.000 · Dari BCA</p>
-            </div>
-          </div>
-          <span className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold flex-shrink-0">
-            Terima Bayar
-          </span>
+      <div className="p-3 rounded-2xl bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700 flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <p className="font-bold text-xs text-zinc-900 dark:text-white truncate">Krom Bank · 6.25% p.a. (Pajak 20%)</p>
+          <p className="text-[10px] text-emerald-600 dark:text-emerald-400 tabular-nums">Cair Tgl 1 · Bebas Biaya Admin</p>
         </div>
-        <div className="w-full h-1.5 bg-zinc-200 dark:bg-zinc-700 rounded-full overflow-hidden">
-          <div className="h-full w-1/3 bg-amber-500 rounded-full" />
-        </div>
+        <span className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold flex-shrink-0">
+          Proyeksi
+        </span>
       </div>
     ),
   },
   {
-    id: 'budget-guard',
+    id: 'smart-input-setting',
     badge: 'Fitur Baru 3/4',
-    title: 'Live Budget Guard & Rollover Sisa',
-    subtitle: 'Lihat sisa anggaran secara real-time sebelum transaksi disimpan, dan bawa sisa budget bulan lalu.',
-    icon: ShieldAlert,
+    title: 'Ketik Cepat Otomatis (Bisa On/Off)',
+    subtitle: 'Aktifkan atau matikan kolom Smart Input sesuai kebutuhan langsung dari Pengaturan Akun.',
+    icon: Wand2,
     accentBg: 'bg-blue-50 dark:bg-blue-950/60',
     accentText: 'text-blue-600 dark:text-blue-400',
     steps: [
-      'Saat mengetik nominal pengeluaran di kategori yang punya budget, bar peringatan langsung muncul di bawah nominal.',
-      'Warna bar otomatis berubah (Hijau Aman → Kuning ≥80% → Merah Melebihi Batas) sebelum kamu tekan Simpan.',
-      'Di halaman Anggaran, klik tombol "Rollover Sisa" untuk menambahkan sisa positif siklus lalu ke siklus ini.',
+      'Buka menu Pengaturan → Preferensi Fitur → Ketik Cepat Otomatis (Smart Input).',
+      'Aktifkan jika ingin mengetik kalimat cepat seperti "kopi 22rb bca" atau "makan 25+15rb tunai".',
+      'Biarkan nonaktif bila ingin form tambah transaksi tetap ringkas — perubahan tersimpan per akun lintas perangkat.',
     ],
-    ctaLabel: 'Buka Anggaran',
-    ctaHref: '/budget',
+    ctaLabel: 'Buka Pengaturan Fitur',
+    ctaHref: '/settings',
     preview: (
-      <div className="p-3 rounded-2xl bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 space-y-1.5">
-        <div className="flex items-center justify-between text-[11px]">
-          <span className="inline-flex items-center gap-1 font-bold text-amber-700 dark:text-amber-300">
-            <ShieldAlert className="w-3.5 h-3.5" />
-            Sisa budget Makan setelah ini
-          </span>
-          <span className="font-extrabold text-amber-700 dark:text-amber-300 tabular-nums">Rp 145.000</span>
+      <div className="p-3 rounded-2xl bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700 flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <p className="font-bold text-xs text-zinc-900 dark:text-white truncate">Ketik Cepat Otomatis</p>
+          <p className="text-[10px] text-zinc-500 dark:text-zinc-400 truncate">Aktifkan atau matikan kapan saja</p>
         </div>
-        <div className="w-full h-1.5 bg-white/80 dark:bg-zinc-800 rounded-full overflow-hidden">
-          <div className="h-full w-[82%] bg-amber-500 rounded-full" />
-        </div>
-        <div className="flex items-center justify-between text-[10px] text-zinc-500 dark:text-zinc-400">
-          <span className="inline-flex items-center gap-1">
-            <RotateCcw className="w-3 h-3 text-emerald-600" /> Rollover Sisa tersedia di Anggaran
-          </span>
-          <span className="font-bold">82%</span>
-        </div>
+        <span className="px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">
+          Switch On/Off
+        </span>
       </div>
     ),
   },
   {
-    id: 'export-summary',
+    id: 'privacy-opname',
     badge: 'Fitur Baru 4/4',
-    title: 'Ekspor CSV/Excel & Salin Ringkasan',
-    subtitle: 'Unduh data transaksi sesuai filter ke Excel atau salin ringkasan siklus rapi ke WhatsApp/Catatan.',
-    icon: FileSpreadsheet,
-    accentBg: 'bg-indigo-50 dark:bg-indigo-950/60',
-    accentText: 'text-indigo-600 dark:text-indigo-400',
+    title: 'Privasi Mata 100% & Opname Saldo Nyata',
+    subtitle: 'Sembunyikan seluruh angka di setiap halaman & modal dalam 1 ketuk, plus sesuaikan saldo fisik bank.',
+    icon: Scale,
+    accentBg: 'bg-amber-50 dark:bg-amber-950/60',
+    accentText: 'text-amber-600 dark:text-amber-400',
     steps: [
-      'Buka halaman Laporan atau Buku Transaksi, lalu atur filter siklus, kategori, atau dompet yang diinginkan.',
-      'Klik tombol CSV / Ekspor Excel untuk mengunduh tabel rapi lengkap dengan kolom Dompet Asal & Tujuan.',
-      'Di halaman Laporan, klik "Salin Ringkasan" untuk menyalin rekap pemasukan, pengeluaran & top 5 kategori.',
-    ],
-    ctaLabel: 'Buka Laporan',
-    ctaHref: '/reports',
-    preview: (
-      <div className="p-3 rounded-2xl bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700 flex items-center justify-between gap-2 flex-wrap">
-        <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 text-[11px] font-bold">
-          <Copy className="w-3.5 h-3.5" />
-          <span>Salin Ringkasan</span>
-        </div>
-        <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700 text-[11px] font-bold">
-          <FileSpreadsheet className="w-3.5 h-3.5 text-blue-600" />
-          <span>Ekspor Excel (.csv)</span>
-        </div>
-      </div>
-    ),
-  },
-  {
-    id: 'polish-done',
-    badge: 'Selesai · Tips Cepat',
-    title: 'Tampilan Baru & Pintasan Cepat HP',
-    subtitle: 'Semua tampilan kini lebih tajam, ringan, dan nyaman dioperasikan satu tangan di layar HP.',
-    icon: Sparkles,
-    accentBg: 'bg-zinc-900 dark:bg-white',
-    accentText: 'text-white dark:text-zinc-900',
-    steps: [
-      'Kartu Saldo Obsidian di Beranda langsung menampilkan saldo utama & 4 aksi cepat tanpa perlu scroll.',
-      'Ketuk ikon Mata di pojok kanan atas layar HP untuk menyembunyikan/menampilkan saldo di semua halaman.',
-      'Ketuk tombol Menu di bawah untuk membuka App Drawer 2-kolom ringkas — panduan ini bisa diputar ulang kapan saja di Pengaturan!',
+      'Ketuk ikon Mata di header HP atau Sidebar untuk menyembunyikan 100% angka uang di Beranda, Grafik, Laporan, hingga Modal.',
+      'Ketuk kartu dompet mana pun di Beranda lalu klik Sesuaikan Saldo untuk menyamakan dengan saldo nyata m-banking.',
+      'Semua input nominal kini otomatis berformat ribuan (100.000) agar lebih mudah dibaca dan bebas salah nol!',
     ],
     preview: (
       <div className="grid grid-cols-2 gap-2">
         <div className="p-2.5 rounded-xl bg-zinc-900 text-white space-y-1">
           <div className="flex items-center justify-between text-[10px] text-zinc-400">
-            <span>Privasi Global</span>
+            <span>Privasi 100%</span>
             <Eye className="w-3.5 h-3.5 text-emerald-400" />
           </div>
-          <p className="text-xs font-bold">1 Ketuk Sembunyi</p>
+          <p className="text-xs font-bold">•••••• di Semua Menu</p>
         </div>
         <div className="p-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white space-y-1">
           <div className="flex items-center justify-between text-[10px] text-zinc-500 dark:text-zinc-400">
-            <span>App Drawer</span>
-            <LayoutGrid className="w-3.5 h-3.5 text-blue-500" />
+            <span>Format Input</span>
+            <LayoutGrid className="w-3.5 h-3.5 text-emerald-500" />
           </div>
-          <p className="text-xs font-bold">Grid 2 Kolom</p>
+          <p className="text-xs font-bold tabular-nums">1.500.000</p>
         </div>
       </div>
     ),

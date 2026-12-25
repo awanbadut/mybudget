@@ -3,6 +3,7 @@
 import { db } from '@/db';
 import { receivables, receivablePayments, transactions } from '@/db/schema';
 import { safeRevalidate, getUserId } from '@/lib/server-utils';
+import { syncPrimaryGoalWithSavingsWallet } from '@/lib/savings-sync';
 import { getJakartaTodayString } from '@/lib/dates';
 import { eq, and, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -105,10 +106,13 @@ export async function createReceivable(data: unknown) {
     if (accountId) {
       const acc = await db.query.accounts.findFirst({
         where: (a, { and: aFn, eq: eFn }) => aFn(eFn(a.id, accountId), eFn(a.userId, userId)),
-        columns: { id: true },
+        columns: { id: true, type: true },
       });
       if (!acc) {
         return { success: false, error: 'Dompet tidak valid atau bukan milik akun ini.' };
+      }
+      if (acc.type === 'custody') {
+        return { success: false, error: 'Kantong Titipan tidak dapat digunakan untuk talangan/piutang pribadi.' };
       }
     }
 
@@ -144,8 +148,13 @@ export async function createReceivable(data: unknown) {
       lendTransactionId,
     });
 
+    await syncPrimaryGoalWithSavingsWallet(userId);
     safeRevalidate('/debts');
     safeRevalidate('/transactions');
+    safeRevalidate('/savings');
+    safeRevalidate('/interest');
+    safeRevalidate('/reports');
+    safeRevalidate('/admin');
     safeRevalidate('/');
     return { success: true };
   } catch (error: any) {
@@ -167,14 +176,28 @@ export async function recordReceivablePayment(data: unknown) {
       return { success: false, error: 'Data piutang tidak ditemukan.' };
     }
 
+    const remaining = Math.max(0, target.totalAmount - target.paidAmount);
+    if (target.status === 'paid' || remaining <= 0) {
+      return { success: false, error: 'Piutang ini sudah lunas sepenuhnya.' };
+    }
+    if (parsed.amount > remaining) {
+      return {
+        success: false,
+        error: `Nominal melebihi sisa piutang (maks. Rp ${remaining.toLocaleString('id-ID')}).`,
+      };
+    }
+
     const accountId = parsed.accountId || null;
     if (accountId) {
       const acc = await db.query.accounts.findFirst({
         where: (a, { and: aFn, eq: eFn }) => aFn(eFn(a.id, accountId), eFn(a.userId, userId)),
-        columns: { id: true },
+        columns: { id: true, type: true },
       });
       if (!acc) {
         return { success: false, error: 'Dompet penerima tidak valid.' };
+      }
+      if (acc.type === 'custody') {
+        return { success: false, error: 'Pelunasan piutang pribadi tidak bisa masuk ke Kantong Titipan.' };
       }
     }
 
@@ -207,20 +230,25 @@ export async function recordReceivablePayment(data: unknown) {
       note: parsed.note || null,
     });
 
-    const newPaid = target.paidAmount + parsed.amount;
-    const newStatus = newPaid >= target.totalAmount ? 'paid' : 'active';
-
-    await db
+    const [updatedRec] = await db
       .update(receivables)
       .set({
-        paidAmount: newPaid,
-        status: newStatus,
+        paidAmount: sql`${receivables.paidAmount} + ${parsed.amount}`,
+        status: sql`CASE WHEN ${receivables.paidAmount} + ${parsed.amount} >= ${receivables.totalAmount} THEN 'paid' ELSE 'active' END`,
         updatedAt: new Date(),
       })
-      .where(and(eq(receivables.id, target.id), eq(receivables.userId, userId)));
+      .where(and(eq(receivables.id, target.id), eq(receivables.userId, userId)))
+      .returning({ status: receivables.status });
+
+    const newStatus = updatedRec?.status || (target.paidAmount + parsed.amount >= target.totalAmount ? 'paid' : 'active');
+    await syncPrimaryGoalWithSavingsWallet(userId);
 
     safeRevalidate('/debts');
     safeRevalidate('/transactions');
+    safeRevalidate('/savings');
+    safeRevalidate('/interest');
+    safeRevalidate('/reports');
+    safeRevalidate('/admin');
     safeRevalidate('/');
     return { success: true, isFullyPaid: newStatus === 'paid' };
   } catch (error: any) {
@@ -262,8 +290,13 @@ export async function deleteReceivablePayment(paymentId: string) {
       })
       .where(and(eq(receivables.id, payment.receivable.id), eq(receivables.userId, userId)));
 
+    await syncPrimaryGoalWithSavingsWallet(userId);
     safeRevalidate('/debts');
     safeRevalidate('/transactions');
+    safeRevalidate('/savings');
+    safeRevalidate('/interest');
+    safeRevalidate('/reports');
+    safeRevalidate('/admin');
     safeRevalidate('/');
     return { success: true };
   } catch (error) {
@@ -303,8 +336,13 @@ export async function deleteReceivable(id: string) {
         .where(and(eq(transactions.id, target.lendTransactionId), eq(transactions.userId, userId)));
     }
 
+    await syncPrimaryGoalWithSavingsWallet(userId);
     safeRevalidate('/debts');
     safeRevalidate('/transactions');
+    safeRevalidate('/savings');
+    safeRevalidate('/interest');
+    safeRevalidate('/reports');
+    safeRevalidate('/admin');
     safeRevalidate('/');
     return { success: true };
   } catch (error) {

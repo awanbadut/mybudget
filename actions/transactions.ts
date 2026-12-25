@@ -1,11 +1,23 @@
 'use server';
 
 import { db } from '@/db';
-import { transactions, savingsTransactions, savingsGoals, debtInstallments, debts } from '@/db/schema';
+import {
+  transactions,
+  savingsTransactions,
+  savingsGoals,
+  debtInstallments,
+  debts,
+  custodyFunds,
+  custodyReturns,
+  receivables,
+  receivablePayments,
+  accounts,
+} from '@/db/schema';
 import { TransactionSchema } from '@/lib/validation';
 import { safeRevalidate, getUserId } from '@/lib/server-utils';
 import { syncPrimaryGoalWithSavingsWallet } from '@/lib/savings-sync';
-import { eq, and } from 'drizzle-orm';
+import { getJakartaNow } from '@/lib/dates';
+import { eq, and, sql } from 'drizzle-orm';
 
 async function validateOwnership(
   userId: string,
@@ -21,16 +33,22 @@ async function validateOwnership(
   if (ids.accountId) {
     const acc = await db.query.accounts.findFirst({
       where: (a, { and: aFn, eq: e }) => aFn(e(a.id, ids.accountId!), e(a.userId, userId)),
-      columns: { id: true },
+      columns: { id: true, type: true },
     });
     if (!acc) return 'Dompet asal tidak valid atau bukan milik akun ini.';
+    if (acc.type === 'custody') {
+      return 'Kantong Titipan hanya dapat diubah melalui menu Utang & Piutang → Tab Titipan.';
+    }
   }
   if (ids.toAccountId) {
     const toAcc = await db.query.accounts.findFirst({
       where: (a, { and: aFn, eq: e }) => aFn(e(a.id, ids.toAccountId!), e(a.userId, userId)),
-      columns: { id: true },
+      columns: { id: true, type: true },
     });
     if (!toAcc) return 'Dompet tujuan tidak valid atau bukan milik akun ini.';
+    if (toAcc.type === 'custody') {
+      return 'Kantong Titipan hanya dapat diubah melalui menu Utang & Piutang → Tab Titipan.';
+    }
   }
   return null;
 }
@@ -43,15 +61,25 @@ export async function createTransaction(data: unknown) {
     let accountId = validated.accountId || null;
     const normalizedToAccountId = validated.type === 'transfer' ? (validated.toAccountId || null) : null;
 
-    if (validated.type === 'transfer' && accountId && normalizedToAccountId && accountId === normalizedToAccountId) {
-      return { success: false, error: 'Dompet asal dan dompet tujuan tidak boleh sama.' };
+    if (validated.type === 'transfer') {
+      const isAdjustment = validated.name.startsWith('Penyesuaian Saldo');
+      if (!isAdjustment && (!accountId || !normalizedToAccountId)) {
+        return { success: false, error: 'Pilih dompet asal dan dompet tujuan untuk transfer.' };
+      }
+      if (accountId && normalizedToAccountId && accountId === normalizedToAccountId) {
+        return { success: false, error: 'Dompet asal dan dompet tujuan tidak boleh sama.' };
+      }
     }
 
     if (!accountId && !normalizedToAccountId) {
-      const defaultAcc = await db.query.accounts.findFirst({
+      const userAccs = await db.query.accounts.findMany({
         where: (a, { eq: eqFn }) => eqFn(a.userId, userId),
         orderBy: (a, { desc, asc }) => [desc(a.isDefault), asc(a.name)],
       });
+      const defaultAcc =
+        userAccs.find(a => a.type !== 'custody' && a.type !== 'savings' && a.isDefault) ||
+        userAccs.find(a => a.type !== 'custody' && a.type !== 'savings') ||
+        null;
       accountId = defaultAcc?.id || null;
     }
 
@@ -74,6 +102,8 @@ export async function createTransaction(data: unknown) {
     safeRevalidate('/');
     safeRevalidate('/transactions');
     safeRevalidate('/savings');
+    safeRevalidate('/interest');
+    safeRevalidate('/debts');
     safeRevalidate('/budget');
     safeRevalidate('/reports');
     safeRevalidate('/admin');
@@ -164,6 +194,8 @@ export async function updateTransaction(id: string, data: unknown) {
     safeRevalidate('/');
     safeRevalidate('/transactions');
     safeRevalidate('/savings');
+    safeRevalidate('/interest');
+    safeRevalidate('/debts');
     safeRevalidate('/budget');
     safeRevalidate('/reports');
     safeRevalidate('/admin');
@@ -228,6 +260,92 @@ export async function deleteTransaction(id: string) {
       }
     }
 
+    // 3. If linked to custody_funds or custody_returns, keep custody ledger consistent
+    try {
+      const linkedCustodyDeposit = await db.query.custodyFunds.findFirst({
+        where: (c, { and: a, eq: e }) => a(e(c.depositTransactionId, id), e(c.userId, userId)),
+        columns: { id: true, ownerName: true },
+      });
+      if (linkedCustodyDeposit) {
+        return {
+          success: false,
+          error: `Transaksi ini terhubung ke Uang Titipan "${linkedCustodyDeposit.ownerName}". Hapus lewat menu Utang & Piutang → Tab Titipan.`,
+        };
+      }
+      const linkedCustodyReturn = await db.query.custodyReturns.findFirst({
+        where: (r, { eq: e }) => e(r.transactionId, id),
+        with: { custody: true },
+      });
+      if (linkedCustodyReturn && linkedCustodyReturn.custody?.userId === userId) {
+        await db.delete(custodyReturns).where(eq(custodyReturns.id, linkedCustodyReturn.id));
+        await db
+          .update(custodyFunds)
+          .set({
+            returnedAmount: sql`GREATEST(0, ${custodyFunds.returnedAmount} - ${linkedCustodyReturn.amount})`,
+            status: sql`CASE WHEN GREATEST(0, ${custodyFunds.returnedAmount} - ${linkedCustodyReturn.amount}) >= ${custodyFunds.totalAmount} THEN 'returned' ELSE 'active' END`,
+            updatedAt: new Date(),
+          })
+          .where(eq(custodyFunds.id, linkedCustodyReturn.custody.id));
+        safeRevalidate('/debts');
+      }
+    } catch {
+      // Ignore if custody tables do not exist
+    }
+
+    // 4. If linked to receivables or receivable_payments, keep receivable ledger consistent
+    try {
+      const linkedRecLend = await db.query.receivables.findFirst({
+        where: (r, { and: a, eq: e }) => a(e(r.lendTransactionId, id), e(r.userId, userId)),
+        columns: { id: true, borrowerName: true },
+      });
+      if (linkedRecLend) {
+        return {
+          success: false,
+          error: `Transaksi ini terhubung ke Piutang "${linkedRecLend.borrowerName}". Hapus lewat menu Utang & Piutang → Tab Piutang.`,
+        };
+      }
+      const linkedRecPayment = await db.query.receivablePayments.findFirst({
+        where: (p, { eq: e }) => e(p.transactionId, id),
+        with: { receivable: true },
+      });
+      if (linkedRecPayment && linkedRecPayment.receivable?.userId === userId) {
+        await db.delete(receivablePayments).where(eq(receivablePayments.id, linkedRecPayment.id));
+        await db
+          .update(receivables)
+          .set({
+            paidAmount: sql`GREATEST(0, ${receivables.paidAmount} - ${linkedRecPayment.amount})`,
+            status: sql`CASE WHEN GREATEST(0, ${receivables.paidAmount} - ${linkedRecPayment.amount}) >= ${receivables.totalAmount} THEN 'paid' ELSE 'active' END`,
+            updatedAt: new Date(),
+          })
+          .where(eq(receivables.id, linkedRecPayment.receivable.id));
+        safeRevalidate('/debts');
+      }
+    } catch {
+      // Ignore if receivable tables do not exist
+    }
+
+    // 5. If deleting a current-month bank admin fee before its scheduled auto-deduct day, clear lastAdminFeeMonth
+    if (existing.accountId && existing.name.startsWith('Biaya Admin Bank:')) {
+      const now = getJakartaNow();
+      const currentYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      if (existing.transactionDate.startsWith(currentYm)) {
+        const acc = await db.query.accounts.findFirst({
+          where: (a, { and: aFn, eq: eFn }) => aFn(eFn(a.id, existing.accountId!), eFn(a.userId, userId)),
+          columns: { id: true, adminFeeDay: true, lastAdminFeeMonth: true },
+        });
+        if (acc && acc.lastAdminFeeMonth === currentYm) {
+          const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+          const effDay = (acc.adminFeeDay ?? 0) === 0 ? daysInMonth : Math.min(acc.adminFeeDay ?? 0, daysInMonth);
+          if (now.getDate() < effDay) {
+            await db
+              .update(accounts)
+              .set({ lastAdminFeeMonth: null, updatedAt: new Date() })
+              .where(eq(accounts.id, acc.id));
+          }
+        }
+      }
+    }
+
     await db.delete(transactions)
       .where(and(eq(transactions.id, id), eq(transactions.userId, userId)));
 
@@ -236,6 +354,8 @@ export async function deleteTransaction(id: string) {
     safeRevalidate('/');
     safeRevalidate('/transactions');
     safeRevalidate('/savings');
+    safeRevalidate('/interest');
+    safeRevalidate('/debts');
     safeRevalidate('/budget');
     safeRevalidate('/reports');
     safeRevalidate('/admin');

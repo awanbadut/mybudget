@@ -108,7 +108,9 @@ const seedingCustodyUsers = new Map<string, Promise<void>>();
 const adminFeeCheckedAt = new Map<string, number>();
 
 async function processDueBankAdminFees(userId: string, userAccounts: Array<typeof accounts.$inferSelect>) {
-  const dueCandidates = userAccounts.filter((a) => (a.monthlyAdminFee || 0) > 0);
+  const dueCandidates = userAccounts.filter(
+    (a) => a.type !== 'cash' && a.type !== 'custody' && (a.monthlyAdminFee || 0) > 0
+  );
   if (dueCandidates.length === 0) return;
 
   const now = getJakartaNow();
@@ -118,7 +120,7 @@ async function processDueBankAdminFees(userId: string, userAccounts: Array<typeo
   const daysInMonth = new Date(year, month, 0).getDate();
   const todayDay = now.getDate();
 
-  // Throttle in-memory checks per user to avoid redundant queries within 60s when nothing is due
+  // Throttle in-memory checks per user to avoid redundant queries within 15s when nothing is due
   const lastCheck = adminFeeCheckedAt.get(userId) || 0;
   const hasDueNow = dueCandidates.some((acc) => {
     if (acc.lastAdminFeeMonth === currentYm) return false;
@@ -128,6 +130,8 @@ async function processDueBankAdminFees(userId: string, userAccounts: Array<typeo
   });
   if (!hasDueNow || Date.now() - lastCheck < 15000) return;
   adminFeeCheckedAt.set(userId, Date.now());
+
+  let touchedSavings = false;
 
   for (const acc of dueCandidates) {
     if (acc.lastAdminFeeMonth === currentYm) continue;
@@ -149,6 +153,7 @@ async function processDueBankAdminFees(userId: string, userAccounts: Array<typeo
       .returning({ id: accounts.id });
 
     if (claimed.length === 0) continue;
+    acc.lastAdminFeeMonth = currentYm;
 
     const feeName = `Biaya Admin Bank: ${acc.name}`;
     const feeDate = `${currentYm}-${String(effectiveDay).padStart(2, '0')}`;
@@ -178,7 +183,12 @@ async function processDueBankAdminFees(userId: string, userAccounts: Array<typeo
         transactionDate: feeDate,
         note: `Potongan otomatis biaya admin bulanan ${acc.name}`,
       });
+      if (acc.type === 'savings') touchedSavings = true;
     }
+  }
+
+  if (touchedSavings) {
+    await syncPrimaryGoalWithSavingsWallet(userId);
   }
 }
 
@@ -315,7 +325,11 @@ export async function createAccount(data: unknown) {
     const validated = AccountSchema.parse(data);
     const userId = await getUserId();
 
-    if (validated.isDefault) {
+    const isNonOperational = validated.type === 'custody' || validated.type === 'savings';
+    const isNonBank = validated.type === 'cash' || validated.type === 'custody';
+    const safeIsDefault = isNonOperational ? false : validated.isDefault;
+
+    if (safeIsDefault) {
       await db.update(accounts)
         .set({ isDefault: false, updatedAt: new Date() })
         .where(eq(accounts.userId, userId));
@@ -324,11 +338,16 @@ export async function createAccount(data: unknown) {
     const [created] = await db.insert(accounts).values({
       userId,
       ...validated,
+      isDefault: safeIsDefault,
+      interestRate: isNonBank ? 0 : validated.interestRate,
+      monthlyAdminFee: isNonBank ? 0 : validated.monthlyAdminFee,
     }).returning();
 
     safeRevalidate('/');
     safeRevalidate('/transactions');
     safeRevalidate('/savings');
+    safeRevalidate('/interest');
+    safeRevalidate('/debts');
     safeRevalidate('/reports');
     safeRevalidate('/admin');
 
@@ -354,11 +373,14 @@ export async function updateAccount(id: string, data: unknown) {
       return { success: false, error: 'Dompet tidak ditemukan.' };
     }
 
-    // Prevent leaving user with 0 default accounts
-    let nextIsDefault = validated.isDefault;
-    if (existing.isDefault && !validated.isDefault) {
+    // Prevent leaving user with 0 default accounts or setting non-operational pocket as default
+    const isNonOperational = validated.type === 'custody' || validated.type === 'savings';
+    const isNonBank = validated.type === 'cash' || validated.type === 'custody';
+    let nextIsDefault = isNonOperational ? false : validated.isDefault;
+    if (existing.isDefault && !nextIsDefault && !isNonOperational) {
       const otherDefault = await db.query.accounts.findFirst({
-        where: (a, { and: andFn, eq: eqFn, ne }) => andFn(eqFn(a.userId, userId), ne(a.id, id), eqFn(a.isDefault, true)),
+        where: (a, { and: andFn, eq: eqFn, ne: neFn }) =>
+          andFn(eqFn(a.userId, userId), neFn(a.id, id), eqFn(a.isDefault, true)),
       });
       if (!otherDefault) {
         nextIsDefault = true;
@@ -375,13 +397,21 @@ export async function updateAccount(id: string, data: unknown) {
       .set({
         ...validated,
         isDefault: nextIsDefault,
+        interestRate: isNonBank ? 0 : validated.interestRate,
+        monthlyAdminFee: isNonBank ? 0 : validated.monthlyAdminFee,
         updatedAt: new Date(),
       })
       .where(and(eq(accounts.id, id), eq(accounts.userId, userId)));
 
+    if (existing.type === 'savings' || validated.type === 'savings') {
+      await syncPrimaryGoalWithSavingsWallet(userId);
+    }
+
     safeRevalidate('/');
     safeRevalidate('/transactions');
     safeRevalidate('/savings');
+    safeRevalidate('/interest');
+    safeRevalidate('/debts');
     safeRevalidate('/reports');
     safeRevalidate('/admin');
 
@@ -424,12 +454,41 @@ export async function deleteAccount(id: string) {
       };
     }
 
+    try {
+      const linkedCustody = await db.query.custodyFunds.findFirst({
+        where: (c, { and: aFn, eq: eFn, ne: neFn }) =>
+          aFn(eFn(c.userId, userId), eFn(c.accountId, id), neFn(c.status, 'returned')),
+        columns: { id: true },
+      });
+      if (linkedCustody) {
+        return {
+          success: false,
+          error: 'Dompet ini masih menampung Uang Titipan aktif. Selesaikan atau hapus catatan titipannya terlebih dahulu.',
+        };
+      }
+      const linkedReceivable = await db.query.receivables.findFirst({
+        where: (r, { and: aFn, eq: eFn, ne: neFn }) =>
+          aFn(eFn(r.userId, userId), eFn(r.accountId, id), neFn(r.status, 'paid')),
+        columns: { id: true },
+      });
+      if (linkedReceivable) {
+        return {
+          success: false,
+          error: 'Dompet ini masih terhubung ke catatan Piutang aktif.',
+        };
+      }
+    } catch {
+      // Ignore if tables do not exist
+    }
+
     await db.delete(accounts)
       .where(and(eq(accounts.id, id), eq(accounts.userId, userId)));
 
     safeRevalidate('/');
     safeRevalidate('/transactions');
     safeRevalidate('/savings');
+    safeRevalidate('/interest');
+    safeRevalidate('/debts');
     safeRevalidate('/reports');
     safeRevalidate('/admin');
 
@@ -460,6 +519,12 @@ export async function transferBetweenAccounts(data: unknown) {
 
     if (!fromAcc || !toAcc) {
       return { success: false, error: 'Dompet asal atau dompet tujuan tidak ditemukan.' };
+    }
+    if (fromAcc.type === 'custody' || toAcc.type === 'custody') {
+      return {
+        success: false,
+        error: 'Dana Kantong Titipan dikelola melalui menu Utang & Piutang → Tab Titipan agar catatan penitip tetap akurat.',
+      };
     }
 
     // Determine intuitive transaction name
@@ -492,6 +557,8 @@ export async function transferBetweenAccounts(data: unknown) {
     safeRevalidate('/');
     safeRevalidate('/transactions');
     safeRevalidate('/savings');
+    safeRevalidate('/interest');
+    safeRevalidate('/debts');
     safeRevalidate('/budget');
     safeRevalidate('/reports');
     safeRevalidate('/admin');

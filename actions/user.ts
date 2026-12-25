@@ -3,9 +3,8 @@
 import { db } from '@/db';
 import { users } from '@/db/schema';
 import { eq } from 'drizzle-orm';
-import { getUserId } from '@/lib/server-utils';
+import { getUserId, safeRevalidate } from '@/lib/server-utils';
 import { comparePassword, hashPassword } from '@/lib/auth';
-import { revalidatePath } from 'next/cache';
 
 export async function changePassword(data: {
   currentPassword: string;
@@ -42,7 +41,7 @@ export async function changePassword(data: {
       .set({ passwordHash: newHash, updatedAt: new Date() })
       .where(eq(users.id, userId));
 
-    revalidatePath('/settings');
+    safeRevalidate('/settings');
     return { success: true };
   } catch (error) {
     console.error('changePassword error:', error);

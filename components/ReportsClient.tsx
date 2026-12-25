@@ -3,7 +3,7 @@
 import { useState, useMemo } from 'react';
 import { formatCurrency } from '@/lib/currency';
 import { calculateSavingRate } from '@/lib/calculations';
-import { getJakartaNow, getJakartaTodayString, toDateString } from '@/lib/dates';
+import { formatDate, getJakartaNow, getJakartaTodayString, toDateString } from '@/lib/dates';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from 'recharts';
 import { cn } from '@/lib/utils';
 import {
@@ -18,9 +18,7 @@ import {
   Minus,
   Calendar,
   History,
-  Filter,
   Copy,
-  Check,
 } from 'lucide-react';
 import { NetWorthCard } from '@/components/NetWorthCard';
 import { CycleSelector, CycleOption } from '@/components/CycleSelector';
@@ -83,6 +81,13 @@ interface Props {
   transactions: Transaction[];
   savingsGoals: SavingsGoal[];
   debts?: DebtItem[];
+  custodyFunds?: Array<{
+    id: string;
+    accountId: string | null;
+    totalAmount: number;
+    returnedAmount: number;
+    status: string;
+  }>;
   categories?: Array<{ id: string; name: string; type: string }>;
   accounts?: Array<{ id: string; name: string; type: string; balance: number }>;
   cycles?: CycleOption[];
@@ -96,6 +101,7 @@ export function ReportsClient({
   transactions,
   savingsGoals,
   debts = [],
+  custodyFunds = [],
   categories = [],
   accounts = [],
   cycles = [],
@@ -253,13 +259,35 @@ export function ReportsClient({
     });
   }, [cycles, transactions, budgets, foodBudgetTotal, filterCategory, filterAccount]);
 
-  // Separate savings wallets vs operational wallets to prevent double-counting in Net Worth
-  const { lifetimeCashBalance, totalSavingsAmount } = useMemo(() => {
+  // Separate savings wallets vs operational wallets vs custody funds to prevent double-counting in Net Worth
+  const { lifetimeCashBalance, totalSavingsAmount, heldFundsTotal } = useMemo(() => {
     const savingsWallets = accounts.filter(a => a.type === 'savings');
-    const operationalWallets = accounts.filter(a => a.type !== 'savings');
+    const operationalWallets = accounts.filter(a => a.type !== 'savings' && a.type !== 'custody');
+    const custodyAccountIds = new Set(accounts.filter(a => a.type === 'custody').map(a => a.id));
+    const savingsAccountIds = new Set(savingsWallets.map(a => a.id));
 
-    const operationalBal = operationalWallets.reduce((sum, a) => sum + (a.balance || 0), 0);
-    const savingsWalletBal = savingsWallets.reduce((sum, a) => sum + Math.max(0, a.balance || 0), 0);
+    let heldInOperationalTotal = 0;
+    let heldInSavingsTotal = 0;
+    let totalHeld = 0;
+    for (const c of custodyFunds) {
+      if (c.status === 'returned') continue;
+      const rem = Math.max(0, (c.totalAmount || 0) - (c.returnedAmount || 0));
+      if (rem <= 0) continue;
+      totalHeld += rem;
+      if (c.accountId && custodyAccountIds.has(c.accountId)) {
+        // Already isolated in custody pocket
+      } else if (c.accountId && savingsAccountIds.has(c.accountId)) {
+        heldInSavingsTotal += rem;
+      } else {
+        heldInOperationalTotal += rem;
+      }
+    }
+
+    const operationalBal = operationalWallets.reduce((sum, a) => sum + (a.balance || 0), 0) - heldInOperationalTotal;
+    const savingsWalletBal = Math.max(
+      0,
+      savingsWallets.reduce((sum, a) => sum + Math.max(0, a.balance || 0), 0) - heldInSavingsTotal
+    );
     const goalsTotal = savingsGoals.reduce((sum, g) => sum + (g.currentAmount || 0), 0);
 
     const syncedSavings = savingsWallets.length > 0
@@ -277,8 +305,9 @@ export function ReportsClient({
     return {
       lifetimeCashBalance: cashBal,
       totalSavingsAmount: syncedSavings,
+      heldFundsTotal: totalHeld,
     };
-  }, [transactions, accounts, savingsGoals]);
+  }, [transactions, accounts, savingsGoals, custodyFunds]);
 
   // Total pending debts
   const totalPendingDebtAmount = useMemo(() => {
@@ -345,7 +374,7 @@ export function ReportsClient({
         }
       });
     } else {
-      const now = new Date();
+      const now = getJakartaNow();
       const d30 = new Date(now);
       d30.setDate(d30.getDate() - 30);
       const d60 = new Date(now);
@@ -437,7 +466,7 @@ export function ReportsClient({
       <div className="hidden print:block mb-6 border-b pb-4">
         <h1 className="text-2xl font-bold text-black">Laporan Keuangan Pribadi - My Budget</h1>
         <p className="text-xs text-gray-500">
-          Dicetak pada {new Date().toLocaleDateString('id-ID', { dateStyle: 'full' })}
+          Dicetak pada {formatDate(todayStr)}
         </p>
       </div>
 
@@ -745,10 +774,10 @@ export function ReportsClient({
                           </div>
                         </td>
                         <td className="py-3 px-4 text-right font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums whitespace-nowrap">
-                          +{formatCurrency(cyc.income)}
+                          {showBalance ? `+${formatCurrency(cyc.income)}` : '••••••'}
                         </td>
                         <td className="py-3 px-4 text-right font-semibold text-rose-600 dark:text-rose-400 tabular-nums whitespace-nowrap">
-                          -{formatCurrency(cyc.expense)}
+                          {showBalance ? `-${formatCurrency(cyc.expense)}` : '••••••'}
                         </td>
                         <td
                           className={cn(
@@ -758,8 +787,7 @@ export function ReportsClient({
                               : 'text-rose-600 dark:text-rose-400'
                           )}
                         >
-                          {cyc.savings < 0 ? '-' : '+'}
-                          {formatCurrency(Math.abs(cyc.savings))}
+                          {showBalance ? `${cyc.savings < 0 ? '-' : '+'}${formatCurrency(Math.abs(cyc.savings))}` : '••••••'}
                         </td>
                         <td
                           className={cn(
@@ -769,8 +797,7 @@ export function ReportsClient({
                               : 'text-rose-600 dark:text-rose-400'
                           )}
                         >
-                          {cyc.posRemaining < 0 ? '-' : '+'}
-                          {formatCurrency(Math.abs(cyc.posRemaining))}
+                          {showBalance ? `${cyc.posRemaining < 0 ? '-' : '+'}${formatCurrency(Math.abs(cyc.posRemaining))}` : '••••••'}
                         </td>
                         <td className="py-3 px-4 text-center whitespace-nowrap">
                           <button
@@ -861,8 +888,7 @@ export function ReportsClient({
                 savings >= 0 ? 'text-zinc-900 dark:text-white' : 'text-rose-600 dark:text-rose-400'
               )}
             >
-              {savings < 0 ? '-' : ''}
-              {formatCurrency(Math.abs(savings))}
+              {showBalance ? `${savings < 0 ? '-' : ''}${formatCurrency(Math.abs(savings))}` : '••••••'}
             </p>
           </div>
 
@@ -885,6 +911,7 @@ export function ReportsClient({
         totalSavings={totalSavingsAmount}
         currentBalance={lifetimeCashBalance}
         totalPendingDebt={totalPendingDebtAmount}
+        totalHeldFunds={heldFundsTotal}
       />
 
       {/* Cashflow Chart */}
@@ -904,10 +931,10 @@ export function ReportsClient({
                   tick={{ fontSize: 10, fill: '#71717A' }}
                   axisLine={false}
                   tickLine={false}
-                  tickFormatter={v => `${(v / 1000).toFixed(0)}k`}
+                  tickFormatter={v => (showBalance ? `${(v / 1000).toFixed(0)}k` : '•••')}
                 />
                 <Tooltip
-                  formatter={(value: number) => [formatCurrency(value), '']}
+                  formatter={(value: number) => [showBalance ? formatCurrency(value) : '••••••', '']}
                   contentStyle={{
                     backgroundColor: '#18181B',
                     borderRadius: '0.75rem',
@@ -940,7 +967,7 @@ export function ReportsClient({
                   tick={{ fontSize: 10, fill: '#71717A' }}
                   axisLine={false}
                   tickLine={false}
-                  tickFormatter={v => `${(v / 1000).toFixed(0)}k`}
+                  tickFormatter={v => (showBalance ? `${(v / 1000).toFixed(0)}k` : '•••')}
                 />
                 <YAxis
                   type="category"
@@ -951,7 +978,7 @@ export function ReportsClient({
                   tickLine={false}
                 />
                 <Tooltip
-                  formatter={(value: number) => [formatCurrency(value), 'Total']}
+                  formatter={(value: number) => [showBalance ? formatCurrency(value) : '••••••', 'Total']}
                   contentStyle={{
                     backgroundColor: '#18181B',
                     borderRadius: '0.75rem',
@@ -1000,7 +1027,7 @@ export function ReportsClient({
                       {cat.name}
                     </p>
                     <p className="text-[11px] text-zinc-400 dark:text-zinc-500">
-                      Siklus dipilih: {formatCurrency(cat.current)} vs Sebelumnya: {formatCurrency(cat.previous)}
+                      Siklus dipilih: {formatMasked(cat.current)} vs Sebelumnya: {formatMasked(cat.previous)}
                     </p>
                   </div>
 

@@ -153,6 +153,12 @@ export async function addSavings(data: unknown) {
       if (!selectedAcc) {
         return { success: false, error: 'Dompet sumber tidak valid atau bukan milik akun ini.' };
       }
+      if (selectedAcc.type === 'custody') {
+        return {
+          success: false,
+          error: 'Kantong Titipan tidak dapat digunakan sebagai sumber setoran tabungan pribadi.',
+        };
+      }
       if (validated.deductFromCash && selectedAcc.type === 'savings') {
         return {
           success: false,
@@ -162,14 +168,15 @@ export async function addSavings(data: unknown) {
     }
 
     let linkedCashTxId: string | null = null;
+    let sourceAccountId: string | null = null;
 
     // If deductFromCash is true, record matching asset transfer in cash ledger
     if (validated.deductFromCash) {
       const savingsCat = await ensureSavingsCategoryInternal(userId);
-      const sourceAccountId =
+      sourceAccountId =
         validated.accountId ||
-        userAccs.find(a => a.type !== 'savings' && a.isDefault)?.id ||
-        userAccs.find(a => a.type !== 'savings')?.id ||
+        userAccs.find(a => a.type !== 'savings' && a.type !== 'custody' && a.isDefault)?.id ||
+        userAccs.find(a => a.type !== 'savings' && a.type !== 'custody')?.id ||
         null;
 
       const [cashTx] = await db.insert(transactions).values({
@@ -192,7 +199,7 @@ export async function addSavings(data: unknown) {
       amount: validated.amount,
       transactionDate: validated.transactionDate,
       note: validated.note,
-      accountId: validated.deductFromCash ? (validated.accountId || null) : null,
+      accountId: validated.deductFromCash ? sourceAccountId : null,
       transactionId: linkedCashTxId,
     });
 
@@ -205,6 +212,7 @@ export async function addSavings(data: unknown) {
       .where(eq(savingsGoals.id, validated.savingsGoalId));
 
     safeRevalidate('/savings');
+    safeRevalidate('/interest');
     safeRevalidate('/');
     safeRevalidate('/budget');
     safeRevalidate('/transactions');
@@ -274,6 +282,9 @@ export async function syncSavingsWithWallet(accountId: string) {
     if (!targetAcc) {
       return { success: false, error: 'Dompet tidak ditemukan.' };
     }
+    if (targetAcc.type === 'custody') {
+      return { success: false, error: 'Kantong Titipan tidak dapat dijadikan dompet tabungan pribadi.' };
+    }
 
     // Revert any OTHER previously-marked savings wallet back to operational 'bank' so only 1 wallet is designated as savings
     await db.update(accounts)
@@ -287,6 +298,7 @@ export async function syncSavingsWithWallet(accountId: string) {
     await db.update(accounts)
       .set({
         type: 'savings',
+        isDefault: false,
         icon: 'PiggyBank',
         color: '#10b981',
         updatedAt: new Date(),
@@ -295,10 +307,24 @@ export async function syncSavingsWithWallet(accountId: string) {
 
     await ensureSavingsCategoryInternal(userId);
 
-    // Get live balance of this savings wallet
+    // Get live balance of this savings wallet minus any active custody funds parked inside it
     const accsRes = await getAccounts();
     const liveSavingsAcc = accsRes.data.find(a => a.id === accountId);
-    const walletBalance = Math.max(0, liveSavingsAcc?.balance || 0);
+    let heldInWallet = 0;
+    try {
+      const activeCustody = await db.query.custodyFunds.findMany({
+        where: (c, { and: aFn, eq: eFn, ne: neFn }) =>
+          aFn(eFn(c.userId, userId), eFn(c.accountId, accountId), neFn(c.status, 'returned')),
+        columns: { totalAmount: true, returnedAmount: true },
+      });
+      heldInWallet = activeCustody.reduce(
+        (sum, c) => sum + Math.max(0, (c.totalAmount || 0) - (c.returnedAmount || 0)),
+        0
+      );
+    } catch {
+      // Ignore if custody table absent
+    }
+    const walletBalance = Math.max(0, (liveSavingsAcc?.balance || 0) - heldInWallet);
 
     // Sync user's savings goals deterministically (ordered by createdAt)
     const userGoals = await db.query.savingsGoals.findMany({
@@ -402,14 +428,30 @@ export async function recordManualBankAdminFee(accountId: string) {
     if (!acc) {
       return { success: false, error: 'Rekening bank tidak ditemukan.' };
     }
+    if (acc.type === 'cash' || acc.type === 'custody') {
+      return { success: false, error: 'Biaya admin bank tidak berlaku untuk kas tunai atau kantong titipan.' };
+    }
     if (!acc.monthlyAdminFee || acc.monthlyAdminFee <= 0) {
       return { success: false, error: 'Biaya admin rekening ini adalah Rp 0.' };
     }
 
     const today = getJakartaTodayString();
     const currentYm = today.slice(0, 7);
+    const feeName = `Biaya Admin Bank: ${acc.name}`;
 
-    if (acc.lastAdminFeeMonth === currentYm) {
+    // Check actual transaction in current month (allows re-recording if user manually deleted earlier tx)
+    const existingFeeTx = await db.query.transactions.findFirst({
+      where: (t, { and: aFn, eq: eFn, gte, lte }) =>
+        aFn(
+          eFn(t.userId, userId),
+          eFn(t.accountId, acc.id),
+          eFn(t.name, feeName),
+          gte(t.transactionDate, `${currentYm}-01`),
+          lte(t.transactionDate, `${currentYm}-31`)
+        ),
+      columns: { id: true },
+    });
+    if (existingFeeTx) {
       return { success: false, error: `Biaya admin ${acc.name} bulan ini sudah tercatat.` };
     }
 
@@ -424,7 +466,7 @@ export async function recordManualBankAdminFee(accountId: string) {
       toAccountId: null,
       categoryId: null,
       type: 'expense',
-      name: `Biaya Admin Bank: ${acc.name}`,
+      name: feeName,
       amount: acc.monthlyAdminFee,
       transactionDate: today,
       note: `Potongan biaya admin bulanan ${acc.name}`,
@@ -473,6 +515,9 @@ export async function recordSavingsInterest(data: {
         });
     if (!savingsAcc) {
       return { success: false, error: 'Hubungkan dompet tabungan terlebih dahulu.' };
+    }
+    if (savingsAcc.type === 'custody') {
+      return { success: false, error: 'Bunga bank tidak dapat dicatat ke Kantong Titipan.' };
     }
 
     const txDate = data.transactionDate && /^\d{4}-\d{2}-\d{2}$/.test(data.transactionDate)
@@ -548,8 +593,8 @@ export async function withdrawFromSavings(data: {
     if (!savingsAcc) {
       return { success: false, error: 'Dompet tabungan tidak ditemukan.' };
     }
-    if (!destAcc || destAcc.id === savingsAcc.id) {
-      return { success: false, error: 'Pilih dompet tujuan yang valid.' };
+    if (!destAcc || destAcc.id === savingsAcc.id || destAcc.type === 'custody') {
+      return { success: false, error: 'Pilih dompet tujuan operasional yang valid.' };
     }
 
     const txDate = data.transactionDate && /^\d{4}-\d{2}-\d{2}$/.test(data.transactionDate)

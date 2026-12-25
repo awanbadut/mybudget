@@ -14,3 +14,14 @@ export function parseCurrency(value: string): number {
   const num = parseInt(cleaned, 10) || 0;
   return isNegative && num > 0 ? -num : num;
 }
+
+export function formatRupiahInput(raw: string): string {
+  const digits = raw.replace(/[^0-9]/g, '');
+  if (!digits) return '';
+  return Number(digits).toLocaleString('id-ID');
+}
+
+export function parseRupiahInput(raw: string): number {
+  const digits = raw.replace(/[^0-9]/g, '');
+  return digits ? parseInt(digits, 10) : 0;
+}

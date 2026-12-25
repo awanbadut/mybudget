@@ -108,9 +108,9 @@ export function CycleHistoryRecap({
   const mask = '••••••';
   const display = (val: number) => (showBalance ? formatCurrency(val) : mask);
 
-  // Operational wallets only (never pick savings wallet as sweep source)
+  // Operational wallets only (never pick savings or custody wallet as sweep source)
   const operationalAccounts = useMemo(
-    () => accounts.filter(a => a.type !== 'savings'),
+    () => accounts.filter(a => a.type !== 'savings' && a.type !== 'custody'),
     [accounts]
   );
 
@@ -140,7 +140,11 @@ export function CycleHistoryRecap({
     return transactions
       .filter(t => {
         const isAdjustment = t.name.startsWith('Penyesuaian Saldo') || (t.note || '').includes('Penyesuaian saldo');
-        if (isAdjustment) return false;
+        const isCustody =
+          t.name.startsWith('Terima Titipan:') ||
+          t.name.startsWith('Kembalikan Titipan:') ||
+          (t.note || '').includes('[Titipan]');
+        if (isAdjustment || isCustody) return false;
         return (
           (t.type === 'transfer' && (!t.toAccountId || t.category?.name === 'Tabungan' || t.name.startsWith('Setor Tabungan'))) ||
           (t.category?.name === 'Tabungan' || t.name.startsWith('Setor Tabungan'))
@@ -772,7 +776,12 @@ export function CycleHistoryRecap({
               const isIncome = tx.type === 'income';
               const isTransfer = tx.type === 'transfer';
               const isAdjustment = tx.name.startsWith('Penyesuaian Saldo') || (tx.note || '').toLowerCase().includes('penyesuaian saldo');
-              const isSavingsTransfer = !isAdjustment && (isTransfer || tx.type === 'expense') && (
+              const isCustody =
+                !isAdjustment &&
+                (tx.name.startsWith('Terima Titipan:') ||
+                  tx.name.startsWith('Kembalikan Titipan:') ||
+                  (tx.note || '').includes('[Titipan]'));
+              const isSavingsTransfer = !isAdjustment && !isCustody && (isTransfer || tx.type === 'expense') && (
                 tx.category?.name === 'Tabungan' ||
                 tx.name.startsWith('Setor Tabungan') ||
                 (tx.note && (tx.note.includes('[Tabungan]') || tx.note.includes('Sweeping Sisa Uang Siklus'))) ||
@@ -817,7 +826,11 @@ export function CycleHistoryRecap({
                         {tx.name}
                       </p>
                       <div className="flex items-center gap-1.5 flex-wrap mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
-                        {isSavingsTransfer ? (
+                        {isCustody ? (
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">
+                            Uang Titipan
+                          </span>
+                        ) : isSavingsTransfer ? (
                           <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">
                             Setor Tabungan
                           </span>
@@ -876,14 +889,14 @@ export function CycleHistoryRecap({
 
       {/* Bottom Sheet: Tabungkan Sisa Uang Siklus (Sweeping Surplus) */}
       <Dialog open={showSweepModal} onOpenChange={setShowSweepModal}>
-        <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 p-5 sm:p-6">
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 p-5 sm:p-6">
           <DialogHeader>
             <DialogTitle className="font-bold text-base text-zinc-900 dark:text-white flex items-center gap-2">
               <PiggyBank className="w-4 h-4 text-emerald-600" />
               <span>Tabungkan Sisa Uang Siklus ({cycleLabel})</span>
             </DialogTitle>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Amankan surplus tersisa <strong>{formatCurrency(unsavedSurplus > 0 ? unsavedSurplus : cycleRemainingCash)}</strong> langsung ke Target Tabungan Anda
+              Amankan surplus tersisa <strong>{display(unsavedSurplus > 0 ? unsavedSurplus : cycleRemainingCash)}</strong> langsung ke Target Tabungan Anda
             </p>
           </DialogHeader>
 
@@ -923,7 +936,7 @@ export function CycleHistoryRecap({
                       <span className="truncate">{goal.name}</span>
                       {goal.currentAmount !== undefined && (
                         <span className="text-[11px] opacity-80 tabular-nums">
-                          Terkumpul: {formatCurrency(goal.currentAmount)}
+                          Terkumpul: {display(goal.currentAmount)}
                         </span>
                       )}
                     </button>

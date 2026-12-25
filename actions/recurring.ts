@@ -3,7 +3,7 @@
 import { db } from '@/db';
 import { recurringTransactions, transactions, categories } from '@/db/schema';
 import { getUserId, safeRevalidate } from '@/lib/server-utils';
-import { eq, and, sql } from 'drizzle-orm';
+import { eq, and, sql, or, isNull, ne } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDaysInMonth } from 'date-fns';
 
@@ -168,15 +168,20 @@ export async function postRecurringTransactions(month: number, year: number) {
     await ensureTable();
     const userId = await getUserId();
 
-    const [activeList, defaultAccount] = await Promise.all([
+    const [activeList, userAccs] = await Promise.all([
       db.query.recurringTransactions.findMany({
         where: (r, { and: a, eq: e }) => a(e(r.userId, userId), e(r.isActive, true)),
       }),
-      db.query.accounts.findFirst({
+      db.query.accounts.findMany({
         where: (a, { eq: e }) => e(a.userId, userId),
         orderBy: (a, { desc, asc }) => [desc(a.isDefault), asc(a.name)],
       }),
     ]);
+
+    const defaultAccount =
+      userAccs.find(a => a.type !== 'custody' && a.type !== 'savings' && a.isDefault) ||
+      userAccs.find(a => a.type !== 'custody' && a.type !== 'savings') ||
+      null;
 
     // Filter items that have not been posted for (safeMonth, safeYear)
     const dueItems = activeList.filter(
@@ -191,10 +196,34 @@ export async function postRecurringTransactions(month: number, year: number) {
     let postedCount = 0;
 
     for (const item of dueItems) {
+      // Atomic claim per recurring template to prevent duplicate postings on concurrent double-clicks
+      const claimed = await db
+        .update(recurringTransactions)
+        .set({
+          lastPostedMonth: safeMonth,
+          lastPostedYear: safeYear,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(recurringTransactions.id, item.id),
+            eq(recurringTransactions.userId, userId),
+            or(
+              isNull(recurringTransactions.lastPostedMonth),
+              ne(recurringTransactions.lastPostedMonth, safeMonth),
+              isNull(recurringTransactions.lastPostedYear),
+              ne(recurringTransactions.lastPostedYear, safeYear)
+            )
+          )
+        )
+        .returning({ id: recurringTransactions.id });
+
+      if (claimed.length === 0) continue;
+
       const actualDay = Math.min(item.dueDay, maxDays);
       const txDate = `${safeYear}-${String(safeMonth).padStart(2, '0')}-${String(actualDay).padStart(2, '0')}`;
 
-      // Insert into transactions table linked to user's default account so wallet balance stays in sync
+      // Insert into transactions table linked to user's default operational account
       await db.insert(transactions).values({
         userId,
         categoryId: item.categoryId,
@@ -207,20 +236,13 @@ export async function postRecurringTransactions(month: number, year: number) {
         note: item.note ? `[Otomatis] ${item.note}` : '[Transaksi Berulang Rutin]',
       });
 
-      // Mark as posted for this month/year
-      await db.update(recurringTransactions)
-        .set({
-          lastPostedMonth: safeMonth,
-          lastPostedYear: safeYear,
-          updatedAt: new Date(),
-        })
-        .where(and(eq(recurringTransactions.id, item.id), eq(recurringTransactions.userId, userId)));
-
       postedCount++;
     }
 
     safeRevalidate('/');
     safeRevalidate('/transactions');
+    safeRevalidate('/savings');
+    safeRevalidate('/interest');
     safeRevalidate('/budget');
     safeRevalidate('/reports');
     safeRevalidate('/admin');

@@ -11,7 +11,7 @@ import { getAccounts } from '@/actions/accounts';
 export default async function TransactionsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ type?: string; action?: string; name?: string; amount?: string }>;
+  searchParams: Promise<{ type?: string; action?: string; name?: string; amount?: string; tab?: string }>;
 }) {
   const params = await searchParams;
   const userId = await getUserId();
@@ -85,6 +85,7 @@ export default async function TransactionsPage({
       initialType={(params.type as 'income' | 'expense' | 'transfer') || undefined}
       initialName={params.name || ''}
       initialAmount={params.amount || ''}
+      initialSubTab={params.tab === 'recurring' ? 'recurring' : 'ledger'}
       openForm={params.action === 'new' || Boolean(params.name)}
       smartInputEnabled={Boolean(userSettings?.smartInputEnabled)}
     />

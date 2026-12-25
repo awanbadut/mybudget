@@ -19,6 +19,7 @@ export async function createBudget(data: unknown) {
     }
     await db.insert(budgets).values({ userId, ...validated });
     safeRevalidate('/budget');
+    safeRevalidate('/reports');
     safeRevalidate('/');
     return { success: true };
   } catch (error) {
@@ -35,6 +36,7 @@ export async function updateBudget(id: string, data: unknown) {
       .set({ amount: validated.amount, updatedAt: new Date() })
       .where(and(eq(budgets.id, id), eq(budgets.userId, userId)));
     safeRevalidate('/budget');
+    safeRevalidate('/reports');
     safeRevalidate('/');
     return { success: true };
   } catch (error) {
@@ -49,6 +51,7 @@ export async function deleteBudget(id: string) {
     await db.delete(budgets)
       .where(and(eq(budgets.id, id), eq(budgets.userId, userId)));
     safeRevalidate('/budget');
+    safeRevalidate('/reports');
     safeRevalidate('/');
     return { success: true };
   } catch (error) {
@@ -105,13 +108,22 @@ export async function applyBudgetRollover(data: {
   try {
     const userId = await getUserId();
     const { targetMonth, targetYear, items } = data;
-    if (!Number.isInteger(targetMonth) || targetMonth < 1 || targetMonth > 12 || !Number.isInteger(targetYear)) {
+    if (
+      !Number.isInteger(targetMonth) ||
+      targetMonth < 1 ||
+      targetMonth > 12 ||
+      !Number.isInteger(targetYear) ||
+      targetYear < 2020 ||
+      targetYear > 2100
+    ) {
       return { success: false, error: 'Periode anggaran tujuan tidak valid.' };
     }
 
-    const validItems = (items || []).filter(
-      (i) => i && typeof i.categoryId === 'string' && Number.isFinite(i.surplusAmount) && i.surplusAmount > 0
-    );
+    const validItems = (items || [])
+      .slice(0, 100)
+      .filter(
+        (i) => i && typeof i.categoryId === 'string' && Number.isFinite(i.surplusAmount) && i.surplusAmount > 0
+      );
     if (validItems.length === 0) {
       return { success: false, error: 'Pilih minimal 1 kategori untuk rollover.' };
     }
@@ -160,6 +172,7 @@ export async function applyBudgetRollover(data: {
 
     safeRevalidate('/budget');
     safeRevalidate('/transactions');
+    safeRevalidate('/reports');
     safeRevalidate('/');
     return { success: true, appliedCount, totalAdded };
   } catch (error) {

@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic';
 import { db } from '@/db';
 import { getUserId } from '@/lib/auth';
 import { getAccounts } from '@/actions/accounts';
+import { getCustodyFunds } from '@/actions/custody';
 import { InterestHubClient } from '@/components/InterestHubClient';
 
 export default async function InterestPage({
@@ -13,10 +14,20 @@ export default async function InterestPage({
   const params = searchParams ? await searchParams : {};
   const userId = await getUserId();
 
-  const [accountsRes, allTx, goals] = await Promise.all([
+  const [accountsRes, matchingTx, goals, custodyRes] = await Promise.all([
     getAccounts(),
+    // Push filter into PostgreSQL via ILIKE instead of streaming every user transaction
     db.query.transactions.findMany({
-      where: (t, { eq: eqFn }) => eqFn(t.userId, userId),
+      where: (t, { and, eq: eqFn, or, ilike }) =>
+        and(
+          eqFn(t.userId, userId),
+          or(
+            ilike(t.name, '%bunga%'),
+            ilike(t.name, '%biaya admin%'),
+            ilike(t.note, '%bunga / bagi hasil%'),
+            ilike(t.note, '%biaya admin bulanan%')
+          )
+        ),
       with: {
         account: { columns: { id: true, name: true, type: true } },
       },
@@ -26,12 +37,20 @@ export default async function InterestPage({
       where: (g, { eq: eqFn }) => eqFn(g.userId, userId),
       columns: { id: true, name: true, currentAmount: true, targetAmount: true },
     }),
+    getCustodyFunds(),
   ]);
 
   const accounts = accountsRes.data || [];
 
+  const heldByAccount: Record<string, number> = {};
+  for (const c of custodyRes.data || []) {
+    if (!c || c.status === 'returned' || !c.accountId) continue;
+    const rem = Math.max(0, (c.totalAmount || 0) - (c.returnedAmount || 0));
+    if (rem > 0) heldByAccount[c.accountId] = (heldByAccount[c.accountId] || 0) + rem;
+  }
+
   // Filter historical interest & bank admin fee transactions
-  const bankEvents = allTx
+  const bankEvents = matchingTx
     .filter((tx) => {
       const nameLower = (tx.name || '').toLowerCase();
       const noteLower = (tx.note || '').toLowerCase();
@@ -71,6 +90,7 @@ export default async function InterestPage({
     <InterestHubClient
       accounts={accounts}
       bankEvents={bankEvents}
+      heldByAccount={heldByAccount}
       goalsCount={goals.length}
       primaryGoalId={goals.length === 1 ? goals[0].id : null}
       initialBankId={params?.bank || null}

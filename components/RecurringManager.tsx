@@ -11,7 +11,8 @@ import {
 } from '@/actions/recurring';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import { Repeat, Plus, Pencil, Trash2, CheckCircle2, Clock, Play, Power, Calendar } from 'lucide-react';
+import { useBalanceVisibility } from '@/context/BalanceVisibilityContext';
+import { Repeat, Plus, Pencil, Trash2, CheckCircle2, Clock, Play, Power } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export interface RecurringItem {
@@ -48,6 +49,7 @@ interface Props {
 
 export function RecurringManager({ recurringList, categories, currentMonth, currentYear }: Props) {
   const { toast } = useToast();
+  const { showBalance } = useBalanceVisibility();
   const [isPending, startTransition] = useTransition();
 
   const [showForm, setShowForm] = useState(false);
@@ -296,7 +298,7 @@ export function RecurringManager({ recurringList, categories, currentMonth, curr
                       isIncome ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-900 dark:text-zinc-100'
                     )}
                   >
-                    {isIncome ? '+' : '-'}{formatCurrency(item.amount)}
+                    {showBalance ? `${isIncome ? '+' : '-'}${formatCurrency(item.amount)}` : '••••••'}
                   </p>
 
                   <div className="flex items-center gap-1">
@@ -348,7 +350,7 @@ export function RecurringManager({ recurringList, categories, currentMonth, curr
           }
         }}
       >
-        <DialogContent className="max-w-md bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-5 sm:p-6 w-full">
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-5 sm:p-6 w-full">
           <DialogHeader>
             <DialogTitle className="font-bold text-base sm:text-lg text-zinc-900 dark:text-white">
               {editingItem ? 'Edit Transaksi Berulang' : 'Tambah Transaksi Berulang Baru'}

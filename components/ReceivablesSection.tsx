@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { formatCurrency } from '@/lib/currency';
+import { formatCurrency, formatRupiahInput } from '@/lib/currency';
 import { formatDateShort, getJakartaTodayString } from '@/lib/dates';
 import { AccountWithBalance } from '@/actions/accounts';
 import {
@@ -12,6 +12,7 @@ import {
   deleteReceivable,
 } from '@/actions/receivables';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useToast } from '@/hooks/use-toast';
 import { useBalanceVisibility } from '@/context/BalanceVisibilityContext';
 import {
@@ -59,8 +60,8 @@ export function ReceivablesSection({ receivables, accounts }: ReceivablesSection
   const { showBalance, formatMasked } = useBalanceVisibility();
   const [isPending, startTransition] = useTransition();
 
-  const operationalAccounts = accounts.filter((a) => a.type !== 'savings');
-  const defaultAcc = operationalAccounts.find((a) => a.isDefault) || operationalAccounts[0] || accounts[0];
+  const operationalAccounts = accounts.filter((a) => a.type !== 'savings' && a.type !== 'custody');
+  const defaultAcc = operationalAccounts.find((a) => a.isDefault) || operationalAccounts[0];
 
   // Add Receivable modal state
   const [showAddModal, setShowAddModal] = useState(false);
@@ -80,6 +81,7 @@ export function ReceivablesSection({ receivables, accounts }: ReceivablesSection
 
   // Delete confirmation & expand history
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [pendingDeletePaymentId, setPendingDeletePaymentId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const activeItems = receivables.filter((r) => r.status !== 'paid');
@@ -170,11 +172,14 @@ export function ReceivablesSection({ receivables, accounts }: ReceivablesSection
     });
   }
 
-  function handleDeletePayment(paymentId: string) {
+  function confirmDeletePayment() {
+    if (!pendingDeletePaymentId) return;
+    const paymentId = pendingDeletePaymentId;
     startTransition(async () => {
       const res = await deleteReceivablePayment(paymentId);
       if (res.success) {
         toast({ title: 'Riwayat pembayaran dibatalkan ✓' });
+        setPendingDeletePaymentId(null);
         router.refresh();
       } else {
         toast({ title: res.error || 'Gagal menghapus pembayaran', variant: 'destructive' });
@@ -409,7 +414,7 @@ export function ReceivablesSection({ receivables, accounts }: ReceivablesSection
                             <button
                               type="button"
                               disabled={isPending}
-                              onClick={() => handleDeletePayment(p.id)}
+                              onClick={() => setPendingDeletePaymentId(p.id)}
                               className="p-1 rounded-lg text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors"
                               title="Batalkan pembayaran ini"
                             >
@@ -429,7 +434,7 @@ export function ReceivablesSection({ receivables, accounts }: ReceivablesSection
 
       {/* Modal: Catat Piutang / Talangan Baru */}
       <Dialog open={showAddModal} onOpenChange={setShowAddModal}>
-        <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 p-6">
+        <DialogContent className="max-w-sm max-h-[90vh] overflow-y-auto bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 p-6">
           <DialogHeader>
             <DialogTitle className="font-bold text-base">Catat Piutang / Talangan</DialogTitle>
           </DialogHeader>
@@ -447,10 +452,10 @@ export function ReceivablesSection({ receivables, accounts }: ReceivablesSection
             <div className="space-y-1">
               <label className="font-semibold text-zinc-700 dark:text-zinc-300">Nominal (Rp)</label>
               <input
-                value={totalAmount}
+                value={formatRupiahInput(totalAmount)}
                 onChange={(e) => setTotalAmount(e.target.value.replace(/[^0-9]/g, ''))}
                 inputMode="numeric"
-                placeholder="85000"
+                placeholder="85.000"
                 className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-sm font-bold tabular-nums text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-white/20"
               />
             </div>
@@ -533,7 +538,7 @@ export function ReceivablesSection({ receivables, accounts }: ReceivablesSection
 
       {/* Modal: Terima Pembayaran / Pelunasan */}
       <Dialog open={!!payTarget} onOpenChange={(o) => { if (!o) setPayTarget(null); }}>
-        <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 p-6">
+        <DialogContent className="max-w-sm max-h-[90vh] overflow-y-auto bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 p-6">
           <DialogHeader>
             <DialogTitle className="font-bold text-base">
               Terima Bayar dari {payTarget?.borrowerName}
@@ -544,14 +549,14 @@ export function ReceivablesSection({ receivables, accounts }: ReceivablesSection
               <div className="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/50 flex justify-between items-center">
                 <span className="text-emerald-800 dark:text-emerald-300 font-medium">Sisa piutang</span>
                 <strong className="text-emerald-700 dark:text-emerald-300 tabular-nums text-sm">
-                  {formatCurrency(Math.max(0, payTarget.totalAmount - payTarget.paidAmount))}
+                  {formatMasked(Math.max(0, payTarget.totalAmount - payTarget.paidAmount))}
                 </strong>
               </div>
 
               <div className="space-y-1">
                 <label className="font-semibold text-zinc-700 dark:text-zinc-300">Nominal Diterima (Rp)</label>
                 <input
-                  value={payAmount}
+                  value={formatRupiahInput(payAmount)}
                   onChange={(e) => setPayAmount(e.target.value.replace(/[^0-9]/g, ''))}
                   inputMode="numeric"
                   className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-sm font-bold tabular-nums text-zinc-900 dark:text-white focus:outline-none"
@@ -660,6 +665,17 @@ export function ReceivablesSection({ receivables, accounts }: ReceivablesSection
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={Boolean(pendingDeletePaymentId)}
+        onOpenChange={(o) => !o && setPendingDeletePaymentId(null)}
+        title="Batalkan pembayaran piutang?"
+        description="Riwayat pembayaran ini akan dihapus dan saldo dompet penerima akan disesuaikan kembali."
+        confirmLabel="Ya, Batalkan"
+        destructive
+        pending={isPending}
+        onConfirm={confirmDeletePayment}
+      />
     </div>
   );
 }

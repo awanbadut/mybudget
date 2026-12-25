@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { formatCurrency } from '@/lib/currency';
+import { formatCurrency, formatRupiahInput } from '@/lib/currency';
 import { formatDateShort } from '@/lib/dates';
 import {
   createDebt, updateDebt, deleteDebt,
@@ -67,7 +67,8 @@ export function DebtTrackerClient({
     .filter((c) => c.status !== 'returned')
     .reduce((s, c) => s + Math.max(0, c.totalAmount - c.returnedAmount), 0);
   const netObligation = totalActiveReceivable - totalPendingDebt;
-  const defaultAcc = accounts.find(a => a.isDefault) || accounts[0];
+  const payableAccounts = accounts.filter(a => a.type !== 'custody' && a.type !== 'savings');
+  const defaultAcc = payableAccounts.find(a => a.isDefault) || payableAccounts[0];
   const [selectedAccountId, setSelectedAccountId] = useState<string>(defaultAcc?.id || 'none');
   const [showAddInstallment, setShowAddInstallment] = useState<string | null>(null);
   const [editInstallment, setEditInstallment] = useState<Installment | null>(null);
@@ -244,7 +245,7 @@ export function DebtTrackerClient({
               <span>Tambah Utang</span>
             </button>
 
-            {accounts.length > 0 && (
+            {payableAccounts.length > 0 && (
               <div className="flex items-center gap-2 bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-2 shadow-sm">
                 <div className="w-7 h-7 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 flex items-center justify-center flex-shrink-0">
                   <Wallet className="w-3.5 h-3.5" />
@@ -254,7 +255,7 @@ export function DebtTrackerClient({
                     Sumber Bayar Cicilan:
                   </span>
                   <div className="flex items-center gap-1 flex-wrap mt-1">
-                    {accounts.map(acc => (
+                    {payableAccounts.map(acc => (
                       <button
                         key={acc.id}
                         type="button"
@@ -581,7 +582,7 @@ export function DebtTrackerClient({
                         'font-sans text-xs sm:text-sm font-semibold tabular-nums',
                         installment.status === 'paid' ? 'text-zinc-400 dark:text-zinc-500 line-through' : 'text-zinc-900 dark:text-white'
                       )}>
-                        {formatCurrency(installment.amount)}
+                        {formatMasked(installment.amount)}
                       </span>
                       {installment.status === 'pending' && (
                         <div className="flex items-center gap-1">
@@ -622,7 +623,7 @@ export function DebtTrackerClient({
 
       {/* Add Installment Dialog */}
       <Dialog open={!!showAddInstallment} onOpenChange={(open) => { if (!open) setShowAddInstallment(null); }}>
-        <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-6">
+        <DialogContent className="max-w-sm max-h-[90vh] overflow-y-auto bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-6">
           <DialogHeader>
             <DialogTitle className="font-bold text-base text-zinc-900 dark:text-white">
               Tambah Jadwal Angsuran
@@ -633,7 +634,7 @@ export function DebtTrackerClient({
               <label className="font-semibold text-zinc-700 dark:text-zinc-300">Nominal Angsuran (Rp)</label>
               <input
                 placeholder="0"
-                value={formAmount}
+                value={formatRupiahInput(formAmount)}
                 onChange={e => setFormAmount(e.target.value.replace(/[^0-9]/g, ''))}
                 inputMode="numeric"
                 className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 rounded-xl font-sans font-bold text-base sm:text-sm text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 tabular-nums touch-manipulation"
@@ -669,7 +670,7 @@ export function DebtTrackerClient({
 
       {/* Edit Installment Dialog */}
       <Dialog open={!!editInstallment} onOpenChange={(open) => { if (!open) setEditInstallment(null); }}>
-        <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-6">
+        <DialogContent className="max-w-sm max-h-[90vh] overflow-y-auto bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-xl p-6">
           <DialogHeader>
             <DialogTitle className="font-bold text-base text-zinc-900 dark:text-white">
               Ubah Jadwal Angsuran
@@ -679,7 +680,7 @@ export function DebtTrackerClient({
             <div className="space-y-1">
               <label className="font-semibold text-zinc-700 dark:text-zinc-300">Nominal Angsuran (Rp)</label>
               <input
-                value={formAmount}
+                value={formatRupiahInput(formAmount)}
                 onChange={e => setFormAmount(e.target.value.replace(/[^0-9]/g, ''))}
                 inputMode="numeric"
                 className="w-full px-3.5 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 rounded-xl font-sans font-bold text-base sm:text-sm text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 tabular-nums touch-manipulation"

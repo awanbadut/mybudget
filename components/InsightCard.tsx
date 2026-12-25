@@ -1,4 +1,6 @@
-import { formatCurrency } from '@/lib/currency';
+'use client';
+
+import { useBalanceVisibility } from '@/context/BalanceVisibilityContext';
 import { Sparkles, AlertCircle, CheckCircle2, Info } from 'lucide-react';
 
 interface BudgetItem {
@@ -22,9 +24,9 @@ interface InsightCardProps {
 }
 
 export function InsightCard({
-  totalIncome, totalExpense, budgets, effectiveIncome,
-  foodSpent, foodBudgetTotal, month, year, pendingInstallmentsCount
+  totalIncome, totalExpense, budgets, effectiveIncome, pendingInstallmentsCount
 }: InsightCardProps) {
+  const { formatMasked } = useBalanceVisibility();
   const insights: { type: 'info' | 'warning' | 'success'; text: string }[] = [];
 
   for (const budget of budgets) {
@@ -56,12 +58,12 @@ export function InsightCard({
     if (estimatedSavings >= 0) {
       insights.push({
         type: 'info',
-        text: `Estimasi surplus siklus ini: ${formatCurrency(estimatedSavings)} — bisa dialokasikan ke tabungan.`,
+        text: `Estimasi surplus siklus ini: ${formatMasked(estimatedSavings)} — bisa dialokasikan ke tabungan.`,
       });
     } else {
       insights.push({
         type: 'warning',
-        text: `Pengeluaran siklus ini melebihi pemasukan sebesar ${formatCurrency(Math.abs(estimatedSavings))} — kurangi pos non-esensial.`,
+        text: `Pengeluaran siklus ini melebihi pemasukan sebesar ${formatMasked(Math.abs(estimatedSavings))} — kurangi pos non-esensial.`,
       });
     }
   }

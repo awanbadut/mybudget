@@ -2,6 +2,8 @@
 
 import { useState, useMemo } from 'react';
 import { formatCurrency } from '@/lib/currency';
+import { getJakartaTodayString } from '@/lib/dates';
+import { useBalanceVisibility } from '@/context/BalanceVisibilityContext';
 import { Calendar, Sparkles, CheckCircle2, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -108,13 +110,8 @@ export function CycleCalendarHeatmap({
   transactions,
   dailyIdealBudget = 100000,
 }: CycleCalendarHeatmapProps) {
-  const todayStr = useMemo(() => {
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = String(now.getMonth() + 1).padStart(2, '0');
-    const d = String(now.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-  }, []);
+  const { showBalance, formatMasked } = useBalanceVisibility();
+  const todayStr = getJakartaTodayString();
 
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
 
@@ -229,7 +226,7 @@ export function CycleCalendarHeatmap({
               Kalender Disiplin Harian ({cycleLabel})
             </h3>
             <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-              Target harian ideal: <strong className="text-zinc-700 dark:text-zinc-200">&le; {formatCurrency(threshold)}/hari</strong>
+              Target harian ideal: <strong className="text-zinc-700 dark:text-zinc-200">&le; {formatMasked(threshold)}/hari</strong>
             </p>
           </div>
         </div>
@@ -253,7 +250,7 @@ export function CycleCalendarHeatmap({
               </span>
             </div>
             <span className="block text-[10px] font-semibold text-zinc-600 dark:text-zinc-400">
-              {onTargetDaysCount} dari {elapsedDays.length} hari terkendali (&le; {formatCurrency(threshold)})
+              {onTargetDaysCount} dari {elapsedDays.length} hari terkendali (&le; {formatMasked(threshold)})
             </span>
           </div>
         </div>
@@ -264,12 +261,12 @@ export function CycleCalendarHeatmap({
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block" />
           <span className="font-medium text-zinc-700 dark:text-zinc-300">
-            Sesuai Target (&le; {formatCurrency(threshold)})
+            Sesuai Target (&le; {formatMasked(threshold)})
           </span>
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-sm bg-rose-500 inline-block" />
-          <span>Melebihi Target (&gt; {formatCurrency(threshold)})</span>
+          <span>Melebihi Target (&gt; {formatMasked(threshold)})</span>
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-sm bg-zinc-200 dark:bg-zinc-700 inline-block" />
@@ -311,7 +308,9 @@ export function CycleCalendarHeatmap({
                   ? '-'
                   : d.expense === 0
                   ? '✓ Hemat'
-                  : `${Math.round(d.expense / 1000)}k`}
+                  : showBalance
+                  ? `${Math.round(d.expense / 1000)}k`
+                  : '••'}
               </span>
               {d.isToday && (
                 <span className="w-1.5 h-1.5 rounded-full bg-orange-500 absolute top-1 right-1" />
@@ -340,14 +339,14 @@ export function CycleCalendarHeatmap({
                 <>
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>
-                    Sesuai Target ({formatCurrency(activeDayObj.expense)} / {formatCurrency(threshold)})
+                    Sesuai Target ({formatMasked(activeDayObj.expense)} / {formatMasked(threshold)})
                   </span>
                 </>
               ) : (
                 <>
                   <AlertCircle className="w-3.5 h-3.5" />
                   <span>
-                    Lewat Target: {formatCurrency(activeDayObj.expense)} (+{formatCurrency(activeDayObj.expense - threshold)})
+                    Lewat Target: {formatMasked(activeDayObj.expense)} ({showBalance ? `+${formatCurrency(activeDayObj.expense - threshold)}` : '••••'})
                   </span>
                 </>
               )}
@@ -376,8 +375,9 @@ export function CycleCalendarHeatmap({
                         : 'text-zinc-900 dark:text-white'
                     )}
                   >
-                    {it.type === 'income' ? '+' : it.type === 'transfer' ? '⇄ ' : '-'}
-                    {formatCurrency(it.amount)}
+                    {showBalance
+                      ? `${it.type === 'income' ? '+' : it.type === 'transfer' ? '⇄ ' : '-'}${formatCurrency(it.amount)}`
+                      : '••••••'}
                   </span>
                 </div>
               ))}

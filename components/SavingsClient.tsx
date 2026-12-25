@@ -3,7 +3,7 @@
 import { useState, useTransition, useMemo } from 'react';
 import Link from 'next/link';
 import { formatCurrency } from '@/lib/currency';
-import { formatDateShort, getJakartaTodayString } from '@/lib/dates';
+import { formatDateShort, getJakartaNow, getJakartaTodayString } from '@/lib/dates';
 import {
   createSavingsGoal,
   updateSavingsGoal,
@@ -151,10 +151,12 @@ export function SavingsClient({
   goals,
   accounts = [],
   walletHistory = [],
+  heldInSavings = 0,
 }: {
   goals: SavingsGoal[];
   accounts?: AccountWithBalance[];
   walletHistory?: WalletSavingsTx[];
+  heldInSavings?: number;
 }) {
   const { toast } = useToast();
   const { showBalance, formatMasked } = useBalanceVisibility();
@@ -208,11 +210,12 @@ export function SavingsClient({
 
   const totalGoalsSaved = goals.reduce((s, g) => s + (g.currentAmount || 0), 0);
   const totalTargetAll = goals.reduce((s, g) => s + (g.targetAmount || 0), 0);
-  const totalSavedHero = savingsWallet ? Math.max(savingsWallet.balance, totalGoalsSaved) : totalGoalsSaved;
+  const ownSavingsWalletBalance = savingsWallet ? Math.max(0, savingsWallet.balance - heldInSavings) : 0;
+  const totalSavedHero = savingsWallet ? Math.max(ownSavingsWalletBalance, totalGoalsSaved) : totalGoalsSaved;
   const totalRemainingHero = Math.max(0, totalTargetAll - totalSavedHero);
   const overallProgress = totalTargetAll > 0 ? Math.min(100, Math.round((totalSavedHero / totalTargetAll) * 100)) : 0;
   const unallocatedBalance = savingsWallet && goals.length > 1
-    ? Math.max(0, savingsWallet.balance - totalGoalsSaved)
+    ? Math.max(0, ownSavingsWalletBalance - totalGoalsSaved)
     : 0;
 
   const todayStr = getJakartaTodayString();
@@ -221,7 +224,7 @@ export function SavingsClient({
   // Savings wallet's configured interest rate & tax (managed in dedicated /interest hub)
   const parsedRate = Math.min(100, Math.max(0, savingsWallet?.interestRate || 0));
   const parsedTax = Math.min(100, Math.max(0, savingsWallet?.taxRate ?? 20));
-  const interestPrincipal = savingsWallet ? Math.max(0, savingsWallet.balance) : Math.max(0, totalSavedHero);
+  const interestPrincipal = savingsWallet ? ownSavingsWalletBalance : Math.max(0, totalSavedHero);
   const grossMonthlyInterest = Math.round(interestPrincipal * (parsedRate / 100) * (30 / 365));
   const netMonthlyInterest = Math.max(
     0,
@@ -234,6 +237,11 @@ export function SavingsClient({
 
     if (savingsWallet) {
       for (const tx of walletHistory) {
+        const isCustodyTx =
+          tx.name.startsWith('Terima Titipan:') ||
+          tx.name.startsWith('Kembalikan Titipan:') ||
+          (tx.note || '').includes('[Titipan]');
+        if (isCustodyTx) continue;
         const isIncoming =
           (tx.type === 'transfer' && tx.toAccountId === savingsWallet.id) ||
           (tx.type === 'income' && tx.accountId === savingsWallet.id);
@@ -515,6 +523,11 @@ export function SavingsClient({
     if (includeWalletHistory && savingsWallet) {
       for (const tx of walletHistory) {
         if (linkedTxIds.has(tx.id)) continue;
+        const isCustodyTx =
+          tx.name.startsWith('Terima Titipan:') ||
+          tx.name.startsWith('Kembalikan Titipan:') ||
+          (tx.note || '').includes('[Titipan]');
+        if (isCustodyTx) continue;
         const isIncoming =
           (tx.type === 'transfer' && tx.toAccountId === savingsWallet.id) ||
           (tx.type === 'income' && tx.accountId === savingsWallet.id);
@@ -775,7 +788,7 @@ export function SavingsClient({
               <p className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-300">
                 Pilih dompet khusus tabungan (anti saldo dobel &amp; riwayat transfer masuk otomatis tercatat):
               </p>
-              {savingsWallet && totalGoalsSaved !== savingsWallet.balance && (
+              {savingsWallet && totalGoalsSaved !== ownSavingsWalletBalance && (
                 <button
                   type="button"
                   disabled={isPending}
@@ -783,12 +796,12 @@ export function SavingsClient({
                   className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-sm transition-all"
                 >
                   <RefreshCw className={cn('w-3 h-3', isPending && 'animate-spin')} />
-                  <span>Samakan ({formatMasked(savingsWallet.balance)})</span>
+                  <span>Samakan ({formatMasked(ownSavingsWalletBalance)})</span>
                 </button>
               )}
             </div>
             <div className="flex items-center gap-1.5 flex-wrap">
-              {accounts.map(acc => {
+              {accounts.filter(acc => acc.type !== 'custody').map(acc => {
                 const isSelected = savingsWallet?.id === acc.id;
                 return (
                   <button
@@ -849,7 +862,7 @@ export function SavingsClient({
               if (goal.deadline) {
                 const [dy, dm, dd] = goal.deadline.split('-').map(Number);
                 const deadlineLocal = new Date(dy, (dm || 1) - 1, dd || 1).getTime();
-                const diffMs = deadlineLocal - Date.now();
+                const diffMs = deadlineLocal - getJakartaNow().getTime();
                 if (diffMs <= 0) {
                   smartHint = `Tenggat terlewati · sisa ${formatMasked(remaining)}`;
                 } else {
@@ -1159,7 +1172,7 @@ export function SavingsClient({
 
       {/* Modal: Catat Bunga Bank */}
       <Dialog open={showInterestModal} onOpenChange={setShowInterestModal}>
-        <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 p-6">
+        <DialogContent className="max-w-sm max-h-[90vh] overflow-y-auto bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 p-6">
           <DialogHeader>
             <DialogTitle className="font-bold text-base">
               Catat Bunga {savingsWallet?.name || 'Tabungan'}
@@ -1181,12 +1194,12 @@ export function SavingsClient({
                     }}
                     className="text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
                   >
-                    Pakai hitungan ({formatCurrency(netMonthlyInterest)})
+                    Pakai hitungan ({formatMasked(netMonthlyInterest)})
                   </button>
                 )}
               </div>
               <input
-                placeholder="17500"
+                placeholder="17.500"
                 value={interestAmount ? Number(interestAmount).toLocaleString('id-ID') : ''}
                 onChange={(e) => setInterestAmount(e.target.value.replace(/[^0-9]/g, ''))}
                 inputMode="numeric"
@@ -1234,7 +1247,7 @@ export function SavingsClient({
 
       {/* Modal: Tarik Dana Tabungan */}
       <Dialog open={showWithdrawModal} onOpenChange={setShowWithdrawModal}>
-        <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 p-6">
+        <DialogContent className="max-w-sm max-h-[90vh] overflow-y-auto bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 p-6">
           <DialogHeader>
             <DialogTitle className="font-bold text-base">
               Tarik Dana dari {savingsWallet?.name || 'Tabungan'}
@@ -1244,7 +1257,7 @@ export function SavingsClient({
             <div className="space-y-1">
               <label className="font-semibold text-zinc-700 dark:text-zinc-300">Nominal Penarikan (Rp)</label>
               <input
-                placeholder="500000"
+                placeholder="500.000"
                 value={withdrawAmount ? Number(withdrawAmount).toLocaleString('id-ID') : ''}
                 onChange={(e) => setWithdrawAmount(e.target.value.replace(/[^0-9]/g, ''))}
                 inputMode="numeric"
@@ -1312,14 +1325,14 @@ export function SavingsClient({
 
       {/* Modal: Multi-Target Allocation */}
       <Dialog open={showAllocateModal} onOpenChange={setShowAllocateModal}>
-        <DialogContent className="max-w-sm bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 p-6">
+        <DialogContent className="max-w-sm max-h-[90vh] overflow-y-auto bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 p-6">
           <DialogHeader>
             <DialogTitle className="font-bold text-base">Bagi Saldo ke Target</DialogTitle>
           </DialogHeader>
           <div className="space-y-3.5 text-xs pt-1">
             <div className="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/50 flex justify-between">
               <span className="text-amber-800 dark:text-amber-300 font-medium">Tersedia dialokasikan</span>
-              <strong className="text-amber-700 dark:text-amber-300 tabular-nums">{formatCurrency(unallocatedBalance)}</strong>
+              <strong className="text-amber-700 dark:text-amber-300 tabular-nums">{formatMasked(unallocatedBalance)}</strong>
             </div>
             <div className="space-y-1.5">
               <label className="font-semibold text-zinc-700 dark:text-zinc-300">Pilih Target Tujuan</label>
@@ -1337,7 +1350,7 @@ export function SavingsClient({
                     )}
                   >
                     <span className="font-bold truncate">{g.name}</span>
-                    <span className="text-[11px] tabular-nums opacity-80">{formatCurrency(g.currentAmount)}</span>
+                    <span className="text-[11px] tabular-nums opacity-80">{formatMasked(g.currentAmount)}</span>
                   </button>
                 ))}
               </div>
