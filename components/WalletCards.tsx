@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { formatCurrency } from '@/lib/currency';
 import { AccountWithBalance } from '@/actions/accounts';
@@ -169,6 +170,16 @@ export function WalletCards({
                 </div>
 
                 <div className="flex items-center gap-1">
+                  {isCustodyAcc && (
+                    <Link
+                      href="/debts?tab=custody"
+                      onClick={(e) => e.stopPropagation()}
+                      className="text-[9.5px] font-bold px-1.5 py-0.5 rounded-md bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 transition-colors"
+                      title="Kelola Daftar Penitip"
+                    >
+                      Kelola
+                    </Link>
+                  )}
                   {acc.isDefault && (
                     <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">
                       Utama

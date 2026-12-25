@@ -96,6 +96,7 @@ export interface AccountWithBalance {
 }
 
 const seedingUsers = new Map<string, Promise<void>>();
+const seedingCustodyUsers = new Map<string, Promise<void>>();
 
 export async function getAccounts(): Promise<{ success: boolean; data: AccountWithBalance[] }> {
   try {
@@ -120,6 +121,7 @@ export async function getAccounts(): Promise<{ success: boolean; data: AccountWi
             { name: 'Kas Tunai', type: 'cash', initialBalance: 0, color: '#16a34a', icon: 'Coins', isDefault: true },
             { name: 'BCA', type: 'bank', initialBalance: 0, color: '#2563eb', icon: 'Building2', isDefault: false },
             { name: 'GoPay', type: 'ewallet', initialBalance: 0, color: '#0284c7', icon: 'Smartphone', isDefault: false },
+            { name: 'Kantong Titipan', type: 'custody', initialBalance: 0, color: '#4f46e5', icon: 'ShieldCheck', isDefault: false },
           ];
           await db.insert(accounts).values(defaults.map(def => ({ userId, ...def })));
         })().finally(() => {
@@ -128,6 +130,37 @@ export async function getAccounts(): Promise<{ success: boolean; data: AccountWi
         seedingUsers.set(userId, seedPromise);
       }
       await seedPromise;
+
+      userAccounts = await db.query.accounts.findMany({
+        where: (a, { eq: eqFn }) => eqFn(a.userId, userId),
+        orderBy: (a, { desc, asc }) => [desc(a.isDefault), asc(a.name)],
+      });
+    } else if (!userAccounts.some(a => a.type === 'custody')) {
+      // Auto-provision dedicated Kantong Titipan pocket for existing users so it appears on Dashboard
+      let custodyPromise = seedingCustodyUsers.get(userId);
+      if (!custodyPromise) {
+        custodyPromise = (async () => {
+          const existingCustody = await db.query.accounts.findFirst({
+            where: (a, { and: aFn, eq: eFn }) => aFn(eFn(a.userId, userId), eFn(a.type, 'custody')),
+            columns: { id: true },
+          });
+          if (existingCustody) return;
+
+          await db.insert(accounts).values({
+            userId,
+            name: 'Kantong Titipan',
+            type: 'custody',
+            initialBalance: 0,
+            color: '#4f46e5',
+            icon: 'ShieldCheck',
+            isDefault: false,
+          });
+        })().finally(() => {
+          seedingCustodyUsers.delete(userId);
+        });
+        seedingCustodyUsers.set(userId, custodyPromise);
+      }
+      await custodyPromise;
 
       userAccounts = await db.query.accounts.findMany({
         where: (a, { eq: eqFn }) => eqFn(a.userId, userId),
