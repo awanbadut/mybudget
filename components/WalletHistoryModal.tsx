@@ -57,6 +57,7 @@ interface WalletHistoryModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   account: AccountWithBalance | null;
+  heldAmount?: number;
   allAccounts: AccountWithBalance[];
   transactions: WalletTxItem[];
   categories?: Array<{ id: string; name: string; type: string }>;
@@ -69,6 +70,7 @@ export function WalletHistoryModal({
   open,
   onOpenChange,
   account,
+  heldAmount = 0,
   allAccounts,
   transactions,
   categories = [],
@@ -288,6 +290,15 @@ export function WalletHistoryModal({
                 <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
                   Mutasi lengkap uang masuk (+), pengeluaran (-), tarik tunai & perubahan saldo
                 </p>
+                {heldAmount > 0 && (
+                  <div className="mt-1.5 inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/70 dark:border-indigo-800/60 text-[11px] text-indigo-800 dark:text-indigo-200 tabular-nums">
+                    <span>Murni milikmu: <strong>{formatCurrency(account.balance - heldAmount)}</strong></span>
+                    <span>·</span>
+                    <span>Titipan: <strong>{formatCurrency(heldAmount)}</strong></span>
+                    <span>·</span>
+                    <span>Fisik bank: <strong>{formatCurrency(account.balance)}</strong></span>
+                  </div>
+                )}
               </div>
             </div>
 

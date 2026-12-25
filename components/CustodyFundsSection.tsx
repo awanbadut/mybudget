@@ -59,10 +59,8 @@ export function CustodyFundsSection({ custodyFunds, accounts }: CustodyFundsSect
   const { showBalance, formatMasked } = useBalanceVisibility();
   const [isPending, startTransition] = useTransition();
 
-  const custodyAccount = accounts.find((a) => a.type === 'custody');
   const operationalAccounts = accounts.filter((a) => a.type !== 'savings' && a.type !== 'custody');
   const defaultAcc =
-    custodyAccount ||
     operationalAccounts.find((a) => a.isDefault) ||
     operationalAccounts[0] ||
     accounts[0];
@@ -73,14 +71,14 @@ export function CustodyFundsSection({ custodyFunds, accounts }: CustodyFundsSect
   const [description, setDescription] = useState('');
   const [totalAmount, setTotalAmount] = useState('');
   const [dueDate, setDueDate] = useState('');
-  const [targetAccountId, setTargetAccountId] = useState(custodyAccount?.id || '');
+  const [targetAccountId, setTargetAccountId] = useState(defaultAcc?.id || '');
   const [creditToWallet, setCreditToWallet] = useState(true);
 
   // Record Return modal state
   const [returnTarget, setReturnTarget] = useState<CustodyFundItem | null>(null);
   const [returnAmount, setReturnAmount] = useState('');
   const [returnDate, setReturnDate] = useState(getJakartaTodayString());
-  const [returnAccountId, setReturnAccountId] = useState(custodyAccount?.id || defaultAcc?.id || '');
+  const [returnAccountId, setReturnAccountId] = useState(defaultAcc?.id || '');
   const [returnNote, setReturnNote] = useState('');
 
   // Delete confirmation & expand history
@@ -99,7 +97,7 @@ export function CustodyFundsSection({ custodyFunds, accounts }: CustodyFundsSect
     setDescription('');
     setTotalAmount('');
     setDueDate('');
-    setTargetAccountId(custodyAccount?.id || '');
+    setTargetAccountId(defaultAcc?.id || '');
     setCreditToWallet(true);
     setShowAddModal(true);
   }
@@ -512,18 +510,15 @@ export function CustodyFundsSection({ custodyFunds, accounts }: CustodyFundsSect
                 />
               </div>
               <div className="space-y-1">
-                <label className="font-semibold text-zinc-700 dark:text-zinc-300">Masuk ke Kantong / Rekening</label>
+                <label className="font-semibold text-zinc-700 dark:text-zinc-300">Masuk ke Rekening / Dompet</label>
                 <select
                   value={targetAccountId}
                   onChange={(e) => setTargetAccountId(e.target.value)}
                   className="w-full px-3 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-base sm:text-xs text-zinc-900 dark:text-white outline-none"
                 >
-                  {!custodyAccount && (
-                    <option value="">Kantong Titipan (Buat Otomatis)</option>
-                  )}
                   {accounts.map((acc) => (
                     <option key={acc.id} value={acc.id}>
-                      {acc.name}{acc.type === 'custody' ? ' (Terpisah)' : ''}
+                      {acc.name}
                     </option>
                   ))}
                 </select>
@@ -538,7 +533,7 @@ export function CustodyFundsSection({ custodyFunds, accounts }: CustodyFundsSect
                 className="mt-0.5 rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500"
               />
               <span className="text-[11px] text-indigo-900 dark:text-indigo-200 leading-relaxed">
-                <strong>Simpan di Kantong Titipan terpisah</strong> — saldo tidak digabung ke Total Saldo Aktif, tidak jadi pemasukan pribadi, dan tampil di kartu kantong tersendiri.
+                <strong>Tambahkan ke saldo fisik rekening ini</strong> — saldo tampil di rekening tetap murni milikmu, sedangkan dana titipannya tampil di kartu <strong>Kantong Titipan</strong>.
               </span>
             </label>
           </div>

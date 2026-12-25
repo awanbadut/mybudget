@@ -560,6 +560,7 @@ export default async function DashboardPage({
               cycles={recentCycles}
               currentCycleOffset={cycleOffset}
               heldByAccount={heldByAccountId}
+              custodyCardBalance={heldFundsTotal}
             />
 
             {/* 3. Jatah Makan Harian */}

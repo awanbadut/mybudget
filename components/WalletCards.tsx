@@ -29,6 +29,7 @@ interface WalletCardsProps {
   cycles?: CycleOption[];
   currentCycleOffset?: number;
   heldByAccount?: Record<string, number>;
+  custodyCardBalance?: number;
 }
 
 export function WalletCards({
@@ -38,6 +39,7 @@ export function WalletCards({
   cycles = [],
   currentCycleOffset = 0,
   heldByAccount = {},
+  custodyCardBalance,
 }: WalletCardsProps) {
   const router = useRouter();
   const { showBalance, toggleBalance, formatMasked } = useBalanceVisibility();
@@ -201,29 +203,47 @@ export function WalletCards({
               </div>
 
               {/* Bottom Row: Name & Balance */}
-              <div className="min-w-0">
-                <div className="flex items-center gap-1 min-w-0">
-                  <p className="font-bold text-xs sm:text-[13px] text-zinc-800 dark:text-zinc-200 truncate">
-                    {acc.name}
-                  </p>
-                  <span className="text-[10px] text-zinc-400 dark:text-zinc-500 flex-shrink-0">
-                    · {typeLabel}
-                  </span>
-                </div>
-                <p
-                  className={cn(
-                    'text-[14.5px] sm:text-[15.5px] font-extrabold tabular-nums tracking-tight truncate mt-0.5',
-                    acc.balance >= 0 ? 'text-zinc-950 dark:text-white' : 'text-rose-600 dark:text-rose-400'
-                  )}
-                >
-                  {formatMasked(acc.balance)}
-                </p>
-                {(heldByAccount[acc.id] || 0) > 0 && (
-                  <p className="text-[10px] font-semibold text-indigo-600 dark:text-indigo-400 truncate mt-0.5 tabular-nums">
-                    Titipan {formatMasked(heldByAccount[acc.id])} · Milikmu {formatMasked(acc.balance - heldByAccount[acc.id])}
-                  </p>
-                )}
-              </div>
+              {(() => {
+                const heldHere = isCustodyAcc ? 0 : (heldByAccount[acc.id] || 0);
+                const displayBalance = isCustodyAcc
+                  ? (custodyCardBalance !== undefined ? custodyCardBalance : acc.balance)
+                  : acc.balance - heldHere;
+
+                return (
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1 min-w-0">
+                      <p className="font-bold text-xs sm:text-[13px] text-zinc-800 dark:text-zinc-200 truncate">
+                        {acc.name}
+                      </p>
+                      <span className="text-[10px] text-zinc-400 dark:text-zinc-500 flex-shrink-0">
+                        · {typeLabel}
+                      </span>
+                    </div>
+                    <p
+                      className={cn(
+                        'text-[14.5px] sm:text-[15.5px] font-extrabold tabular-nums tracking-tight truncate mt-0.5',
+                        isCustodyAcc
+                          ? 'text-indigo-600 dark:text-indigo-400'
+                          : displayBalance >= 0
+                          ? 'text-zinc-950 dark:text-white'
+                          : 'text-rose-600 dark:text-rose-400'
+                      )}
+                    >
+                      {formatMasked(displayBalance)}
+                    </p>
+                    {!isCustodyAcc && heldHere > 0 && (
+                      <p className="text-[10px] font-medium text-indigo-600 dark:text-indigo-400 truncate mt-0.5 tabular-nums">
+                        Fisik bank: {formatMasked(acc.balance)}
+                      </p>
+                    )}
+                    {isCustodyAcc && displayBalance > 0 && (
+                      <p className="text-[10px] font-medium text-indigo-600/80 dark:text-indigo-400/80 truncate mt-0.5">
+                        Dana titipan aktif
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           );
         })}
@@ -234,6 +254,7 @@ export function WalletCards({
         open={showHistory}
         onOpenChange={setShowHistory}
         account={historyAccount}
+        heldAmount={historyAccount ? (heldByAccount[historyAccount.id] || 0) : 0}
         allAccounts={accounts}
         transactions={transactions}
         categories={categories}
