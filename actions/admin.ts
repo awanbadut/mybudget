@@ -15,6 +15,8 @@ import {
   recurringTransactions,
   receivables,
   receivablePayments,
+  custodyFunds,
+  custodyReturns,
 } from '@/db/schema';
 import { eq, inArray, sql } from 'drizzle-orm';
 import { getSession, hashPassword, signToken, requireAdmin } from '@/lib/auth';
@@ -189,6 +191,21 @@ export async function adminDeleteUser(userId: string) {
           .where(inArray(receivablePayments.receivableId, userReceivables.map((r) => r.id)));
       }
       await db.delete(receivables).where(eq(receivables.userId, userId));
+    } catch {
+      // Ignore if tables do not exist yet
+    }
+
+    try {
+      const userCustody = await db
+        .select({ id: custodyFunds.id })
+        .from(custodyFunds)
+        .where(eq(custodyFunds.userId, userId));
+      if (userCustody.length > 0) {
+        await db
+          .delete(custodyReturns)
+          .where(inArray(custodyReturns.custodyId, userCustody.map((c) => c.id)));
+      }
+      await db.delete(custodyFunds).where(eq(custodyFunds.userId, userId));
     } catch {
       // Ignore if tables do not exist yet
     }

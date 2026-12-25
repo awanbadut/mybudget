@@ -6,7 +6,7 @@ import { useBalanceVisibility } from '@/context/BalanceVisibilityContext';
 import {
   Home, UtensilsCrossed, CreditCard, Music, ShoppingBag, Car,
   ShoppingCart, FileText, Heart, MoreHorizontal, TrendingUp, Banknote, Gift, Laptop, ArrowLeftRight,
-  PiggyBank, Scale, Plus,
+  PiggyBank, Scale, Plus, ShieldCheck,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
@@ -76,7 +76,11 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
         const isIncome = tx.type === 'income';
         const isTransfer = tx.type === 'transfer';
         const isAdjustment = tx.name.startsWith('Penyesuaian Saldo') || (tx.name.toLowerCase().includes('penyesuaian saldo'));
-        const isSavingsTransfer = !isAdjustment && ((isTransfer || tx.type === 'expense') && (
+        const isCustody =
+          !isAdjustment &&
+          (tx.name.startsWith('Terima Titipan:') ||
+            tx.name.startsWith('Kembalikan Titipan:'));
+        const isSavingsTransfer = !isAdjustment && !isCustody && ((isTransfer || tx.type === 'expense') && (
           tx.category?.name === 'Tabungan' ||
           tx.name.startsWith('Setor Tabungan')
         ));
@@ -99,6 +103,8 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
                 'w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0',
                 isAdjustment
                   ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400'
+                  : isCustody
+                  ? 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400'
                   : isSavingsTransfer
                   ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400'
                   : isTransfer
@@ -109,6 +115,8 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
               )}>
                 {isAdjustment ? (
                   <Scale className="w-4 h-4" strokeWidth={2} />
+                ) : isCustody ? (
+                  <ShieldCheck className="w-4 h-4" strokeWidth={2} />
                 ) : isSavingsTransfer ? (
                   <PiggyBank className="w-4 h-4" strokeWidth={2} />
                 ) : (
@@ -124,12 +132,16 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
                     'text-[11px] truncate',
                     isAdjustment
                       ? 'text-amber-600 dark:text-amber-400 font-medium'
+                      : isCustody
+                      ? 'text-indigo-600 dark:text-indigo-400 font-medium'
                       : isSavingsTransfer
                       ? 'text-emerald-600 dark:text-emerald-400 font-medium'
                       : 'text-zinc-400 dark:text-zinc-500'
                   )}>
                     {isAdjustment
                       ? 'Penyesuaian Saldo'
+                      : isCustody
+                      ? 'Uang Titipan'
                       : isSavingsTransfer
                       ? 'Setor Tabungan'
                       : isTransfer

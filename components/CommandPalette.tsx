@@ -22,6 +22,7 @@ import {
   Moon,
   Sparkles,
   CornerDownLeft,
+  ShieldCheck,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -202,6 +203,14 @@ export function CommandPalette({ userRole, isImpersonating }: { userRole?: strin
         keywords: 'piutang talangan split bill teman',
         icon: HandCoins,
         run: go('/debts?tab=receivables'),
+      },
+      {
+        id: 'nav-custody',
+        label: 'Uang Titipan di Rekening',
+        group: 'Navigasi',
+        keywords: 'titipan titip uang rekening orang lain acara',
+        icon: ShieldCheck,
+        run: go('/debts?tab=custody'),
       },
       {
         id: 'nav-reports',

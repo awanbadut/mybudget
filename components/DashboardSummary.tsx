@@ -31,6 +31,8 @@ interface DashboardSummaryProps {
   budgetRemainingTotal?: number;
   safeDailySpend?: number;
   daysRemaining?: number;
+  heldFundsTotal?: number;
+  physicalOperationalBalance?: number;
 }
 
 export function DashboardSummary({
@@ -42,6 +44,8 @@ export function DashboardSummary({
   budgetRemainingTotal = 0,
   safeDailySpend,
   daysRemaining,
+  heldFundsTotal = 0,
+  physicalOperationalBalance,
 }: DashboardSummaryProps) {
   const { showBalance: showAmount, toggleBalance } = useBalanceVisibility();
 
@@ -112,16 +116,35 @@ export function DashboardSummary({
           </p>
 
           {!isHistorical && safeDailySpend !== undefined && (
-            <div className="mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/[0.08] border border-white/10 text-[11.5px] sm:text-xs backdrop-blur-sm">
-              {safeDailySpend > 0 ? (
-                <Sparkles className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" strokeWidth={2.2} />
-              ) : (
-                <ShieldCheck className="w-3.5 h-3.5 text-rose-400 flex-shrink-0" strokeWidth={2.2} />
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/[0.08] border border-white/10 text-[11.5px] sm:text-xs backdrop-blur-sm">
+                {safeDailySpend > 0 ? (
+                  <Sparkles className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" strokeWidth={2.2} />
+                ) : (
+                  <ShieldCheck className="w-3.5 h-3.5 text-rose-400 flex-shrink-0" strokeWidth={2.2} />
+                )}
+                <span className="text-zinc-300 font-medium">Aman belanja:</span>
+                <span className="font-bold text-white tabular-nums">
+                  {display(safeDailySpend)}/hari
+                </span>
+              </div>
+
+              {heldFundsTotal > 0 && (
+                <Link
+                  href="/debts?tab=custody"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/30 text-[11px] sm:text-xs text-indigo-200 transition-colors"
+                  title="Saldo aktif sudah dikurangi uang titipan agar tidak terpakai"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5 text-indigo-300 flex-shrink-0" />
+                  <span>Menjaga titipan:</span>
+                  <strong className="text-white tabular-nums">{display(heldFundsTotal)}</strong>
+                  {physicalOperationalBalance !== undefined && (
+                    <span className="hidden sm:inline text-indigo-200/80 tabular-nums">
+                      · Fisik {display(physicalOperationalBalance)}
+                    </span>
+                  )}
+                </Link>
               )}
-              <span className="text-zinc-300 font-medium">Aman belanja:</span>
-              <span className="font-bold text-white tabular-nums">
-                {display(safeDailySpend)}/hari
-              </span>
             </div>
           )}
         </div>

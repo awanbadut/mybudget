@@ -10,12 +10,14 @@ interface NetWorthCardProps {
   totalSavings: number;
   currentBalance: number;
   totalPendingDebt: number;
+  totalHeldFunds?: number;
 }
 
 export function NetWorthCard({
   totalSavings,
   currentBalance,
   totalPendingDebt,
+  totalHeldFunds = 0,
 }: NetWorthCardProps) {
   const { showBalance, formatMasked } = useBalanceVisibility();
   const {
@@ -98,9 +100,14 @@ export function NetWorthCard({
             {formatMasked(netWorth)}
           </p>
         </div>
-        <div className="text-[11px] text-zinc-500 dark:text-zinc-400 font-medium tabular-nums">
-          Total Aset: <strong className="text-emerald-600 dark:text-emerald-400">{formatMasked(totalAssets)}</strong>
-        </div>
+          <div className="text-[11px] text-zinc-500 dark:text-zinc-400 font-medium tabular-nums">
+            Total Aset: <strong className="text-emerald-600 dark:text-emerald-400">{formatMasked(totalAssets)}</strong>
+            {totalHeldFunds > 0 && (
+              <span className="ml-2 text-indigo-600 dark:text-indigo-400">
+                (Titipan: {formatMasked(totalHeldFunds)} terpisah)
+              </span>
+            )}
+          </div>
       </div>
 
       {/* Multi-segment Asset vs Debt Bar */}

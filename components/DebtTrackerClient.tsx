@@ -12,9 +12,10 @@ import { AccountWithBalance } from '@/actions/accounts';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { useBalanceVisibility } from '@/context/BalanceVisibilityContext';
-import { CheckSquare, Square, Plus, CreditCard, Pencil, Trash2, Wallet, HandCoins } from 'lucide-react';
+import { CheckSquare, Square, Plus, CreditCard, Pencil, Trash2, Wallet, HandCoins, ShieldCheck } from 'lucide-react';
 import { PaginationBar } from '@/components/PaginationBar';
 import { ReceivablesSection, ReceivableItem } from '@/components/ReceivablesSection';
+import { CustodyFundsSection, CustodyFundItem } from '@/components/CustodyFundsSection';
 import { cn } from '@/lib/utils';
 
 interface Installment {
@@ -38,18 +39,21 @@ export function DebtTrackerClient({
   debts,
   accounts = [],
   receivables = [],
+  custodyFunds = [],
   initialTab = 'debts',
 }: {
   debts: Debt[];
   accounts?: AccountWithBalance[];
   receivables?: ReceivableItem[];
-  initialTab?: 'debts' | 'receivables';
+  custodyFunds?: CustodyFundItem[];
+  initialTab?: 'debts' | 'receivables' | 'custody';
 }) {
   const { toast } = useToast();
   const { showBalance, formatMasked } = useBalanceVisibility();
   const [isPending, startTransition] = useTransition();
-  const [activeTab, setActiveTab] = useState<'debts' | 'receivables'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'debts' | 'receivables' | 'custody'>(initialTab);
   const activeReceivablesCount = receivables.filter((r) => r.status !== 'paid').length;
+  const activeCustodyCount = custodyFunds.filter((c) => c.status !== 'returned').length;
   const activeDebtsCount = debts.filter((d) => d.installments.some((i) => i.status === 'pending')).length;
 
   const totalPendingDebt = debts
@@ -59,6 +63,9 @@ export function DebtTrackerClient({
   const totalActiveReceivable = receivables
     .filter((r) => r.status !== 'paid')
     .reduce((s, r) => s + Math.max(0, r.totalAmount - r.paidAmount), 0);
+  const totalActiveCustody = custodyFunds
+    .filter((c) => c.status !== 'returned')
+    .reduce((s, c) => s + Math.max(0, c.totalAmount - c.returnedAmount), 0);
   const netObligation = totalActiveReceivable - totalPendingDebt;
   const defaultAcc = accounts.find(a => a.isDefault) || accounts[0];
   const [selectedAccountId, setSelectedAccountId] = useState<string>(defaultAcc?.id || 'none');
@@ -311,44 +318,54 @@ export function DebtTrackerClient({
           </p>
         </div>
 
-        <div className="p-3.5 sm:px-6 sm:py-4 grid grid-cols-2 gap-2.5">
+        <div className="p-3.5 sm:px-6 sm:py-4 grid grid-cols-3 gap-2">
           <button
             type="button"
             onClick={() => setActiveTab('debts')}
-            className="text-left p-3 rounded-2xl bg-zinc-50/90 dark:bg-zinc-800/50 border border-zinc-100 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors"
+            className="text-left p-2.5 sm:p-3 rounded-2xl bg-zinc-50/90 dark:bg-zinc-800/50 border border-zinc-100 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors min-w-0"
           >
-            <span className="text-[10.5px] text-zinc-500 dark:text-zinc-400 block">Sisa Kewajiban Utang</span>
-            <span className="font-extrabold text-sm sm:text-base text-rose-600 dark:text-rose-400 tabular-nums">
+            <span className="text-[10px] sm:text-[10.5px] text-zinc-500 dark:text-zinc-400 block truncate">Sisa Utang</span>
+            <span className="font-extrabold text-xs sm:text-base text-rose-600 dark:text-rose-400 tabular-nums truncate block">
               {formatMasked(totalPendingDebt)}
             </span>
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('receivables')}
-            className="text-left p-3 rounded-2xl bg-zinc-50/90 dark:bg-zinc-800/50 border border-zinc-100 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors"
+            className="text-left p-2.5 sm:p-3 rounded-2xl bg-zinc-50/90 dark:bg-zinc-800/50 border border-zinc-100 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors min-w-0"
           >
-            <span className="text-[10.5px] text-zinc-500 dark:text-zinc-400 block">Piutang Belum Kembali</span>
-            <span className="font-extrabold text-sm sm:text-base text-amber-600 dark:text-amber-400 tabular-nums">
+            <span className="text-[10px] sm:text-[10.5px] text-zinc-500 dark:text-zinc-400 block truncate">Piutang Aktif</span>
+            <span className="font-extrabold text-xs sm:text-base text-amber-600 dark:text-amber-400 tabular-nums truncate block">
               {formatMasked(totalActiveReceivable)}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('custody')}
+            className="text-left p-2.5 sm:p-3 rounded-2xl bg-zinc-50/90 dark:bg-zinc-800/50 border border-zinc-100 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors min-w-0"
+          >
+            <span className="text-[10px] sm:text-[10.5px] text-zinc-500 dark:text-zinc-400 block truncate">Uang Titipan</span>
+            <span className="font-extrabold text-xs sm:text-base text-indigo-600 dark:text-indigo-400 tabular-nums truncate block">
+              {formatMasked(totalActiveCustody)}
             </span>
           </button>
         </div>
       </div>
 
-      {/* 2-Tab Switcher: Utang & Cicilan vs Piutang & Talangan */}
-      <div className="grid grid-cols-2 gap-1.5 p-1 bg-zinc-100/90 dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800">
+      {/* 3-Tab Switcher: Utang & Cicilan vs Piutang & Talangan vs Uang Titipan */}
+      <div className="grid grid-cols-3 gap-1 p-1 bg-zinc-100/90 dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800">
         <button
           type="button"
           onClick={() => setActiveTab('debts')}
           className={cn(
-            'py-2.5 px-3 rounded-xl text-xs sm:text-[13px] font-bold flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] touch-manipulation',
+            'py-2.5 px-2 sm:px-3 rounded-xl text-[11px] sm:text-[13px] font-bold flex items-center justify-center gap-1 sm:gap-1.5 transition-all active:scale-[0.98] touch-manipulation min-w-0',
             activeTab === 'debts'
               ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 shadow-sm'
               : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
           )}
         >
-          <CreditCard className="w-4 h-4 flex-shrink-0" />
-          <span className="truncate">Utang &amp; Cicilan</span>
+          <CreditCard className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
+          <span className="truncate">Utang</span>
           {activeDebtsCount > 0 && (
             <span className={cn(
               'text-[10px] px-1.5 py-0.5 rounded-full tabular-nums',
@@ -363,14 +380,14 @@ export function DebtTrackerClient({
           type="button"
           onClick={() => setActiveTab('receivables')}
           className={cn(
-            'py-2.5 px-3 rounded-xl text-xs sm:text-[13px] font-bold flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] touch-manipulation',
+            'py-2.5 px-2 sm:px-3 rounded-xl text-[11px] sm:text-[13px] font-bold flex items-center justify-center gap-1 sm:gap-1.5 transition-all active:scale-[0.98] touch-manipulation min-w-0',
             activeTab === 'receivables'
               ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 shadow-sm'
               : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
           )}
         >
-          <HandCoins className="w-4 h-4 flex-shrink-0" />
-          <span className="truncate">Piutang &amp; Talangan</span>
+          <HandCoins className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
+          <span className="truncate">Piutang</span>
           {activeReceivablesCount > 0 && (
             <span className={cn(
               'text-[10px] px-1.5 py-0.5 rounded-full tabular-nums',
@@ -382,9 +399,35 @@ export function DebtTrackerClient({
             </span>
           )}
         </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('custody')}
+          className={cn(
+            'py-2.5 px-2 sm:px-3 rounded-xl text-[11px] sm:text-[13px] font-bold flex items-center justify-center gap-1 sm:gap-1.5 transition-all active:scale-[0.98] touch-manipulation min-w-0',
+            activeTab === 'custody'
+              ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 shadow-sm'
+              : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
+          )}
+        >
+          <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
+          <span className="truncate">Titipan</span>
+          {activeCustodyCount > 0 && (
+            <span className={cn(
+              'text-[10px] px-1.5 py-0.5 rounded-full tabular-nums',
+              activeTab === 'custody'
+                ? 'bg-indigo-400 text-zinc-950'
+                : 'bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300'
+            )}>
+              {activeCustodyCount}
+            </span>
+          )}
+        </button>
       </div>
 
-      {activeTab === 'receivables' ? (
+      {activeTab === 'custody' ? (
+        <CustodyFundsSection custodyFunds={custodyFunds} accounts={accounts} />
+      ) : activeTab === 'receivables' ? (
         <ReceivablesSection receivables={receivables} accounts={accounts} />
       ) : debts.length === 0 ? (
         <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 p-8 text-center shadow-[0_1px_3px_rgba(0,0,0,0.02)] space-y-2.5 transition-colors">

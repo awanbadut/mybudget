@@ -204,6 +204,37 @@ export const receivablePayments = pgTable('receivable_payments', {
   receivableIdIdx: index('receivable_payments_receivable_id_idx').on(table.receivableId),
 }));
 
+export const custodyFunds = pgTable('custody_funds', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  ownerName: varchar('owner_name', { length: 255 }).notNull(),
+  description: text('description'),
+  totalAmount: bigint('total_amount', { mode: 'number' }).notNull(),
+  returnedAmount: bigint('returned_amount', { mode: 'number' }).notNull().default(0),
+  status: varchar('status', { length: 20 }).notNull().default('active'), // 'active' | 'returned'
+  dueDate: date('due_date'),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'set null' }),
+  depositTransactionId: uuid('deposit_transaction_id').references(() => transactions.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+}, (table) => ({
+  userIdIdx: index('custody_funds_user_id_idx').on(table.userId),
+  userStatusIdx: index('custody_funds_user_status_idx').on(table.userId, table.status),
+}));
+
+export const custodyReturns = pgTable('custody_returns', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  custodyId: uuid('custody_id').notNull().references(() => custodyFunds.id, { onDelete: 'cascade' }),
+  amount: bigint('amount', { mode: 'number' }).notNull(),
+  returnDate: date('return_date').notNull(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'set null' }),
+  transactionId: uuid('transaction_id').references(() => transactions.id, { onDelete: 'set null' }),
+  note: text('note'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => ({
+  custodyIdIdx: index('custody_returns_custody_id_idx').on(table.custodyId),
+}));
+
 // Relations
 export const accountsRelations = relations(accounts, ({ one, many }) => ({
   user: one(users, { fields: [accounts.userId], references: [users.id] }),
@@ -220,6 +251,7 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   recurringTransactions: many(recurringTransactions),
   accounts: many(accounts),
   receivables: many(receivables),
+  custodyFunds: many(custodyFunds),
 }));
 
 export const recurringTransactionsRelations = relations(recurringTransactions, ({ one }) => ({
@@ -280,4 +312,17 @@ export const receivablePaymentsRelations = relations(receivablePayments, ({ one 
   receivable: one(receivables, { fields: [receivablePayments.receivableId], references: [receivables.id] }),
   account: one(accounts, { fields: [receivablePayments.accountId], references: [accounts.id] }),
   transaction: one(transactions, { fields: [receivablePayments.transactionId], references: [transactions.id] }),
+}));
+
+export const custodyFundsRelations = relations(custodyFunds, ({ one, many }) => ({
+  user: one(users, { fields: [custodyFunds.userId], references: [users.id] }),
+  account: one(accounts, { fields: [custodyFunds.accountId], references: [accounts.id] }),
+  depositTransaction: one(transactions, { fields: [custodyFunds.depositTransactionId], references: [transactions.id] }),
+  returns: many(custodyReturns),
+}));
+
+export const custodyReturnsRelations = relations(custodyReturns, ({ one }) => ({
+  custody: one(custodyFunds, { fields: [custodyReturns.custodyId], references: [custodyFunds.id] }),
+  account: one(accounts, { fields: [custodyReturns.accountId], references: [accounts.id] }),
+  transaction: one(transactions, { fields: [custodyReturns.transactionId], references: [transactions.id] }),
 }));

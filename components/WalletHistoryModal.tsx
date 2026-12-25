@@ -134,17 +134,32 @@ export function WalletHistoryModal({
         tx.toAccount?.name || allAccounts.find(a => a.id === tx.toAccountId)?.name || 'Dompet';
 
       const isAdjustment = tx.name.startsWith('Penyesuaian Saldo') || (tx.note || '').toLowerCase().includes('penyesuaian saldo');
+      const isCustody =
+        !isAdjustment &&
+        (tx.name.startsWith('Terima Titipan:') ||
+          tx.name.startsWith('Kembalikan Titipan:') ||
+          (tx.note || '').includes('[Titipan]'));
 
       if (tx.type === 'transfer') {
-        const isSavings = !isAdjustment && (!tx.toAccountId || tx.category?.name === 'Tabungan' || tx.name.startsWith('Setor Tabungan'));
+        const isSavings = !isAdjustment && !isCustody && (!tx.toAccountId || tx.category?.name === 'Tabungan' || tx.name.startsWith('Setor Tabungan'));
         if (tx.accountId === account.id) {
           delta = -tx.amount;
           mutationType = 'out';
-          subtitle = isAdjustment ? 'Penyesuaian Saldo (Opname)' : isSavings ? 'Setor ke Tabungan' : `Keluar ke ${toAccName}`;
+          subtitle = isAdjustment
+            ? 'Penyesuaian Saldo (Opname)'
+            : isCustody
+            ? 'Pengembalian Uang Titipan'
+            : isSavings
+            ? 'Setor ke Tabungan'
+            : `Keluar ke ${toAccName}`;
         } else if (tx.toAccountId === account.id) {
           delta = tx.amount;
           mutationType = 'in';
-          subtitle = isAdjustment ? 'Penyesuaian Saldo (Opname)' : `Masuk dari ${fromAccName}`;
+          subtitle = isAdjustment
+            ? 'Penyesuaian Saldo (Opname)'
+            : isCustody
+            ? 'Masuk Uang Titipan'
+            : `Masuk dari ${fromAccName}`;
         }
       } else if (tx.type === 'income') {
         delta = tx.amount;

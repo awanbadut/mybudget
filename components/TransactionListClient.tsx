@@ -9,7 +9,7 @@ import { transferBetweenAccounts, AccountWithBalance } from '@/actions/accounts'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { ToastAction } from '@/components/ui/toast';
-import { Search, Plus, Pencil, Trash2, Home, UtensilsCrossed, CreditCard, Music, ShoppingBag, Car, ShoppingCart, FileText, Heart, MoreHorizontal, TrendingUp, Banknote, Gift, Laptop, ArrowDownLeft, ArrowUpRight, Repeat, ArrowLeftRight, ArrowDownToLine, Lightbulb, Calculator, Sparkles, Building2, Coins, Smartphone, Wallet, X, Check, PiggyBank, Scale, ChevronDown, Download, ShieldAlert, CopyPlus, Wand2 } from 'lucide-react';
+import { Search, Plus, Pencil, Trash2, Home, UtensilsCrossed, CreditCard, Music, ShoppingBag, Car, ShoppingCart, FileText, Heart, MoreHorizontal, TrendingUp, Banknote, Gift, Laptop, ArrowDownLeft, ArrowUpRight, Repeat, ArrowLeftRight, ArrowDownToLine, Lightbulb, Calculator, Sparkles, Building2, Coins, Smartphone, Wallet, X, Check, PiggyBank, Scale, ChevronDown, Download, ShieldAlert, CopyPlus, Wand2, ShieldCheck } from 'lucide-react';
 import { RecurringManager, RecurringItem } from '@/components/RecurringManager';
 import { TransferModal } from '@/components/TransferModal';
 import { CycleOption } from '@/components/CycleSelector';
@@ -910,14 +910,19 @@ export function TransactionListClient({
             const isIncome = tx.type === 'income';
             const isTransfer = tx.type === 'transfer';
             const isAdjustment = tx.name.startsWith('Penyesuaian Saldo') || (tx.name.toLowerCase().includes('penyesuaian saldo'));
-            const isSavingsTransfer = !isAdjustment && ((isTransfer || tx.type === 'expense') && (
+            const isCustody =
+              !isAdjustment &&
+              (tx.name.startsWith('Terima Titipan:') ||
+                tx.name.startsWith('Kembalikan Titipan:') ||
+                (tx.note || '').includes('[Titipan]'));
+            const isSavingsTransfer = !isAdjustment && !isCustody && ((isTransfer || tx.type === 'expense') && (
               tx.category?.name === 'Tabungan' ||
               tx.name.startsWith('Setor Tabungan') ||
               (tx.note && (tx.note.includes('[Tabungan]') || tx.note.includes('Sweeping Sisa Uang Siklus'))) ||
               (isTransfer && !tx.toAccountId)
             ));
             const iconName = tx.category?.icon || 'MoreHorizontal';
-            const Icon = isAdjustment ? Scale : isSavingsTransfer ? PiggyBank : isTransfer ? ArrowLeftRight : (ICON_MAP[iconName] || MoreHorizontal);
+            const Icon = isAdjustment ? Scale : isCustody ? ShieldCheck : isSavingsTransfer ? PiggyBank : isTransfer ? ArrowLeftRight : (ICON_MAP[iconName] || MoreHorizontal);
             const accountName = tx.account?.name || (tx.accountId ? accounts.find(a => a.id === tx.accountId)?.name : null);
             const toAccountName = tx.toAccount?.name || (tx.toAccountId ? accounts.find(a => a.id === tx.toAccountId)?.name : null);
 
@@ -929,6 +934,8 @@ export function TransactionListClient({
                       'w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center flex-shrink-0',
                       isAdjustment
                         ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400'
+                        : isCustody
+                        ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400'
                         : isSavingsTransfer
                         ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400'
                         : isTransfer
@@ -950,6 +957,11 @@ export function TransactionListClient({
                         <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 flex items-center gap-1">
                           <Scale className="w-3 h-3" />
                           Penyesuaian Saldo
+                        </span>
+                      ) : isCustody ? (
+                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 flex items-center gap-1">
+                          <ShieldCheck className="w-3 h-3" />
+                          Uang Titipan
                         </span>
                       ) : isSavingsTransfer ? (
                         <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center gap-1">

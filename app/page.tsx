@@ -26,10 +26,11 @@ import { CycleCalendarHeatmap } from '@/components/CycleCalendarHeatmap';
 import { getAccounts } from '@/actions/accounts';
 import { getRecurringTransactions } from '@/actions/recurring';
 import { getReceivables } from '@/actions/receivables';
+import { getCustodyFunds } from '@/actions/custody';
 import { withDbRetry } from '@/lib/db-resilience';
 import { DatabaseErrorRetry } from '@/components/DatabaseErrorRetry';
 import Link from 'next/link';
-import { Plus, ChevronRight, AlertTriangle, Calendar, Bell, Repeat, HandCoins } from 'lucide-react';
+import { Plus, ChevronRight, AlertTriangle, Calendar, Bell, Repeat, HandCoins, ShieldCheck } from 'lucide-react';
 
 export default async function DashboardPage({
   searchParams,
@@ -61,10 +62,11 @@ export default async function DashboardPage({
   let userAccounts: Array<any> = [];
   let recurringList: Array<any> = [];
   let receivablesList: Array<any> = [];
+  let custodyList: Array<any> = [];
   let fetchError: string | null = null;
 
   try {
-    const [s, u, tx, cats, g, d, accRes, recRes, rcvRes] = await Promise.all([
+    const [s, u, tx, cats, g, d, accRes, recRes, rcvRes, cusRes] = await Promise.all([
       withDbRetry(
         () => db.query.settings.findFirst({
           where: (s, { eq: eqFn }) => eqFn(s.userId, DEV_USER_ID),
@@ -118,6 +120,10 @@ export default async function DashboardPage({
         () => getReceivables(),
         { retries: 1, fallback: { success: true, data: [] }, tag: 'receivables' }
       ),
+      withDbRetry(
+        () => getCustodyFunds(),
+        { retries: 1, fallback: { success: true, data: [] }, tag: 'custody' }
+      ),
     ]);
 
     userSettings = s;
@@ -129,6 +135,7 @@ export default async function DashboardPage({
     userAccounts = accRes?.data || [];
     recurringList = recRes?.data || [];
     receivablesList = rcvRes?.data || [];
+    custodyList = cusRes?.data || [];
   } catch (err: any) {
     console.error('Error fetching dashboard data:', err);
     fetchError = err?.message || String(err);
@@ -181,18 +188,39 @@ export default async function DashboardPage({
     .filter(t => t.type === 'expense')
     .reduce((sum, t) => sum + t.amount, 0);
 
-  // 4. Total savings (synced between savings wallet and savings goals, never double counted)
+  // 4. Separate entrusted/held funds (uang titipan) so personal available balance & savings are never inflated
+  const savingsWalletIdSetForCustody = new Set(savingsWallets.map((a: any) => a.id));
+  let heldOperationalTotal = 0;
+  let heldSavingsTotal = 0;
+  const heldByAccountId: Record<string, number> = {};
+
+  for (const c of custodyList) {
+    if (!c || c.status === 'returned') continue;
+    const rem = Math.max(0, (c.totalAmount || 0) - (c.returnedAmount || 0));
+    if (rem <= 0) continue;
+    if (c.accountId) {
+      heldByAccountId[c.accountId] = (heldByAccountId[c.accountId] || 0) + rem;
+    }
+    if (c.accountId && savingsWalletIdSetForCustody.has(c.accountId)) {
+      heldSavingsTotal += rem;
+    } else {
+      heldOperationalTotal += rem;
+    }
+  }
+  const heldFundsTotal = heldOperationalTotal + heldSavingsTotal;
+
+  // Total savings (synced between savings wallet and savings goals, minus any entrusted funds parked in savings wallet)
   const goalsSavingsTotal = savingsGoalsList.reduce((sum, g) => sum + (g.currentAmount || 0), 0);
-  const totalSavings = savingsWallets.length > 0
+  const rawTotalSavings = savingsWallets.length > 0
     ? Math.max(savingsWalletsBalance, goalsSavingsTotal)
     : goalsSavingsTotal;
+  const totalSavings = Math.max(0, rawTotalSavings - heldSavingsTotal);
 
-  // Operational available cash:
-  // - Savings transferred out of wallets (deductFromCash: true) already reduced operationalWalletsBalance via transfer tx
-  // - External savings (deductFromCash: false) sit outside these wallets so they must NOT reduce operationalWalletsBalance
-  const realAvailableBalance = userAccounts.length > 0
+  // Operational available cash (own money = physical operational wallets minus entrusted funds)
+  const physicalOperationalBalance = userAccounts.length > 0
     ? operationalWalletsBalance
     : (totalLifetimeIncome - totalLifetimeExpense);
+  const realAvailableBalance = physicalOperationalBalance - heldOperationalTotal;
 
   // 3. Transactions inside selected payroll cycle (e.g., 25 Sep - 24 Okt) & previous cycle for comparison
   const cycleTransactions = allTransactions.filter(
@@ -509,6 +537,8 @@ export default async function DashboardPage({
               budgetRemainingTotal={totalBudgetRemaining}
               safeDailySpend={safeDailySpend}
               daysRemaining={payrollCycle.daysRemaining}
+              heldFundsTotal={heldFundsTotal}
+              physicalOperationalBalance={physicalOperationalBalance}
             />
 
             {/* 2. Dompet & Rekening (2-Column Grid di HP + Ketuk untuk Mutasi Saldo) */}
@@ -518,6 +548,7 @@ export default async function DashboardPage({
               categories={userCategories}
               cycles={recentCycles}
               currentCycleOffset={cycleOffset}
+              heldByAccount={heldByAccountId}
             />
 
             {/* 3. Jatah Makan Harian */}
@@ -635,6 +666,7 @@ export default async function DashboardPage({
               totalSavings={totalSavings}
               currentBalance={realAvailableBalance}
               totalPendingDebt={totalPendingDebtAmount}
+              totalHeldFunds={heldFundsTotal}
             />
 
             {/* 3. Grafik Pengeluaran & Tabungan */}

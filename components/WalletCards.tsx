@@ -26,6 +26,7 @@ interface WalletCardsProps {
   categories?: Array<{ id: string; name: string; type: string }>;
   cycles?: CycleOption[];
   currentCycleOffset?: number;
+  heldByAccount?: Record<string, number>;
 }
 
 export function WalletCards({
@@ -34,6 +35,7 @@ export function WalletCards({
   categories = [],
   cycles = [],
   currentCycleOffset = 0,
+  heldByAccount = {},
 }: WalletCardsProps) {
   const router = useRouter();
   const { showBalance, toggleBalance, formatMasked } = useBalanceVisibility();
@@ -197,6 +199,11 @@ export function WalletCards({
                 >
                   {formatMasked(acc.balance)}
                 </p>
+                {(heldByAccount[acc.id] || 0) > 0 && (
+                  <p className="text-[10px] font-semibold text-indigo-600 dark:text-indigo-400 truncate mt-0.5 tabular-nums">
+                    Titipan {formatMasked(heldByAccount[acc.id])} · Milikmu {formatMasked(acc.balance - heldByAccount[acc.id])}
+                  </p>
+                )}
               </div>
             </div>
           );
